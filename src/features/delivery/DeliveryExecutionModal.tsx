@@ -8,7 +8,7 @@ import {
   type DeliveryExecutionOutcome,
   type DeliveryExecutionResult,
   type ProofOfDeliveryMethod,
-  type ReturnLiabilityType,
+  type ReturnCostChoice,
 } from '@/types/delivery';
 import type {DeliveryExceptionReasonRecord} from '@/types/definitions';
 import type {ShipmentListItem} from '@/types/shipments';
@@ -46,7 +46,7 @@ export function DeliveryExecutionModal({
   const [deliveredPieces, setDeliveredPieces] = useState('1');
   const [exceptionReasonId, setExceptionReasonId] = useState('');
   const [rescheduledDate, setRescheduledDate] = useState('');
-  const [returnTypeCode, setReturnTypeCode] = useState<ReturnLiabilityType>('no_charge');
+  const [returnTypeCode, setReturnTypeCode] = useState<ReturnCostChoice>('waived');
   const [appliedReturnFee, setAppliedReturnFee] = useState('0');
   const [returnCollectedAmount, setReturnCollectedAmount] = useState('0');
   const [podMethod, setPodMethod] = useState<ProofOfDeliveryMethod>('signature');
@@ -71,7 +71,7 @@ export function DeliveryExecutionModal({
     setExceptionReasonId(exceptionReasons[0]?.id ?? '');
     const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     setRescheduledDate(tomorrow);
-    setReturnTypeCode('no_charge');
+    setReturnTypeCode('waived');
     setAppliedReturnFee(String(Number(shipment.return_fee ?? 0)));
     setReturnCollectedAmount(String(Number(shipment.total_shipping_fee ?? 0)));
     setPodMethod(requirePod ? 'signature' : 'signature');
@@ -98,6 +98,7 @@ export function DeliveryExecutionModal({
 
   const isDeliverySuccess = outcome === 'delivered' || outcome === 'partially_delivered';
   const isFailureOrReschedule = outcome === 'delivery_failed' || outcome === 'rescheduled';
+  const isCourierSettlement = returnTypeCode === 'courier_settlement';
   const nextAttemptNumber = Number(shipment.delivery_attempts_count ?? 0) + 1;
   const willExceedAttempts = isFailureOrReschedule && nextAttemptNumber >= maxAttempts;
   const canPartialDeliver = Number(shipment.pieces_count ?? 1) >= 2;
@@ -217,7 +218,7 @@ export function DeliveryExecutionModal({
       return;
     }
 
-    if (outcome === 'return_to_sender' && returnTypeCode === 'recipient_paid_fee') {
+    if (outcome === 'return_to_sender' && (returnTypeCode === 'recipient_paid_fee' || isCourierSettlement)) {
       const collectedVal = Number(returnCollectedAmount);
       if (!Number.isFinite(collectedVal) || collectedVal <= 0) {
         setError('يرجى إدخال المبلغ المحصل من المستلم عند الباب (أكبر من صفر).');
@@ -235,13 +236,18 @@ export function DeliveryExecutionModal({
         delivered_pieces: outcome === 'partially_delivered' ? Number(deliveredPieces || 1) : null,
         exception_reason_id: !isDeliverySuccess && exceptionReasonId ? exceptionReasonId : null,
         rescheduled_for_date: outcome === 'rescheduled' && rescheduledDate ? rescheduledDate : null,
-        return_type_code: outcome === 'return_to_sender' ? returnTypeCode : null,
+        return_type_code:
+          outcome === 'return_to_sender'
+            ? returnTypeCode === 'waived' || isCourierSettlement
+              ? returnTypeCode === 'waived' ? 'sender_partial_fee' : 'recipient_paid_fee'
+              : returnTypeCode
+            : null,
         applied_return_fee:
-          outcome === 'return_to_sender' && returnTypeCode === 'sender_partial_fee'
-            ? Number(appliedReturnFee || 0)
+          outcome === 'return_to_sender' && (returnTypeCode === 'sender_partial_fee' || returnTypeCode === 'waived')
+            ? returnTypeCode === 'waived' ? 0 : Number(appliedReturnFee || 0)
             : null,
         return_collected_amount:
-          outcome === 'return_to_sender' && returnTypeCode === 'recipient_paid_fee'
+          outcome === 'return_to_sender' && (returnTypeCode === 'recipient_paid_fee' || isCourierSettlement)
             ? Number(returnCollectedAmount || 0)
             : null,
         pod_method: isDeliverySuccess ? podMethod : null,
@@ -284,9 +290,9 @@ export function DeliveryExecutionModal({
       role="dialog"
       aria-modal="true"
       aria-label={`تسجيل نتيجة التوصيل - ${shipment.shipment_number}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-3 sm:items-center sm:p-4"
     >
-      <div className="my-6 w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+      <div className="my-2 w-full max-w-5xl rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:my-4 sm:p-5">
         <div className="flex items-start justify-between border-b border-slate-100 pb-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">تسجيل نتيجة التوصيل وإثبات الاستلام</h2>
@@ -314,9 +320,9 @@ export function DeliveryExecutionModal({
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-5">
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {/* Outcome Selector */}
-          <div>
+          <div className="lg:col-span-2">
             <span className="block text-xs font-medium text-slate-700">نتيجة الزيارة الميدانية</span>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {(
@@ -365,7 +371,7 @@ export function DeliveryExecutionModal({
 
           {/* Success / Partial Delivery Inputs + POD */}
           {isDeliverySuccess && (
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 lg:col-span-2">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="exec-delivered-amount" className="block text-xs font-medium text-slate-700">
@@ -487,7 +493,7 @@ export function DeliveryExecutionModal({
 
           {/* Failure / Reschedule / Return Reason & ADR-016 Return Liability */}
           {!isDeliverySuccess && (
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 lg:col-span-2">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="exec-exception-reason" className="block text-xs font-medium text-slate-700">
@@ -528,12 +534,12 @@ export function DeliveryExecutionModal({
                 <div className="space-y-3 border-t border-slate-200 pt-3">
                   <div>
                     <label htmlFor="exec-return-type" className="block text-xs font-medium text-slate-700">
-                      سياسة تحمل رسوم المرتجع
+                        طريقة تسوية مصروفات المرتجع
                     </label>
                     <select
                       id="exec-return-type"
                       value={returnTypeCode}
-                      onChange={(e) => setReturnTypeCode(e.target.value as ReturnLiabilityType)}
+                      onChange={(e) => setReturnTypeCode(e.target.value as ReturnCostChoice)}
                       className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                     >
                       {Object.entries(RETURN_TYPE_LABELS).map(([k, label]) => (
@@ -543,6 +549,12 @@ export function DeliveryExecutionModal({
                       ))}
                     </select>
                   </div>
+
+                  {(returnTypeCode === 'recipient_paid_fee' || isCourierSettlement) && (
+                    <p className="text-[11px] leading-5 text-slate-600">
+                      المبلغ المحصل من المستلم يُسجل كعهدة على المندوب ويظهر ضمن قيد التسوية معه.
+                    </p>
+                  )}
 
                   {returnTypeCode === 'sender_partial_fee' && (
                     <div>
@@ -561,7 +573,7 @@ export function DeliveryExecutionModal({
                     </div>
                   )}
 
-                  {returnTypeCode === 'recipient_paid_fee' && (
+                  {(returnTypeCode === 'recipient_paid_fee' || isCourierSettlement) && (
                     <div>
                       <label htmlFor="exec-return-collected" className="block text-xs font-medium text-slate-700">
                         المبلغ المحصل من المستلم عند الباب — عهدة على المندوب (ج.م) *
@@ -626,7 +638,7 @@ export function DeliveryExecutionModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4 lg:col-span-2">
             <button
               type="button"
               onClick={onClose}

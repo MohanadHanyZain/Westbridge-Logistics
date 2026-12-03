@@ -41,6 +41,7 @@ export interface ListShipmentsFilter {
   readonly shipmentTypeCode?: ShipmentTypeCode | '';
   readonly paymentTermCode?: PaymentTermCode | '';
   readonly clientId?: string;
+  readonly courierId?: string;
   readonly destinationGovId?: string;
   readonly destinationRegionId?: string;
   readonly dateFrom?: string;
@@ -80,6 +81,7 @@ export async function listShipments(
   if (filter.shipmentTypeCode) query = query.eq('shipment_type_code', filter.shipmentTypeCode);
   if (filter.paymentTermCode) query = query.eq('payment_term_code', filter.paymentTermCode);
   if (filter.clientId) query = query.eq('client_id', filter.clientId);
+  if (filter.courierId) query = query.eq('assigned_courier_id', filter.courierId);
   if (filter.destinationGovId) query = query.eq('recipient_governorate_id', filter.destinationGovId);
   if (filter.destinationRegionId) query = query.eq('recipient_region_id', filter.destinationRegionId);
   if (filter.dateFrom) query = query.gte('pickup_date', filter.dateFrom);

@@ -283,6 +283,7 @@ describe('Phase 3: Clients, Price Lists, Server Pricing Engine & Snapshots', () 
     });
     expect(screen.getByLabelText('رقم محفظة فودافون كاش')).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', {name: 'إلغاء'}));
     fireEvent.click(screen.getByRole('button', {name: /الحسابات المسجلة/}));
     expect(screen.getByText('متجر الدلتا الجديد')).toBeInTheDocument();
   });

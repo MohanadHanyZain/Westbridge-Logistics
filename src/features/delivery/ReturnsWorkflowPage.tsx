@@ -47,11 +47,15 @@ function getManifestStatusClass(status: ReturnManifestStatus): string {
   return 'text-amber-700';
 }
 
-export function ReturnsWorkflowPage() {
+export function ReturnsWorkflowPage({
+  initialTab = 'courier_return_inbound',
+}: {
+  readonly initialTab?: ReturnManifestType;
+}) {
   const {tenant, branchIds, can} = useTenantWorkspace();
   const basePath = `${buildTenantBasePath(tenant.slug)}/app`;
 
-  const [activeTab, setActiveTab] = useState<ReturnManifestType>('courier_return_inbound');
+  const [activeTab, setActiveTab] = useState<ReturnManifestType>(initialTab);
   const [branches, setBranches] = useState<readonly BranchRecord[]>([]);
   const [couriers, setCouriers] = useState<readonly CourierRecord[]>([]);
   const [clients, setClients] = useState<readonly ClientRecord[]>([]);
@@ -78,6 +82,10 @@ export function ReturnsWorkflowPage() {
   const [loadingEligible, setLoadingEligible] = useState(false);
 
   const canManageReturns = can('operations.pickup.approve') || can('operations.delivery.execute');
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   const loadRefs = useCallback(async () => {
     try {

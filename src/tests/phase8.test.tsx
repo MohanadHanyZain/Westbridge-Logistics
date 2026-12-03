@@ -661,11 +661,11 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
-    // Select return_to_sender + ADR-016 Mode 3: recipient_paid_fee
+    // Select return_to_sender + courier cash awaiting settlement
     fireEvent.click(screen.getByRole('button', {name: 'تحويل للمرتجع (للراسل)'}));
 
-    fireEvent.change(screen.getByLabelText('سياسة تحمل رسوم المرتجع'), {
-      target: {value: 'recipient_paid_fee'},
+    fireEvent.change(screen.getByLabelText('طريقة تسوية مصروفات المرتجع'), {
+      target: {value: 'courier_settlement'},
     });
 
     const collectedInput = screen.getByLabelText(/المبلغ المحصل من المستلم عند الباب/);

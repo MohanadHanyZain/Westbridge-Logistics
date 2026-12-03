@@ -14,11 +14,13 @@ import {
   listCourierCommissionPayouts,
   listCourierPayableCommissions,
 } from '@/features/finance/financeService';
+import {listShipments} from '@/features/shipments/shipmentsService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {useAuth} from '@/lib/auth';
 import {formatCurrency} from '@/lib/formatters';
 import type {CourierCommissionListRecord, CourierRecord, CourierRouteRecord} from '@/types/couriers';
 import type {BranchRecord} from '@/types/definitions';
+import {SHIPMENT_STATUS_LABELS, type ShipmentListItem, type ShipmentOperationalStatus} from '@/types/shipments';
 import {
   FINANCE_DOC_STATUS_LABELS,
   type CashboxBalanceRecord,
@@ -51,8 +53,11 @@ export function CourierSettlementsPage() {
   const [search, setSearch] = useState('');
   const [selectedCourierId, setSelectedCourierId] = useState('');
   const [commissions, setCommissions] = useState<readonly PayableCommissionShipmentItem[]>([]);
+  const [settlementShipments, setSettlementShipments] = useState<readonly ShipmentListItem[]>([]);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
 
+  const [shipmentSearch, setShipmentSearch] = useState('');
+  const [shipmentStatus, setShipmentStatus] = useState<ShipmentOperationalStatus | ''>('');
   const [branchId, setBranchId] = useState('');
   const [cashboxId, setCashboxId] = useState('');
   const [bonusAmount, setBonusAmount] = useState('0');
@@ -61,6 +66,7 @@ export function CourierSettlementsPage() {
 
   const [loading, setLoading] = useState(true);
   const [loadingCommissions, setLoadingCommissions] = useState(false);
+  const [loadingSettlementShipments, setLoadingSettlementShipments] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{type: 'error' | 'success'; text: string} | null>(null);
 
@@ -139,6 +145,39 @@ export function CourierSettlementsPage() {
     void loadCourierCommissions();
   }, [loadCourierCommissions]);
 
+  useEffect(() => {
+    let active = true;
+    if (!selectedCourierId) {
+      setSettlementShipments([]);
+      setLoadingSettlementShipments(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setLoadingSettlementShipments(true);
+    void listShipments(tenant.id, {courierId: selectedCourierId, limit: 500})
+      .then((rows) => {
+        if (active) setSettlementShipments(rows);
+      })
+      .catch((err: unknown) => {
+        if (active) {
+          setSettlementShipments([]);
+          setFeedback({
+            type: 'error',
+            text: err instanceof Error ? err.message : 'تعذر تحميل شحنات التسوية للمندوب.',
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingSettlementShipments(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [tenant.id, selectedCourierId]);
+
   const courierMap = useMemo(() => new Map(couriers.map((c) => [c.id, c])), [couriers]);
   const branchMap = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
   const routeMap = useMemo(() => new Map(routes.map((r) => [r.id, r.name])), [routes]);
@@ -171,6 +210,21 @@ export function CourierSettlementsPage() {
         r.mobile.toLowerCase().includes(q),
     );
   }, [overview, couriers, search]);
+
+  const filteredSettlementShipments = useMemo(() => {
+    const query = shipmentSearch.trim().toLowerCase();
+    return settlementShipments.filter((shipment) => {
+      if (shipmentStatus && shipment.operational_status !== shipmentStatus) return false;
+      if (!query) return true;
+      return [
+        shipment.shipment_number,
+        shipment.sender_name,
+        shipment.recipient_name,
+        shipment.recipient_geo_label,
+        shipment.recipient_address,
+      ].some((value) => value?.toLowerCase().includes(query));
+    });
+  }, [settlementShipments, shipmentSearch, shipmentStatus]);
 
   const toggleShipment = (item: PayableCommissionShipmentItem) => {
     if (!item.eligible_for_payout) return;
@@ -301,6 +355,88 @@ export function CourierSettlementsPage() {
         onSearchChange={setSearch}
         searchPlaceholder="بحث باسم المندوب أو الكود أو الموبايل..."
       />
+
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">قائمة الشحنات قيد التسوية</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              الشحنات المسندة للمندوب المحدد، مع التحصيل والتوريد والعمولة المستحقة.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <label className="sr-only" htmlFor="courier-settlement-shipment-search">بحث في الشحنات</label>
+            <input
+              id="courier-settlement-shipment-search"
+              type="search"
+              value={shipmentSearch}
+              onChange={(e) => setShipmentSearch(e.target.value)}
+              placeholder="بحث برقم الشحنة أو الاسم أو الوجهة"
+              className="min-h-10 rounded-lg border border-slate-300 px-3 text-xs"
+            />
+            <label className="sr-only" htmlFor="courier-settlement-shipment-status">تصفية حسب حالة الشحنة</label>
+            <select
+              id="courier-settlement-shipment-status"
+              value={shipmentStatus}
+              onChange={(e) => setShipmentStatus(e.target.value as ShipmentOperationalStatus | '')}
+              className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 text-xs"
+            >
+              <option value="">كل الحالات</option>
+              {Object.entries(SHIPMENT_STATUS_LABELS).map(([status, label]) => (
+                <option key={status} value={status}>{label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-lg border border-slate-200">
+          <table className="min-w-full divide-y divide-slate-200 text-xs">
+            <thead className="bg-slate-50 text-slate-600">
+              <tr>
+                <th className="px-3 py-2.5 text-right">رقم الشحنة</th>
+                <th className="px-3 py-2.5 text-right">المندوب</th>
+                <th className="px-3 py-2.5 text-right">الراسل</th>
+                <th className="px-3 py-2.5 text-right">المرسل إليه</th>
+                <th className="px-3 py-2.5 text-right">الوجهة</th>
+                <th className="px-3 py-2.5 text-right">سعر الشحن</th>
+                <th className="px-3 py-2.5 text-right">المحصّل من المستلم</th>
+                <th className="px-3 py-2.5 text-right">المسلّم للخزينة</th>
+                <th className="px-3 py-2.5 text-right">المستحق للمندوب</th>
+                <th className="px-3 py-2.5 text-right">حالة الطلب</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loadingSettlementShipments ? (
+                <tr><td colSpan={10} className="px-3 py-6 text-center text-slate-500">جارٍ تحميل الشحنات…</td></tr>
+              ) : filteredSettlementShipments.length === 0 ? (
+                <tr><td colSpan={10} className="px-3 py-6 text-center text-slate-500">لا توجد شحنات مطابقة للفلاتر.</td></tr>
+              ) : filteredSettlementShipments.map((shipment) => {
+                const recipientCollected =
+                  Number(shipment.delivered_amount ?? 0) +
+                  Number(shipment.return_collected_from_recipient ?? 0);
+                const handedOver = shipment.is_collected_from_courier ? recipientCollected : 0;
+                const commissionDue = shipment.is_courier_commission_paid
+                  ? 0
+                  : Number(shipment.accrued_courier_commission ?? 0);
+                return (
+                  <tr key={shipment.id} className="hover:bg-slate-50">
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono-tabular font-semibold">{shipment.shipment_number}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5">{courierMap.get(shipment.assigned_courier_id ?? '')?.name ?? '—'}</td>
+                    <td className="px-3 py-2.5">{shipment.sender_name ?? '—'}</td>
+                    <td className="px-3 py-2.5">{shipment.recipient_name ?? '—'}</td>
+                    <td className="px-3 py-2.5">{shipment.recipient_geo_label ?? shipment.recipient_address ?? '—'}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono-tabular">{formatCurrency(shipment.total_shipping_fee, tenant.default_currency)}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono-tabular">{formatCurrency(recipientCollected, tenant.default_currency)}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono-tabular">{formatCurrency(handedOver, tenant.default_currency)}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono-tabular">{formatCurrency(commissionDue, tenant.default_currency)}</td>
+                    <td className="whitespace-nowrap px-3 py-2.5">{SHIPMENT_STATUS_LABELS[shipment.operational_status]}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Couriers List */}

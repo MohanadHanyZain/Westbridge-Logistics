@@ -77,6 +77,7 @@ interface SidebarGroup {
 }
 
 function getOpenSection(pathname: string): string | null {
+  if (pathname.includes('/finance/cashboxes')) return 'definitions';
   if (pathname.includes('/definitions/')) return 'definitions';
   if (pathname.includes('/shipments')) return 'shipments';
   if (pathname.includes('/operations') || pathname.includes('/portal/pickups')) return 'operations';
@@ -139,10 +140,9 @@ export function TenantAdminShellPage() {
   const location = useLocation();
   const {memberships} = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [openSections, setOpenSections] = useState<string[]>(() => {
-    const active = getOpenSection(location.pathname);
-    return active ? [active] : [];
-  });
+  const [openSection, setOpenSection] = useState<string | null>(() =>
+    getOpenSection(location.pathname),
+  );
   const [theme, setTheme] = useState<'light' | 'dark'>(
     () => (typeof localStorage !== 'undefined' && localStorage.getItem('shipflow_theme') === 'dark' ? 'dark' : 'light'),
   );
@@ -152,6 +152,7 @@ export function TenantAdminShellPage() {
   const activeMembership = memberships.find(
     (m) => m.tenants?.slug === companySlug.trim().toLowerCase() && m.is_active,
   );
+  const isCourierPortalPath = location.pathname.endsWith('/operations/courier-portal');
   const [permBundle, setPermBundle] = useState<MyTenantPermissionsBundle>({
     client_id: null,
     branch_ids: [],
@@ -160,8 +161,9 @@ export function TenantAdminShellPage() {
   const [permissionsLoading, setPermissionsLoading] = useState(
     () =>
       Boolean(activeMembership) &&
-      activeMembership?.role_key !== 'company_owner' &&
-      activeMembership?.role_key !== 'company_admin',
+      (isCourierPortalPath ||
+        (activeMembership?.role_key !== 'company_owner' &&
+          activeMembership?.role_key !== 'company_admin')),
   );
   const [permissionsError, setPermissionsError] = useState<string | null>(null);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
@@ -177,9 +179,7 @@ export function TenantAdminShellPage() {
 
   useEffect(() => {
     setSidebarOpen(false);
-    const active = getOpenSection(location.pathname);
-    if (!active) return;
-    setOpenSections((current) => (current.includes(active) ? current : [...current, active]));
+    setOpenSection(getOpenSection(location.pathname));
   }, [location.pathname]);
 
   useEffect(() => {
@@ -216,25 +216,30 @@ export function TenantAdminShellPage() {
       return;
     }
     let cancelled = false;
-    const isPlatformOwner =
-      activeMembership?.role_key === 'company_owner' ||
-      activeMembership?.role_key === 'company_admin';
-    setPermissionsLoading(!isPlatformOwner);
+    const hasAdminAccess =
+      activeMembership?.account_subject_type === AccountSubjectType.STAFF &&
+      (activeMembership.role_key === 'company_owner' || activeMembership.role_key === 'company_admin') &&
+      !isCourierPortalPath;
+    setPermissionsLoading(!hasAdminAccess);
     setPermissionsError(null);
-    void (async () => {
-      try {
-        const bundle = await getMyTenantPermissions(tenantId);
-        if (!cancelled) {
-          setPermBundle(bundle);
+    if (hasAdminAccess) {
+      setPermBundle({client_id: null, branch_ids: [], permissions: []});
+    } else {
+      void (async () => {
+        try {
+          const bundle = await getMyTenantPermissions(tenantId);
+          if (!cancelled) {
+            setPermBundle(bundle);
+          }
+        } catch (error) {
+          if (!cancelled) {
+            setPermissionsError(error instanceof Error ? error.message : 'تعذر تحميل صلاحيات الحساب.');
+          }
+        } finally {
+          if (!cancelled) setPermissionsLoading(false);
         }
-      } catch (error) {
-        if (!cancelled) {
-          setPermissionsError(error instanceof Error ? error.message : 'تعذر تحميل صلاحيات الحساب.');
-        }
-      } finally {
-        if (!cancelled) setPermissionsLoading(false);
-      }
-    })();
+      })();
+    }
 
     const refreshUnread = () => {
       void getUnreadNotificationsCount(tenantId)
@@ -253,7 +258,7 @@ export function TenantAdminShellPage() {
       cancelled = true;
       unsubscribe();
     };
-  }, [tenantId, activeMembership?.user_id]);
+  }, [tenantId, activeMembership?.user_id, isCourierPortalPath]);
 
   const roleKey = activeMembership?.role_key ?? '';
   const isCourierAccount =
@@ -270,9 +275,7 @@ export function TenantAdminShellPage() {
     (roleKey === 'company_owner' || roleKey === 'company_admin');
 
   const toggleSection = (section: string) => {
-    setOpenSections((current) =>
-      current.includes(section) ? current.filter((id) => id !== section) : [...current, section],
-    );
+    setOpenSection((current) => current === section ? null : section);
   };
 
   const can = useCallback(
@@ -332,6 +335,7 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/definitions/services`, label: 'خدمات الشحن', icon: Package},
     {to: `${basePath}/definitions/exceptions`, label: 'أسباب التعذر والإرجاع', icon: AlertTriangle},
     {to: `${basePath}/definitions/cashboxes`, label: 'الخزائن وأمناؤها', icon: Wallet},
+    {to: `${basePath}/finance/cashboxes`, label: 'إدارة الخزائن والحركات', icon: Banknote},
     {to: `${basePath}/definitions/accounting-refs`, label: 'الحركات واليوميات والحسابات', icon: BookOpen},
   ];
 
@@ -377,6 +381,7 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/shipments/new`, label: 'إنشاء شحنة', icon: PackagePlus, end: true},
     {to: `${basePath}/shipments/import`, label: 'استيراد Excel', icon: Upload, end: true},
     {to: `${basePath}/shipments/warehouse`, label: 'شحنات في المخزون', icon: PackageCheck, end: true},
+    {to: `${basePath}/shipments/intake`, label: 'استلام الشحنات غير المسلمة', icon: PackageCheck, end: true},
     {to: `${basePath}/shipments/out-for-delivery`, label: 'الشحنات قيد التوصيل', icon: Truck, end: true},
     {to: `${basePath}/shipments/rescheduled`, label: 'انتظار إعادة التوصيل', icon: Clock, end: true},
     {to: `${basePath}/shipments/returns`, label: 'المرتجعات والمتعثرة', icon: RotateCcw, end: true},
@@ -390,6 +395,8 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/operations/delivery`, label: 'قوائم التوصيل', icon: Truck, end: true},
     {to: `${basePath}/operations/redelivery`, label: 'قوائم إعادة التوصيل', icon: Clock, end: true},
     {to: `${basePath}/operations/returns`, label: 'قوائم المرتجعات', icon: RotateCcw, end: true},
+    {to: `${basePath}/operations/returns/delivery`, label: 'قوائم توصيل المرتجعات', icon: Truck, end: true},
+    {to: `${basePath}/operations/returns/handover`, label: 'قوائم تسليم المرتجعات', icon: PackageCheck, end: true},
   ];
 
   const securityLinks: SidebarLink[] = [
@@ -409,16 +416,17 @@ export function TenantAdminShellPage() {
   ];
 
   const financeLinks: SidebarLink[] = [
-    {to: `${basePath}/finance/cashboxes`, label: 'إدارة الخزائن والحركات', icon: Wallet, end: true},
     {to: `${basePath}/finance/collections`, label: 'التحصيل من المندوبين', icon: Coins, end: true},
-    {to: `${basePath}/clients/settlements`, label: 'تسويات العملاء', icon: FileSpreadsheet, end: true},
-    {to: `${basePath}/couriers/settlements`, label: 'تسويات وعمولات المندوبين', icon: Banknote, end: true},
+    {to: `${basePath}/finance/prepaid-collections`, label: 'تحصيل الشحنات المسددة مسبقًا', icon: ReceiptText, end: true},
+    {to: `${basePath}/clients/settlements`, label: 'سداد مستحقات العملاء', icon: FileSpreadsheet, end: true},
+    {to: `${basePath}/couriers/settlements`, label: 'سداد عمولة المندوبين', icon: Banknote, end: true},
   ];
 
   const accountingLinks: SidebarLink[] = [
-    {to: `${basePath}/reports`, label: 'التقارير التنفيذية', icon: BarChart3, end: true},
-    {to: `${basePath}/accounting/journal-entries`, label: 'قيود اليومية العامة', icon: BookOpen, end: true},
-    {to: `${basePath}/accounting/trial-balance`, label: 'ميزان المراجعة والأستاذ', icon: Scale, end: true},
+    {to: `${basePath}/accounting/chart-of-accounts`, label: 'دليل الحسابات', icon: BookOpen, end: true},
+    {to: `${basePath}/accounting/trial-balance`, label: 'حساب الأستاذ العام', icon: Scale, end: true},
+    {to: `${basePath}/accounting/account-statement`, label: 'كشف حساب', icon: FileSpreadsheet, end: true},
+    {to: `${basePath}/accounting/journal-entries`, label: 'قيود اليومية', icon: ReceiptText, end: true},
   ];
 
   const clientShipmentLinks: SidebarLink[] = [
@@ -432,8 +440,6 @@ export function TenantAdminShellPage() {
   ];
 
   const isStaffAdmin = !isClientAccount && !isCourierAccount;
-  // Portal menus are short, so their groups stay visible instead of collapsing.
-  const alwaysOpenGroups = isClientAccount || isCourierAccount;
 
   const homeLink: SidebarLink | null = isClientAccount
     ? {to: basePath, label: t('لوحة التاجر'), icon: LayoutDashboard, end: true}
@@ -484,8 +490,8 @@ export function TenantAdminShellPage() {
           {id: 'operations', label: 'العمليات اليومية', icon: ClipboardList, items: operationLinks},
           {id: 'clients', label: 'العملاء', icon: Users, items: clientLinks},
           {id: 'couriers', label: 'مندوبو التوصيل', icon: MapPin, items: courierLinks},
-          {id: 'finance', label: 'المالية والخزائن', icon: Wallet, items: financeLinks},
-          {id: 'accounting', label: 'الحسابات العامة والتقارير', icon: Scale, items: accountingLinks},
+          {id: 'finance', label: 'العمليات المالية', icon: Wallet, items: financeLinks},
+          {id: 'accounting', label: 'الحسابات', icon: Scale, items: accountingLinks},
           ...(isStaffAdmin ? [{id: 'security', label: 'الأمان', icon: Shield, items: securityLinks}] : []),
         ];
 
@@ -531,39 +537,32 @@ export function TenantAdminShellPage() {
           {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
 
           {groups.map((group) => {
-            const isOpen = alwaysOpenGroups || openSections.includes(group.id);
+            const isOpen = openSection === group.id;
             const GroupIcon = group.icon;
             return (
               <div key={group.id} className="pt-1">
-                {alwaysOpenGroups ? (
-                  <div className="flex w-full items-center gap-2 px-3 py-2 text-[13px] font-semibold text-slate-500">
-                    <GroupIcon strokeWidth={1.9} className="h-4 w-4 shrink-0 text-slate-400" />
-                    <span className="truncate">{t(group.label)}</span>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => toggleSection(group.id)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors ${
-                      isOpen ? 'text-slate-800' : 'text-slate-500'
-                    } hover:text-[var(--tenant-brand)]`}
-                  >
-                    <span className="inline-flex min-w-0 items-center gap-2">
-                      <GroupIcon
-                        strokeWidth={1.9}
-                        className={`h-4 w-4 shrink-0 ${isOpen ? 'text-[var(--tenant-brand)]' : 'text-slate-400'}`}
-                      />
-                      <span className="truncate">{t(group.label)}</span>
-                    </span>
-                    <ChevronDown
-                      strokeWidth={2}
-                      className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-[var(--tenant-brand)]' : ''
-                      }`}
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => toggleSection(group.id)}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors ${
+                    isOpen ? 'text-slate-800' : 'text-slate-500'
+                  } hover:text-[var(--tenant-brand)]`}
+                >
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <GroupIcon
+                      strokeWidth={1.9}
+                      className={`h-4 w-4 shrink-0 ${isOpen ? 'text-[var(--tenant-brand)]' : 'text-slate-400'}`}
                     />
-                  </button>
-                )}
+                    <span className="truncate">{t(group.label)}</span>
+                  </span>
+                  <ChevronDown
+                    strokeWidth={2}
+                    className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-[var(--tenant-brand)]' : ''
+                    }`}
+                  />
+                </button>
 
                 {isOpen ? (
                   <div className="ms-2 mt-0.5 space-y-0.5 border-s border-slate-200/80 ps-2">
@@ -630,19 +629,6 @@ export function TenantAdminShellPage() {
                   to={basePath}
                   className="flex min-w-0 items-center gap-2 text-sm font-extrabold tracking-tight text-slate-900"
                 >
-                  {tenantBranding?.logo_path ? (
-                    <img src={tenantBranding.logo_path} alt="" className="h-6 w-auto max-w-14 object-contain" />
-                  ) : (
-                    <span
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[9px] font-black"
-                      style={{
-                        backgroundColor: tenantBranding?.primary_color ?? '#ef6a47',
-                        color: 'var(--tenant-brand-contrast, #111827)',
-                      }}
-                    >
-                      {tenant.name.slice(0, 2).toUpperCase()}
-                    </span>
-                  )}
                   <span className="hidden max-w-44 truncate sm:inline">{tenant.name}</span>
                 </Link>
               </div>

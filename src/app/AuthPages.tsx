@@ -4,11 +4,10 @@ import {useTenantSlug} from '@/lib/tenant/TenantRuntimeContext';
 import {BRAND_CONFIG, buildTenantBasePath} from '@/config/brand';
 import {useAuth} from '@/lib/auth';
 import {getSupabaseClient} from '@/lib/supabase/client';
-import {fetchPublicTenantBySlug} from '@/features/tenants/tenantService';
+import {fetchPublicTenantBySlug, fetchPublicTenantStorefront} from '@/features/tenants/tenantService';
 import {
   brandCssVars,
   fontStack,
-  getTenantBranding,
   normalizePublicBranding,
 } from '@/features/tenants/brandingService';
 import type {PublicTenantInfo} from '@/types/tenant';
@@ -147,12 +146,26 @@ export function TenantLoginPage() {
   useEffect(() => {
     let active = true;
     setTenantLoading(true);
-    fetchPublicTenantBySlug(cleanSlug)
-      .then((data) => {
-        if (active) {
-          setTenant(data);
+    setTenant(null);
+    setBranding(null);
+    void (async () => {
+      try {
+        const tenantInfo = await fetchPublicTenantBySlug(cleanSlug);
+        let storefront = null;
+        try {
+          storefront = await fetchPublicTenantStorefront(cleanSlug);
+        } catch {
+          storefront = null;
         }
-      })
+        if (!active) return;
+        setTenant(tenantInfo ?? storefront?.tenant ?? null);
+        setBranding(normalizePublicBranding(storefront?.branding));
+      } catch {
+        if (!active) return;
+        setTenant(null);
+        setBranding(normalizePublicBranding(null));
+      }
+    })()
       .finally(() => {
         if (active) {
           setTenantLoading(false);
@@ -163,21 +176,6 @@ export function TenantLoginPage() {
       active = false;
     };
   }, [cleanSlug]);
-
-  useEffect(() => {
-    if (!tenant) return;
-    let active = true;
-    void getTenantBranding(tenant.id)
-      .then((data) => {
-        if (active) setBranding(normalizePublicBranding(data));
-      })
-      .catch(() => {
-        if (active) setBranding(normalizePublicBranding(null));
-      });
-    return () => {
-      active = false;
-    };
-  }, [tenant]);
 
   const hasMembershipForTenant = memberships.some(
     (m) => m.tenants?.slug === cleanSlug && m.is_active,

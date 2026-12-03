@@ -13,6 +13,7 @@ const mockListCountries = vi.fn();
 const mockListGovernorates = vi.fn();
 const mockListCities = vi.fn();
 const mockListRegions = vi.fn();
+const mockListShipments = vi.fn();
 
 const mockListCouriers = vi.fn();
 const mockSaveCourier = vi.fn();
@@ -51,6 +52,14 @@ vi.mock('@/features/definitions/definitionsService', async (importOriginal) => {
     listGovernorates: (...args: unknown[]) => mockListGovernorates(...args),
     listCities: (...args: unknown[]) => mockListCities(...args),
     listRegions: (...args: unknown[]) => mockListRegions(...args),
+  };
+});
+
+vi.mock('@/features/shipments/shipmentsService', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/shipments/shipmentsService')>();
+  return {
+    ...actual,
+    listShipments: (...args: unknown[]) => mockListShipments(...args),
   };
 });
 
@@ -172,6 +181,7 @@ describe('Phase 5: Couriers, Commission Rules (ADR-012) & Routes', () => {
     mockListRegions.mockResolvedValue([
       {id: 'reg-1', tenant_id: tenantAlpha.id, governorate_id: 'gov-1', city_id: null, code: 'EG-01-R01', name: 'مدينة نصر', default_branch_id: null, is_active: true},
     ]);
+    mockListShipments.mockResolvedValue([]);
 
     mockListCourierRoutes.mockResolvedValue([
       {
@@ -421,6 +431,10 @@ describe('Phase 5: Couriers, Commission Rules (ADR-012) & Routes', () => {
     });
     expect(screen.getByText('ملخص عهد وعمولات المناديب')).toBeInTheDocument();
     expect(screen.getByText('سجل سندات صرف عمولات المناديب (CMP)')).toBeInTheDocument();
+    expect(screen.getByRole('heading', {name: 'قائمة الشحنات قيد التسوية'})).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mockListShipments).toHaveBeenCalledWith(tenantAlpha.id, {courierId: 'cr-1', limit: 500});
+    });
     unmount();
 
     render(
@@ -430,8 +444,48 @@ describe('Phase 5: Couriers, Commission Rules (ADR-012) & Routes', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', {name: 'تحركات مندوب الشحن'})).toBeInTheDocument();
+      expect(screen.getByRole('heading', {name: 'تحركات مندوب الشحن والخريطة الحية'})).toBeInTheDocument();
     });
-    expect(screen.getByText(/تفعيل الخريطة في المرحلة 14/)).toBeInTheDocument();
+    expect(screen.getByText('لا توجد مواقع حية مسجلة للمناديب حاليًا')).toBeInTheDocument();
+  });
+
+  it('shows shipment-level courier settlement details and filters by status', async () => {
+    mockListShipments.mockResolvedValue([
+      {
+        id: 'shp-settlement-1',
+        shipment_number: 'SHP-SET-001',
+        assigned_courier_id: 'cr-1',
+        sender_name: 'الراسل الأول',
+        recipient_name: 'المستلم الأول',
+        recipient_geo_label: 'القاهرة · مدينة نصر',
+        recipient_address: 'شارع النصر',
+        total_shipping_fee: 70,
+        delivered_amount: 150,
+        return_collected_from_recipient: 0,
+        is_collected_from_courier: true,
+        accrued_courier_commission: 15,
+        is_courier_commission_paid: false,
+        operational_status: 'delivered',
+      },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/c/alpha-express/app/couriers/settlements']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('SHP-SET-001')).toBeInTheDocument();
+    expect(screen.getByText('الراسل الأول')).toBeInTheDocument();
+    expect(screen.getByText('المستلم الأول')).toBeInTheDocument();
+    expect(screen.getByText('القاهرة · مدينة نصر')).toBeInTheDocument();
+    expect(screen.getAllByText('تم التسليم').length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.change(screen.getByLabelText('تصفية حسب حالة الشحنة'), {
+      target: {value: 'return_to_sender'},
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('SHP-SET-001')).not.toBeInTheDocument();
+    });
   });
 });

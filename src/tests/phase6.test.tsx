@@ -739,7 +739,7 @@ describe('Phase 6: Shipments, Barcode, Lifecycle (ADR-013 & ADR-014) & Public Tr
 
     // Top 4 lifecycle completion indicators
     const flagsSection = screen.getByLabelText('مؤشرات الإتمام المالي والتشغيلي');
-    expect(within(flagsSection).getByText('تم الإنشاء')).toBeInTheDocument();
+    expect(within(flagsSection).getByText('طلب شحن')).toBeInTheDocument();
     expect(within(flagsSection).getByText('تم التحصيل من المندوب')).toBeInTheDocument();
     expect(within(flagsSection).getByText('تم السداد للعميل')).toBeInTheDocument();
     expect(within(flagsSection).getByText('تم السداد للمندوب')).toBeInTheDocument();
@@ -747,7 +747,7 @@ describe('Phase 6: Shipments, Barcode, Lifecycle (ADR-013 & ADR-014) & Public Tr
     // 4-step visual milestone track
     const stagesSection = screen.getByLabelText('مراحل مسار الشحنة');
     expect(within(stagesSection).getByText('1. تم الإنشاء')).toBeInTheDocument();
-    expect(within(stagesSection).getByText('2. تم الشحن / الالتقاط')).toBeInTheDocument();
+    expect(within(stagesSection).getByText('2. تم الشحن')).toBeInTheDocument();
     expect(within(stagesSection).getByText('3. جاري التوصيل')).toBeInTheDocument();
     expect(within(stagesSection).getByText('4. تم التسليم')).toBeInTheDocument();
 

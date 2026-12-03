@@ -20,6 +20,8 @@ const mockListExceptionReasons = vi.fn();
 const mockListCashboxes = vi.fn();
 const mockListCashboxCustodians = vi.fn();
 const mockListTenantStaffMemberships = vi.fn();
+const mockFetchShipmentDashboardCounts = vi.fn();
+const mockListShipments = vi.fn();
 
 vi.mock('@/lib/auth', () => ({
   AuthProvider: ({children}: {children: React.ReactNode}) => <>{children}</>,
@@ -45,6 +47,15 @@ vi.mock('@/features/definitions/definitionsService', async (importOriginal) => {
     listCashboxes: (...args: unknown[]) => mockListCashboxes(...args),
     listCashboxCustodians: (...args: unknown[]) => mockListCashboxCustodians(...args),
     listTenantStaffMemberships: (...args: unknown[]) => mockListTenantStaffMemberships(...args),
+  };
+});
+
+vi.mock('@/features/shipments/shipmentsService', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/shipments/shipmentsService')>();
+  return {
+    ...actual,
+    fetchShipmentDashboardCounts: (...args: unknown[]) => mockFetchShipmentDashboardCounts(...args),
+    listShipments: (...args: unknown[]) => mockListShipments(...args),
   };
 });
 
@@ -103,6 +114,14 @@ describe('Phase 2: Definitions, Geography, Branches, Services & Cashboxes', () =
       activeCashboxesCount: 1,
       activeExceptionReasonsCount: 12,
     });
+    mockFetchShipmentDashboardCounts.mockResolvedValue({
+      totalCount: 120,
+      inWarehouseCount: 18,
+      outForDeliveryCount: 22,
+      deliveredCount: 55,
+      returnsCount: 5,
+    });
+    mockListShipments.mockResolvedValue([]);
 
     mockListCountries.mockResolvedValue([
       {
@@ -187,18 +206,23 @@ describe('Phase 2: Definitions, Geography, Branches, Services & Cashboxes', () =
     expect(generateNextCode('SRV', [])).toBe('SRV-001');
   });
 
-  it('displays Phase 2 KPI cards inside the tenant workspace overview', async () => {
+  it('shows shipment KPIs and opens their details without leaving the overview', async () => {
     render(
       <MemoryRouter initialEntries={['/c/alpha-express/app']}>
         <AppRoutes />
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('27')).toBeInTheDocument();
-    });
-    expect(screen.getByText('الفروع النشطة')).toBeInTheDocument();
-    expect(screen.getByText('التعريفات الأساسية')).toBeInTheDocument();
+    const totalShipments = await screen.findByRole('button', {name: /إجمالي الشحنات/});
+    expect(totalShipments).toHaveTextContent('١٢٠');
+    fireEvent.click(totalShipments);
+
+    expect(await screen.findByText('لا توجد شحنات ضمن هذا المؤشر.')).toBeInTheDocument();
+    expect(mockListShipments).toHaveBeenCalledWith(
+      tenantAlpha.id,
+      expect.objectContaining({limit: 200}),
+    );
+    expect(screen.getByRole('heading', {name: 'نظرة عامة على العمليات'})).toBeInTheDocument();
   });
 
   it('renders branches list and pre-fills next generated code on create', async () => {
@@ -226,8 +250,10 @@ describe('Phase 2: Definitions, Geography, Branches, Services & Cashboxes', () =
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', {name: /محافظة القاهرة/})).toBeInTheDocument();
+      expect(screen.getByRole('button', {name: /القاهرة/})).toBeInTheDocument();
     });
+    fireEvent.click(screen.getByRole('button', {name: /القاهرة/}));
+    expect(await screen.findByRole('heading', {name: /محافظة القاهرة/})).toBeInTheDocument();
     expect(screen.getByText('مدينة نصر')).toBeInTheDocument();
   });
 
@@ -322,6 +348,6 @@ describe('Phase 2: Definitions, Geography, Branches, Services & Cashboxes', () =
       expect(screen.getByText('CSH-001')).toBeInTheDocument();
     });
     expect(screen.getByText(/أمناء الخزينة: الخزينة الرئيسية/)).toBeInTheDocument();
-    expect(screen.getAllByText('مالك ألفا').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('مالك ألفا')).toHaveLength(1);
   });
 });

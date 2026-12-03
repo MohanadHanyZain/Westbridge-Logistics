@@ -1,5 +1,5 @@
 import {getSupabaseClient} from '@/lib/supabase/client';
-import type {JournalEntryRecord, TrialBalanceRow} from '@/types/accounting';
+import type {JournalEntryLineRecord, JournalEntryRecord, TrialBalanceRow} from '@/types/accounting';
 
 function requireClient() {
   const client = getSupabaseClient();
@@ -71,4 +71,48 @@ export async function getTrialBalance(
   });
   if (error) throw new Error(error.message || 'تعذر حساب ميزان المراجعة.');
   return (Array.isArray(data) ? data : []) as TrialBalanceRow[];
+}
+
+export interface AccountStatementLine extends JournalEntryLineRecord {
+  readonly entry_code: string;
+  readonly entry_date: string;
+  readonly entry_description: string;
+}
+
+export async function listAccountStatementLines(
+  tenantId: string,
+  accountId: string,
+  dateFrom: string,
+  dateTo: string,
+): Promise<readonly AccountStatementLine[]> {
+  const client = requireClient();
+  const {data: entriesData, error: entriesError} = await client
+    .from('journal_entries')
+    .select('id, entry_code, entry_date, description')
+    .eq('tenant_id', tenantId)
+    .eq('status', 'approved')
+    .gte('entry_date', dateFrom)
+    .lte('entry_date', dateTo)
+    .order('entry_date', {ascending: true})
+    .limit(1000);
+
+  if (entriesError) throw new Error(entriesError.message || 'تعذر تحميل قيود كشف الحساب.');
+  const entries = (entriesData ?? []) as Pick<JournalEntryRecord, 'id' | 'entry_code' | 'entry_date' | 'description'>[];
+  if (entries.length === 0) return [];
+
+  const {data: linesData, error: linesError} = await client
+    .from('journal_entry_lines')
+    .select('id, tenant_id, entry_id, account_id, branch_id, debit, credit, description, created_at')
+    .eq('tenant_id', tenantId)
+    .eq('account_id', accountId)
+    .in('entry_id', entries.map((entry) => entry.id));
+
+  if (linesError) throw new Error(linesError.message || 'تعذر تحميل تفاصيل كشف الحساب.');
+  const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
+  return ((linesData ?? []) as JournalEntryLineRecord[])
+    .flatMap((line) => {
+      const entry = entriesById.get(line.entry_id);
+      return entry ? [{...line, entry_code: entry.entry_code, entry_date: entry.entry_date, entry_description: entry.description}] : [];
+    })
+    .sort((a, b) => a.entry_date.localeCompare(b.entry_date) || a.entry_code.localeCompare(b.entry_code));
 }

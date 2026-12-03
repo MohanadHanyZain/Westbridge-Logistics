@@ -52,9 +52,9 @@ const JOURNAL_CAT_LABELS: Record<JournalCategory, string> = {
   general: 'عامة',
 };
 
-export function AccountingRefsPage() {
+export function AccountingRefsPage({initialTab = 'movements'}: {readonly initialTab?: RefTab}) {
   const {tenant, isAdmin} = useTenantWorkspace();
-  const [activeTab, setActiveTab] = useState<RefTab>('movements');
+  const [activeTab, setActiveTab] = useState<RefTab>(initialTab);
   const [movements, setMovements] = useState<readonly MovementTypeRecord[]>([]);
   const [journals, setJournals] = useState<readonly AuxiliaryJournalRecord[]>([]);
   const [entryTypes, setEntryTypes] = useState<readonly JournalEntryTypeRecord[]>([]);

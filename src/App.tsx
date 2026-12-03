@@ -39,6 +39,7 @@ import {CourierCollectionsPage} from '@/features/finance/CourierCollectionsPage'
 import {FinanceCashboxesPage} from '@/features/finance/FinanceCashboxesPage';
 import {JournalEntriesPage} from '@/features/accounting/JournalEntriesPage';
 import {TrialBalancePage} from '@/features/accounting/TrialBalancePage';
+import {AccountStatementPage} from '@/features/accounting/AccountStatementPage';
 import {BranchTransfersPage} from '@/features/operations/BranchTransfersPage';
 import {PickupListsPage} from '@/features/operations/PickupListsPage';
 import {WarehouseIntakePage} from '@/features/operations/WarehouseIntakePage';
@@ -83,6 +84,7 @@ function tenantAppChildRoutes() {
       <Route path="definitions/exceptions" element={<ExceptionsPage />} />
       <Route path="definitions/cashboxes" element={<CashboxesPage />} />
       <Route path="definitions/accounting-refs" element={<AccountingRefsPage />} />
+      <Route path="accounting/chart-of-accounts" element={<AccountingRefsPage initialTab="coa" />} />
       <Route path="clients" element={<ClientsListPage initialMode="list" />} />
       <Route path="clients/new" element={<ClientsListPage initialMode="create" />} />
       <Route path="clients/registrations" element={<ClientsListPage initialMode="registrations" />} />
@@ -105,6 +107,7 @@ function tenantAppChildRoutes() {
       <Route path="shipments/new" element={<CreateShipmentPage />} />
       <Route path="shipments/import" element={<ShipmentsImportPage />} />
       <Route path="shipments/warehouse" element={<ShipmentsListPage preset="warehouse" />} />
+      <Route path="shipments/intake" element={<WarehouseIntakePage />} />
       <Route
         path="shipments/out-for-delivery"
         element={<ShipmentsListPage preset="out-for-delivery" />}
@@ -119,11 +122,21 @@ function tenantAppChildRoutes() {
       <Route path="operations/delivery" element={<DeliveryListsPage listType="delivery" />} />
       <Route path="operations/redelivery" element={<DeliveryListsPage listType="redelivery" />} />
       <Route path="operations/returns" element={<ReturnsWorkflowPage />} />
+      <Route
+        path="operations/returns/delivery"
+        element={<ReturnsWorkflowPage initialTab="client_return_dispatch" />}
+      />
+      <Route
+        path="operations/returns/handover"
+        element={<ReturnsWorkflowPage initialTab="client_return_handover" />}
+      />
       <Route path="operations/courier-portal" element={<CourierPortalPage />} />
       <Route path="finance/cashboxes" element={<FinanceCashboxesPage />} />
+      <Route path="finance/prepaid-collections" element={<FinanceCashboxesPage prepaidCollections />} />
       <Route path="finance/collections" element={<CourierCollectionsPage />} />
       <Route path="accounting/journal-entries" element={<JournalEntriesPage />} />
       <Route path="accounting/trial-balance" element={<TrialBalancePage />} />
+      <Route path="accounting/account-statement" element={<AccountStatementPage />} />
       <Route path="reports" element={<ExecutiveReportsPage />} />
       <Route path="portal/dashboard" element={<ClientPortalDashboardPage />} />
       <Route path="portal/pickups" element={<ClientPortalPickupPage />} />

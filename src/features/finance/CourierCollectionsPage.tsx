@@ -46,6 +46,7 @@ export function CourierCollectionsPage() {
   const [cashboxId, setCashboxId] = useState('');
   const [collectedAmountInput, setCollectedAmountInput] = useState('');
   const [notes, setNotes] = useState('');
+  const [showCreateForm, setShowCreateForm] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -74,7 +75,7 @@ export function CourierCollectionsPage() {
       if (!branchId && br[0]) setBranchId(br[0].id);
       if (!cashboxId && boxes[0]) setCashboxId(boxes[0].id);
       if (!selectedCourierId) {
-        const withCash = ov.find((c) => c.uncollected_cash_shipments_count > 0) ?? ov[0];
+        const withCash = ov.find((c) => c.uncollected_cash_shipments_count > 0 && c.uncollected_cash_amount > 0);
         if (withCash) setSelectedCourierId(withCash.courier_id);
       }
     } catch (err) {
@@ -100,8 +101,13 @@ export function CourierCollectionsPage() {
       setSelectedIds(allIds);
       const expected = rows.reduce((sum, r) => sum + Number(r.expected_amount || 0), 0);
       setCollectedAmountInput(expected > 0 ? String(expected) : '');
-    } catch {
+    } catch (err) {
       setUncollectedShipments([]);
+      setSelectedIds(new Set());
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذر تحميل شحنات التحصيل للمندوب.',
+      });
     }
   }, [tenant.id, selectedCourierId]);
 
@@ -118,6 +124,10 @@ export function CourierCollectionsPage() {
         .filter((s) => selectedIds.has(s.shipment_id))
         .reduce((sum, s) => sum + Number(s.expected_amount || 0), 0),
     [uncollectedShipments, selectedIds],
+  );
+  const couriersWithCash = useMemo(
+    () => overview.filter((courier) => courier.uncollected_cash_shipments_count > 0 && courier.uncollected_cash_amount > 0),
+    [overview],
   );
 
   const toggleShipment = (id: string) => {
@@ -152,6 +162,7 @@ export function CourierCollectionsPage() {
         type: 'success',
         text: `تم إصدار سند التحصيل ${res.voucher_code} بمبلغ ${formatCurrency(res.total_collected_amount, tenant.default_currency)} وبانتظار الاعتماد.`,
       });
+      setShowCreateForm(false);
       await Promise.all([loadAll(), loadCourierShipments()]);
     } catch (err) {
       setFeedback({type: 'error', text: err instanceof Error ? err.message : 'تعذر إنشاء سند التحصيل.'});
@@ -215,6 +226,18 @@ export function CourierCollectionsPage() {
         </div>
       )}
 
+      <div className="flex justify-end">
+        {canCreate && (
+          <button
+            type="button"
+            onClick={() => setShowCreateForm((shown) => !shown)}
+            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
+          >
+            {showCreateForm ? 'إغلاق قائمة التحصيل' : 'إنشاء قائمة تحصيل جديدة'}
+          </button>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Courier Selector & Custody Table */}
         <div className="space-y-3 lg:col-span-5">
@@ -222,10 +245,10 @@ export function CourierCollectionsPage() {
           <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
             {loading ? (
               <p className="p-4 text-xs text-slate-500"><LoadingState label="جارٍ التحميل" /></p>
-            ) : overview.length === 0 ? (
-              <p className="p-4 text-xs text-slate-500">لا يوجد مناديب مسجلون.</p>
+            ) : couriersWithCash.length === 0 ? (
+              <p className="p-4 text-xs text-slate-500">لا يوجد مندوب لديه مبالغ نقدية مستحقة للتوريد حاليًا.</p>
             ) : (
-              overview.map((c) => {
+              couriersWithCash.map((c) => {
                 const isSelected = c.courier_id === selectedCourierId;
                 return (
                   <button
@@ -257,7 +280,7 @@ export function CourierCollectionsPage() {
         </div>
 
         {/* Create Collection Voucher Form */}
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 lg:col-span-7">
+        {showCreateForm && <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 lg:col-span-7">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <Wallet className="h-4 w-4 text-slate-600" />
@@ -372,7 +395,7 @@ export function CourierCollectionsPage() {
               </div>
             </form>
           )}
-        </div>
+        </div>}
       </div>
 
       {/* Collection Vouchers History */}

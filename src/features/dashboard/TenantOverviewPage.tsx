@@ -3,11 +3,17 @@ import {Link} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
 import {ClientPortalDashboardPage} from '@/features/clients/ClientPortalDashboardPage';
 import {getExecutiveOperationsReport} from '@/features/reports/reportsService';
-import {fetchShipmentDashboardCounts} from '@/features/shipments/shipmentsService';
+import {fetchShipmentDashboardCounts, listShipments} from '@/features/shipments/shipmentsService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {AccountSubjectType} from '@/types/common';
 import {translateUi, useLocale} from '@/lib/i18n';
-import type {ShipmentDashboardCounts} from '@/types/shipments';
+import {
+  SHIPMENT_STATUS_LABELS,
+  type ShipmentDashboardCounts,
+  type ShipmentListItem,
+  type ShipmentListPreset,
+  type ShipmentOperationalStatus,
+} from '@/types/shipments';
 import {AlertCircle, ArrowLeft, Package, PackageCheck, Truck} from 'lucide-react';
 import {Skeleton} from '@/components/ui/Skeleton';
 import {DistributionDonut, type DonutSlice} from '@/components/ui/DistributionDonut';
@@ -36,6 +42,10 @@ function StaffTenantOverviewInner() {
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [period, setPeriod] = useState<'all' | '7d' | '30d'>('all');
+  const [selectedCard, setSelectedCard] = useState<string | null>(null);
+  const [selectedShipments, setSelectedShipments] = useState<readonly ShipmentListItem[]>([]);
+  const [selectedShipmentsLoading, setSelectedShipmentsLoading] = useState(false);
+  const [selectedShipmentsError, setSelectedShipmentsError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -83,43 +93,84 @@ function StaffTenantOverviewInner() {
 
   const format = (value: number) => value.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US');
 
-  const cards = [
+  const cards: {
+    readonly id: string;
+    readonly label: string;
+    readonly value: number | null;
+    readonly icon: typeof Package;
+    readonly tone: string;
+    readonly preset?: ShipmentListPreset;
+    readonly status?: ShipmentOperationalStatus;
+  }[] = [
     {
+      id: 'all',
       label: 'إجمالي الشحنات',
       value: shipmentCounts?.totalCount ?? (dashboardError ? null : 0),
-      to: `${basePath}/shipments`,
       icon: Package,
       tone: 'text-[var(--tenant-brand)]',
     },
     {
+      id: 'warehouse',
       label: 'في المخزون',
       value: shipmentCounts?.inWarehouseCount ?? (dashboardError ? null : 0),
-      to: `${basePath}/shipments/warehouse`,
+      preset: 'warehouse',
       icon: PackageCheck,
       tone: 'text-sky-500',
     },
     {
+      id: 'out-for-delivery',
       label: 'قيد التوصيل',
       value: shipmentCounts?.outForDeliveryCount ?? (dashboardError ? null : 0),
-      to: `${basePath}/shipments/out-for-delivery`,
+      preset: 'out-for-delivery',
       icon: Truck,
       tone: 'text-violet-500',
     },
     {
+      id: 'delivered',
       label: 'تم التسليم',
       value: shipmentCounts?.deliveredCount ?? (dashboardError ? null : 0),
-      to: `${basePath}/shipments`,
+      status: 'delivered',
       icon: PackageCheck,
       tone: 'text-emerald-500',
     },
     {
+      id: 'returns',
       label: 'المرتجعات',
       value: shipmentCounts?.returnsCount ?? (dashboardError ? null : 0),
-      to: `${basePath}/shipments/returns`,
+      preset: 'returns',
       icon: AlertCircle,
       tone: 'text-rose-500',
     },
   ];
+
+  useEffect(() => {
+    if (!selectedCard) return;
+    const selected = cards.find((card) => card.id === selectedCard);
+    if (!selected) return;
+    let active = true;
+    setSelectedShipmentsLoading(true);
+    setSelectedShipmentsError(null);
+    void listShipments(tenant.id, {
+      preset: selected.preset,
+      status: selected.status,
+      limit: 200,
+    })
+      .then((rows) => {
+        if (active) setSelectedShipments(rows);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setSelectedShipments([]);
+          setSelectedShipmentsError(error instanceof Error ? error.message : 'تعذر تحميل قائمة الشحنات.');
+        }
+      })
+      .finally(() => {
+        if (active) setSelectedShipmentsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedCard, tenant.id]);
 
   const slices: DonutSlice[] = [
     {key: 'warehouse', label: t('في المخزون'), value: shipmentCounts?.inWarehouseCount ?? 0, color: SLICE_COLORS.warehouse},
@@ -168,42 +219,8 @@ function StaffTenantOverviewInner() {
         </div>
       )}
 
-      <section aria-label="مؤشرات حركة الشحنات" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {cards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <Link
-              key={card.label}
-              to={card.to}
-              className="group rounded-xl border border-slate-200 bg-white p-4 transition-all duration-200 hover:border-[var(--tenant-brand)] hover:shadow-sm"
-            >
-              {loading ? (
-                <div className="space-y-3">
-                  <Skeleton className="h-5 w-5 rounded-md" />
-                  <Skeleton className="h-3 w-20" />
-                  <Skeleton className="h-6 w-16" />
-                </div>
-              ) : (
-                <>
-                  <div className="flex items-start justify-between">
-                    <Icon strokeWidth={1.9} className={`h-5 w-5 ${card.tone}`} />
-                    <ArrowLeft
-                      strokeWidth={2}
-                      className="h-3.5 w-3.5 text-slate-300 opacity-0 transition-all duration-200 group-hover:-translate-x-0.5 group-hover:text-[var(--tenant-brand)] group-hover:opacity-100"
-                    />
-                  </div>
-                  <p className="mt-3 text-xs font-semibold text-slate-500">{t(card.label)}</p>
-                  <p className="mt-0.5 font-mono-tabular text-2xl font-extrabold tracking-tight text-slate-900">
-                    {card.value === null ? '—' : format(card.value)}
-                  </p>
-                </>
-              )}
-            </Link>
-          );
-        })}
-      </section>
-
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-label="توزيع حالات الشحنات">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12" aria-label="مؤشرات حركة الشحنات">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 xl:col-span-7">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-bold text-slate-900">{t('مؤشرات حركة الشحنات')}</p>
@@ -228,7 +245,100 @@ function StaffTenantOverviewInner() {
             />
           )}
         </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:col-span-5">
+          {cards.map((card) => {
+            const Icon = card.icon;
+            const isSelected = selectedCard === card.id;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setSelectedCard((current) => current === card.id ? null : card.id)}
+                className={`group rounded-xl border bg-white p-4 text-right transition-colors hover:border-[var(--tenant-brand)] hover:shadow-sm ${
+                  isSelected ? 'border-[var(--tenant-brand)] ring-1 ring-[var(--tenant-brand)]' : 'border-slate-200'
+                }`}
+              >
+                {loading ? (
+                  <div className="space-y-3">
+                    <Skeleton className="h-5 w-5 rounded-md" />
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-6 w-16" />
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between">
+                      <Icon strokeWidth={1.9} className={`h-5 w-5 ${card.tone}`} />
+                      <ArrowLeft
+                        strokeWidth={2}
+                        className="h-3.5 w-3.5 text-slate-300 opacity-0 transition-all duration-200 group-hover:-translate-x-0.5 group-hover:text-[var(--tenant-brand)] group-hover:opacity-100"
+                      />
+                    </div>
+                    <p className="mt-3 text-xs font-semibold text-slate-500">{t(card.label)}</p>
+                    <p className="mt-0.5 font-mono-tabular text-2xl font-extrabold tracking-tight text-slate-900">
+                      {card.value === null ? '—' : format(card.value)}
+                    </p>
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </section>
+
+      {selectedCard && (
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white" aria-live="polite">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+            <h2 className="text-sm font-bold text-slate-900">
+              {t(cards.find((card) => card.id === selectedCard)?.label ?? 'الشحنات')}
+            </h2>
+            <span className="text-xs text-slate-500">
+              {selectedShipments.length ? `${format(selectedShipments.length)} شحنة` : ''}
+              {selectedShipments.length === 200 ? ' · يعرض حتى 200 شحنة' : ''}
+            </span>
+          </div>
+          {selectedShipmentsError ? (
+            <p role="alert" className="p-4 text-sm text-red-700">{selectedShipmentsError}</p>
+          ) : selectedShipmentsLoading ? (
+            <div className="p-4"><Skeleton className="h-20 w-full" /></div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-xs">
+                <thead className="bg-slate-50 text-slate-600">
+                  <tr>
+                    <th className="px-3 py-3 text-right font-semibold">رقم الشحنة</th>
+                    <th className="px-3 py-3 text-right font-semibold">الراسل</th>
+                    <th className="px-3 py-3 text-right font-semibold">المرسل إليه</th>
+                    <th className="px-3 py-3 text-right font-semibold">الوجهة</th>
+                    <th className="px-3 py-3 text-right font-semibold">السعر</th>
+                    <th className="px-3 py-3 text-right font-semibold">الحالة</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {selectedShipments.length === 0 ? (
+                    <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500">لا توجد شحنات ضمن هذا المؤشر.</td></tr>
+                  ) : selectedShipments.map((shipment) => (
+                    <tr key={shipment.id} className="hover:bg-slate-50">
+                      <td className="px-3 py-2.5">
+                        <Link to={`${basePath}/shipments/${shipment.id}`} className="font-mono-tabular font-semibold text-[var(--tenant-brand)] hover:underline">
+                          {shipment.shipment_number}
+                        </Link>
+                      </td>
+                      <td className="px-3 py-2.5">{shipment.sender_name ?? '—'}</td>
+                      <td className="px-3 py-2.5">{shipment.recipient_name ?? '—'}</td>
+                      <td className="px-3 py-2.5">{shipment.recipient_geo_label ?? shipment.recipient_address ?? '—'}</td>
+                      <td className="px-3 py-2.5 font-mono-tabular">{format(shipment.total_shipping_fee)}</td>
+                      <td className="px-3 py-2.5">{SHIPMENT_STATUS_LABELS[shipment.operational_status]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

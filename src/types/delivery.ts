@@ -12,6 +12,7 @@ export type DeliveryExecutionOutcome =
   | 'return_to_sender';
 
 export type ReturnLiabilityType = 'no_charge' | 'sender_partial_fee' | 'recipient_paid_fee';
+export type ReturnCostChoice = ReturnLiabilityType | 'waived' | 'courier_settlement';
 export type ProofOfDeliveryMethod = 'signature' | 'otp' | 'photo' | 'none';
 
 export type ReturnManifestType =
@@ -37,10 +38,12 @@ export const DELIVERY_OUTCOME_LABELS: Record<DeliveryExecutionOutcome, string> =
   return_to_sender: 'تحويل للمرتجع (للراسل)',
 };
 
-export const RETURN_TYPE_LABELS: Record<ReturnLiabilityType, string> = {
-  no_charge: '1 - بدون تحصيل (رسوم المرتجع على الراسل)',
-  sender_partial_fee: '2 - جزء على الراسل (رسوم مرتجع محددة)',
-  recipient_paid_fee: '3 - تحصيل من المستلم عند الباب (عهدة على المندوب)',
+export const RETURN_TYPE_LABELS: Record<ReturnCostChoice, string> = {
+  waived: 'بدون تحمل أي مصروفات',
+  sender_partial_fee: 'تحمل جزء من المصروفات من الراسل',
+  recipient_paid_fee: 'تم تحصيل جزء من مصاريف الشحن من المستلم',
+  no_charge: 'مع الرسوم كاملة على الراسل',
+  courier_settlement: 'قيد التسوية مع المندوبين',
 };
 
 export const RETURN_MANIFEST_TYPE_LABELS: Record<ReturnManifestType, string> = {

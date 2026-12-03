@@ -681,7 +681,7 @@ describe('Phase 12: Messaging, Private Storage Attachments & Notifications', () 
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', {name: 'إعدادات الشركة والرسائل والمرفقات'})).toBeInTheDocument();
+      expect(screen.getByRole('heading', {name: 'إعدادات الشركة والملفات'})).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByLabelText('مدة الاحتفاظ بسجل المحادثات والمرفقات (بالأيام)'), {

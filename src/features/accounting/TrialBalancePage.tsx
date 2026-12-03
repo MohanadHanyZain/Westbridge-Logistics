@@ -61,7 +61,7 @@ export function TrialBalancePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">ميزان المراجعة (Trial Balance)</h1>
+          <h1 className="text-xl font-bold text-slate-900">حساب الأستاذ العام وميزان المراجعة</h1>
           <p className="mt-1 text-xs text-slate-500">
             مراجعة أرصدة الحسابات والأستاذ العام والتحقق من تساوي المجاميع والأرصدة.
           </p>

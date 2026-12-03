@@ -389,7 +389,6 @@ export function ShipmentDetailPage() {
   // 4-Stage Visual Progress Track (MASTER_SPEC lines 1007-1012)
   const stageCreated = shp.operational_status !== 'cancelled';
   const stagePickedUp = [
-    'pickup_scheduled',
     'picked_up',
     'in_warehouse',
     'in_transit_branch',
@@ -538,7 +537,7 @@ export function ShipmentDetailPage() {
       {/* Top 4 Financial / Lifecycle Status Checkboxes (MASTER_SPEC lines 1002-1006) */}
       <section aria-label="مؤشرات الإتمام المالي والتشغيلي" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          {label: 'تم الإنشاء', done: shp.is_created_confirmed},
+          {label: 'طلب شحن', done: shp.is_created_confirmed},
           {label: 'تم التحصيل من المندوب', done: shp.is_collected_from_courier},
           {label: 'تم السداد للعميل', done: shp.is_settled_to_client},
           {label: 'تم السداد للمندوب', done: shp.is_courier_commission_paid},
@@ -565,7 +564,7 @@ export function ShipmentDetailPage() {
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
             {label: '1. تم الإنشاء', active: stageCreated},
-            {label: '2. تم الشحن / الالتقاط', active: stagePickedUp},
+            {label: '2. تم الشحن', active: stagePickedUp},
             {label: '3. جاري التوصيل', active: stageOutForDelivery},
             {label: shp.operational_status === 'partially_delivered' ? '4. تسليم جزئي (PDP)' : '4. تم التسليم', active: stageDelivered},
           ].map((step) => (

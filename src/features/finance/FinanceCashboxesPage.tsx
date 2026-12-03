@@ -28,11 +28,15 @@ import {
 import type {ClientRecord} from '@/types/pricing';
 import {ArrowLeftRight, CheckCircle2, FileText, ShieldCheck, Wallet} from 'lucide-react';
 
-export function FinanceCashboxesPage() {
+interface FinanceCashboxesPageProps {
+  readonly prepaidCollections?: boolean;
+}
+
+export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashboxesPageProps) {
   const {user} = useAuth();
   const {tenant, membership, can} = useTenantWorkspace();
 
-  const [tab, setTab] = useState<'ledger' | 'transfers' | 'vouchers'>('ledger');
+  const [tab, setTab] = useState<'ledger' | 'transfers' | 'vouchers'>(prepaidCollections ? 'vouchers' : 'ledger');
   const [cashboxes, setCashboxes] = useState<readonly CashboxBalanceRecord[]>([]);
   const [transactions, setTransactions] = useState<readonly CashboxTransactionRecord[]>([]);
   const [transfers, setTransfers] = useState<readonly CashboxTransferRecord[]>([]);
@@ -62,7 +66,9 @@ export function FinanceCashboxesPage() {
   const [transferNotes, setTransferNotes] = useState('');
 
   // Voucher form
-  const [voucherType, setVoucherType] = useState<'receipt' | 'payment' | 'prepaid_deposit'>('receipt');
+  const [voucherType, setVoucherType] = useState<'receipt' | 'payment' | 'prepaid_deposit'>(
+    prepaidCollections ? 'prepaid_deposit' : 'receipt',
+  );
   const [voucherBoxId, setVoucherBoxId] = useState('');
   const [voucherClientId, setVoucherClientId] = useState('');
   const [voucherAmount, setVoucherAmount] = useState('');
@@ -115,6 +121,9 @@ export function FinanceCashboxesPage() {
 
   const cashboxNameMap = useMemo(() => new Map(cashboxes.map((b) => [b.id, `${b.code} — ${b.name}`])), [cashboxes]);
   const totalBalance = useMemo(() => cashboxes.reduce((acc, b) => acc + Number(b.current_balance || 0), 0), [cashboxes]);
+  const displayedVouchers = prepaidCollections
+    ? vouchers.filter((voucher) => voucher.voucher_type === 'prepaid_deposit')
+    : vouchers;
 
   const isBlockedByFourEyes = (createdBy: string | null) => {
     if (!policy.enforce_four_eyes || !createdBy || createdBy !== user?.id) return false;
@@ -221,14 +230,18 @@ export function FinanceCashboxesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">إدارة الخزائن وحركات النقدية</h1>
+          <h1 className="text-xl font-bold text-slate-900">
+            {prepaidCollections ? 'تحصيل الشحنات المسددة مسبقًا' : 'إدارة الخزائن وحركات النقدية'}
+          </h1>
           <p className="mt-1 text-xs text-slate-500">
-            أرصدة الخزائن اللحظية، دفتر الحركات الثابت، التحويلات بين الخزائن (CTR)، وسندات القبض والصرف (RCV / PAY).
+            {prepaidCollections
+              ? 'تسجيل واعتماد إيداعات أرصدة العملاء المدفوعة مقدمًا. لا تُربط هذه السندات بشحنة تلقائيًا.'
+              : 'أرصدة الخزائن اللحظية، دفتر الحركات الثابت، التحويلات بين الخزائن (CTR)، وسندات القبض والصرف (RCV / PAY).'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {canManagePolicy && (
+          {!prepaidCollections && canManagePolicy && (
             <button
               type="button"
               onClick={() => setShowPolicy((prev) => !prev)}
@@ -312,8 +325,7 @@ export function FinanceCashboxesPage() {
         </form>
       )}
 
-      {/* Cashboxes Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {!prepaidCollections && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-900 bg-slate-900 p-4 text-white">
           <div className="flex items-center justify-between text-xs text-slate-300">
             <span>إجمالي النقدية بالخزائن</span>
@@ -347,10 +359,10 @@ export function FinanceCashboxesPage() {
             </button>
           </div>
         ))}
-      </div>
+      </div>}
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 w-fit">
+      {!prepaidCollections && <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 w-fit">
         <button
           type="button"
           onClick={() => setTab('ledger')}
@@ -372,7 +384,7 @@ export function FinanceCashboxesPage() {
         >
           سندات القبض والصرف ({vouchers.length})
         </button>
-      </div>
+      </div>}
 
       {tab === 'ledger' && (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -549,7 +561,11 @@ export function FinanceCashboxesPage() {
         <div className="space-y-4">
           {canCreate && (
             <form onSubmit={handleCreateVoucher} className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-6 items-end">
-              <div>
+              {prepaidCollections ? (
+                <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
+                  إيداع رصيد عميل مدفوع مقدمًا
+                </p>
+              ) : <div>
                 <label htmlFor="vch-type" className="block text-xs font-medium text-slate-700">نوع السند</label>
                 <select
                   id="vch-type"
@@ -561,7 +577,7 @@ export function FinanceCashboxesPage() {
                   <option value="payment">سند صرف (مصروف)</option>
                   <option value="prepaid_deposit">إيداع رصيد مقدم لعميل</option>
                 </select>
-              </div>
+              </div>}
               <div>
                 <label htmlFor="vch-box" className="block text-xs font-medium text-slate-700">الخزينة</label>
                 <select
@@ -649,12 +665,14 @@ export function FinanceCashboxesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {vouchers.length === 0 ? (
+                {displayedVouchers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-6 text-center text-slate-500">لا توجد سندات مسجلة.</td>
+                    <td colSpan={6} className="px-4 py-6 text-center text-slate-500">
+                      {prepaidCollections ? 'لا توجد إيداعات مسبقة مسجلة.' : 'لا توجد سندات مسجلة.'}
+                    </td>
                   </tr>
                 ) : (
-                  vouchers.map((vc) => {
+                  displayedVouchers.map((vc) => {
                     const blocked = isBlockedByFourEyes(vc.created_by);
                     const canApp = vc.voucher_type === 'payment' ? canApprovePayout : canApproveCollection;
                     return (

@@ -357,9 +357,13 @@ describe('Phase 11: Client Portal, Pickup Requests, Statement & Public Storefron
       expect(screen.getByRole('heading', {name: /مرحبًا، متجر النيل/})).toBeInTheDocument();
     });
 
-    // Dedicated client navigation visible; staff-only admin sections hidden
+    // Client sections are collapsed into one accordion group at a time.
+    fireEvent.click(screen.getByRole('button', {name: 'الخدمات'}));
     expect(screen.getByRole('link', {name: 'طلبات الالتقاط والعناوين'})).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', {name: 'المالية'}));
     expect(screen.getByRole('link', {name: 'قيد التسوية وكشف الحساب'})).toBeInTheDocument();
+    expect(screen.queryByRole('link', {name: 'طلبات الالتقاط والعناوين'})).not.toBeInTheDocument();
     expect(screen.queryByText('الأمان')).not.toBeInTheDocument();
     expect(screen.queryByText('التعريفات الأساسية')).not.toBeInTheDocument();
 

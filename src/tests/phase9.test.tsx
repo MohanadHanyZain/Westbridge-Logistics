@@ -467,7 +467,8 @@ describe('Phase 9: Finance, Cashboxes, Collections, Client & Courier Settlements
       expect(screen.getByText('الخزينة الرئيسية')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('المالية والخزائن')).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'التعريفات الأساسية'})).toBeInTheDocument();
+    expect(screen.getByRole('link', {name: 'إدارة الخزائن والحركات'})).toBeInTheDocument();
     expect(screen.getByText('CTX-000001')).toBeInTheDocument();
 
     // Update ADR-018 policy
@@ -495,6 +496,59 @@ describe('Phase 9: Finance, Cashboxes, Collections, Client & Courier Settlements
     await waitFor(() => {
       expect(mockCreateCashboxTransfer).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('opens prepaid collections as a focused client deposit voucher workflow', async () => {
+    mockListCashboxVouchers.mockResolvedValue([
+      {
+        id: 'vch-prepaid',
+        tenant_id: tenantAlpha.id,
+        voucher_code: 'PRE-000001',
+        voucher_type: 'prepaid_deposit',
+        voucher_date: '2026-11-19',
+        branch_id: 'br-1',
+        cashbox_id: 'cb-main',
+        client_id: 'cl-1',
+        amount: 500,
+        party_name: null,
+        status: 'approved',
+        notes: null,
+        approved_at: '2026-11-19T11:30:00Z',
+        approved_by: 'user-owner-1',
+        created_at: '2026-11-19T11:00:00Z',
+        created_by: 'user-owner-1',
+      },
+      {
+        id: 'vch-receipt',
+        tenant_id: tenantAlpha.id,
+        voucher_code: 'RCV-000001',
+        voucher_type: 'receipt',
+        voucher_date: '2026-11-19',
+        branch_id: 'br-1',
+        cashbox_id: 'cb-main',
+        client_id: null,
+        amount: 200,
+        party_name: 'جهة أخرى',
+        status: 'approved',
+        notes: null,
+        approved_at: '2026-11-19T11:30:00Z',
+        approved_by: 'user-owner-1',
+        created_at: '2026-11-19T11:00:00Z',
+        created_by: 'user-owner-1',
+      },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/c/alpha-express/app/finance/prepaid-collections']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', {name: 'تحصيل الشحنات المسددة مسبقًا'})).toBeInTheDocument();
+    expect(screen.getByText('PRE-000001')).toBeInTheDocument();
+    expect(screen.queryByText('RCV-000001')).not.toBeInTheDocument();
+    expect(screen.getByText('إيداع رصيد عميل مدفوع مقدمًا')).toBeInTheDocument();
+    expect(screen.queryByText('إجمالي النقدية بالخزائن')).not.toBeInTheDocument();
   });
 
   it('blocks self-approval in UI for non-owner creator under ADR-018 Four-Eyes rule', async () => {
@@ -574,6 +628,8 @@ describe('Phase 9: Finance, Cashboxes, Collections, Client & Courier Settlements
         <AppRoutes />
       </MemoryRouter>,
     );
+
+    fireEvent.click(screen.getByRole('button', {name: 'إنشاء قائمة تحصيل جديدة'}));
 
     await waitFor(() => {
       expect(screen.getByText('SHP-000001')).toBeInTheDocument();

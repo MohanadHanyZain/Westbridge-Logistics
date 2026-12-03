@@ -699,13 +699,19 @@ describe('Phase 13: Bulk Import, Safe Exports, Multi-Layout Printing & Executive
     );
 
     await screen.findByText('مؤشرات حركة الشحنات');
+    fireEvent.click(screen.getByRole('button', {name: 'الشحنات'}));
     expect(screen.getByRole('link', {name: 'استيراد Excel'})).toHaveAttribute(
       'href',
       '/c/express-eg/app/shipments/import',
     );
-    expect(screen.getAllByRole('link', {name: 'التقارير التنفيذية'}).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', {name: 'عرض التقرير'})).toHaveAttribute(
+      'href',
+      '/c/express-eg/app/reports',
+    );
+    fireEvent.click(screen.getByRole('button', {name: 'الحسابات'}));
+    expect(screen.getByRole('link', {name: 'دليل الحسابات'})).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', {name: 'آخر 30 يومًا'}));
+    fireEvent.click(screen.getByRole('button', {name: '30 يومًا'}));
     await waitFor(() => {
       expect(mockGetExecutiveOperationsReport).toHaveBeenCalledWith(
         expect.objectContaining({
