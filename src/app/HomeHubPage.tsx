@@ -102,9 +102,9 @@ export function HomeHubPage() {
   return (
     <div dir={isEnglish ? 'ltr' : 'rtl'} lang={locale} className="min-h-screen bg-[#F3F6FA] text-[#202B3C]">
       <header className="sticky top-0 z-40 border-b border-[#E1E8F1] bg-white">
-        <div className="mx-auto grid h-[68px] max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6">
-          <Link to="/" className="flex items-center gap-2.5" aria-label={`${BRAND_CONFIG.appName} — ${text('الرئيسية', 'Home')}`}>
-            <img src={rakeezLogo} alt={BRAND_CONFIG.appName} className="h-10 w-auto max-w-44 object-contain" />
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-2 px-3 sm:grid sm:grid-cols-[auto_1fr_auto] sm:gap-4 sm:px-6">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5" aria-label={`${BRAND_CONFIG.appName} — ${text('الرئيسية', 'Home')}`}>
+            <img src={rakeezLogo} alt={BRAND_CONFIG.appName} className="h-8 w-auto max-w-28 object-contain sm:h-10 sm:max-w-44" />
           </Link>
 
           <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label={text('التنقل الرئيسي', 'Main navigation')}>
@@ -119,22 +119,24 @@ export function HomeHubPage() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={toggleLocale}
               aria-label={text('Switch to English', 'التبديل إلى العربية')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E2F0] bg-white px-3 py-2 text-[12px] font-bold text-[#174A9C] hover:border-[#2876D2]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#D6E2F0] bg-white px-2.5 py-2 text-[11px] font-bold text-[#174A9C] hover:border-[#2876D2] sm:px-3 sm:text-[12px]"
             >
               <Globe2 className="h-4 w-4" aria-hidden="true" />
-              {isEnglish ? 'العربية' : 'English'}
+              <span className="sm:hidden">{isEnglish ? 'عربي' : 'EN'}</span>
+              <span className="hidden sm:inline">{isEnglish ? 'العربية' : 'English'}</span>
             </button>
             <a
               href="#request"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#174A9C] px-3.5 py-2 text-[13px] font-bold text-white hover:bg-[#2876D2]"
+              aria-label={text('اطلب نسختك الآن', 'Get started')}
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[#174A9C] px-2.5 py-2 text-[12px] font-bold text-white hover:bg-[#2876D2] sm:px-3.5 sm:text-[13px]"
             >
               {text('اطلب نسختك الآن', 'Get started')}
-              <ArrowLeft className={`h-4 w-4 ${isEnglish ? 'rotate-180' : ''}`} aria-hidden="true" />
+              <ArrowLeft className={`hidden h-4 w-4 sm:block ${isEnglish ? 'rotate-180' : ''}`} aria-hidden="true" />
             </a>
           </div>
         </div>
