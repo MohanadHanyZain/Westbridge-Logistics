@@ -138,6 +138,11 @@
   --app-border: #343b46;
   --app-text: #f3f4f6;
   --app-text-muted: #c3cad4;
+  --tenant-brand: #2876D2;
+  --tenant-brand-dark: #174A9C;
+  --tenant-brand-soft: #E8F1FC;
+  --tenant-brand-contrast: #ffffff;
+  --tenant-accent: #20B9B0;
   background-color: var(--app-canvas) !important;
   color: var(--app-text);
 }
@@ -557,20 +562,28 @@ html[dir="ltr"] .mr-auto {
     --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
 }
 
-.tenant-app-shell {
-  --tenant-brand: var(--tenant-brand, #2876D2);
-  --tenant-brand-dark: var(--tenant-brand-dark, #174A9c);
-  --tenant-brand-soft: var(--tenant-brand-soft, #eaf2fc);
-  --tenant-accent: var(--tenant-accent, #0f766e);
-  --app-canvas: color-mix(in srgb, var(--tenant-brand) 3%, #F3F6FA);
+.tenant-app-shell,
+.tenant-app-shell[data-app-theme="light"] {
+  --tenant-brand: #2876D2;
+  --tenant-brand-dark: #174A9C;
+  --tenant-brand-soft: #E8F1FC;
+  --tenant-brand-contrast: #ffffff;
+  --tenant-accent: #20B9B0;
+  --app-canvas: #F3F6FA;
+  --app-surface: #ffffff;
+  --app-surface-raised: #F8FAFC;
+  --app-border: #E2E8F0;
+  --app-text: #202B3C;
+  --app-text-muted: #475569;
   --app-field: #F7F9FC;
   background-color: var(--app-canvas);
+  color: var(--app-text);
 }
 
 .tenant-app-shell .bg-slate-900,
 .tenant-app-shell .hover\:bg-slate-900:hover {
   background-color: var(--tenant-brand) !important;
-  color: var(--tenant-brand-contrast, #111827) !important;
+  color: var(--tenant-brand-contrast, #ffffff) !important;
 }
 
 .tenant-app-shell .hover\:bg-slate-800:hover {
