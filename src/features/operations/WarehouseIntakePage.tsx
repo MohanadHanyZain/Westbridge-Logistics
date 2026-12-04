@@ -1,4 +1,5 @@
 import {LoadingState} from '@/components/ui/LoadingState';
+import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
@@ -846,6 +847,7 @@ export function WarehouseIntakePage() {
             {/* Print Preview Summary Card (visible when printing) */}
             {items.length > 0 && (
               <section className="hidden rounded-xl border border-slate-300 bg-white p-5 print:block">
+                <CompanyLetterhead compact />
                 <p className="text-xs font-bold text-slate-900">
                   نموذج الطباعة المحدد: {WAREHOUSE_PRINT_LAYOUT_LABELS[printLayout]}
                 </p>

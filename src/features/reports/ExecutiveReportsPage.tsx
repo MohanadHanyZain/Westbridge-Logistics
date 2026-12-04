@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useState} from 'react';
+import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
 import {listClients} from '@/features/clients/clientsService';
 import {listBranches} from '@/features/definitions/definitionsService';
 import {downloadCsvFile} from '@/features/reports/exportUtils';
@@ -156,6 +157,9 @@ export function ExecutiveReportsPage() {
 
   return (
     <div className="space-y-6">
+      <div className="hidden print:block">
+        <CompanyLetterhead />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div>
           <div className="flex items-center gap-2">

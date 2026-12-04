@@ -22,6 +22,7 @@ interface DeliveryExecutionModalProps {
   readonly courierId?: string | null;
   readonly requirePod?: boolean;
   readonly requireGps?: boolean;
+  readonly initialOutcome?: Exclude<DeliveryExecutionOutcome, 'pending'>;
   readonly maxAttempts?: number;
   readonly exceptionReasons: readonly DeliveryExceptionReasonRecord[];
   readonly onClose: () => void;
@@ -36,6 +37,7 @@ export function DeliveryExecutionModal({
   courierId = null,
   requirePod = false,
   requireGps = false,
+  initialOutcome = 'delivered',
   maxAttempts = 3,
   exceptionReasons,
   onClose,
@@ -65,7 +67,7 @@ export function DeliveryExecutionModal({
 
   useEffect(() => {
     if (!open || !shipment) return;
-    setOutcome('delivered');
+    setOutcome(initialOutcome);
     setDeliveredAmount(String(Number(shipment.recipient_collect_amount ?? 0)));
     setDeliveredPieces(String(Math.max(1, Number(shipment.pieces_count ?? 1) - 1)));
     setExceptionReasonId(exceptionReasons[0]?.id ?? '');
@@ -92,7 +94,7 @@ export function DeliveryExecutionModal({
         // Ignore in headless environments without 2D canvas
       }
     }
-  }, [open, shipment, exceptionReasons, requirePod]);
+  }, [open, shipment, exceptionReasons, requirePod, initialOutcome]);
 
   if (!open || !shipment) return null;
 

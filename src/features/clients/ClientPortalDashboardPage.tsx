@@ -1,31 +1,32 @@
-import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
+import {LoadingState} from '@/components/ui/LoadingState';
 import {getClientPortalSummary} from '@/features/clients/clientPortalService';
 import {listShipments} from '@/features/shipments/shipmentsService';
+import {ShipmentTrackingDialog} from '@/features/shipments/ShipmentTrackingDialog';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {useAuth} from '@/lib/auth';
 import {formatDateTime} from '@/lib/formatters';
 import type {ClientPortalPeriod, ClientPortalSummary} from '@/types/clientPortal';
 import {SHIPMENT_STATUS_LABELS, type ShipmentListItem} from '@/types/shipments';
 import {
-  Check,
-  Copy,
+  ArrowLeft,
+  Barcode,
   FileSpreadsheet,
   Package,
   PackageCheck,
   PackagePlus,
-  RotateCcw,
+  Search,
   Truck,
   Wallet,
 } from 'lucide-react';
 
 const PERIOD_OPTIONS: ReadonlyArray<{readonly key: ClientPortalPeriod; readonly label: string}> = [
   {key: 'all', label: 'كل الفترات'},
-  {key: '7d', label: 'آخر 7 أيام'},
-  {key: '30d', label: 'آخر 30 يومًا'},
-  {key: '90d', label: 'آخر 90 يومًا'},
+  {key: '7d', label: '7 أيام'},
+  {key: '30d', label: '30 يومًا'},
+  {key: '90d', label: '90 يومًا'},
 ];
 
 export function ClientPortalDashboardPage() {
@@ -38,7 +39,7 @@ export function ClientPortalDashboardPage() {
   const [recentShipments, setRecentShipments] = useState<readonly ShipmentListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [trackingId, setTrackingId] = useState<string | null>(null);
 
   const targetClientId = boundClientId;
 
@@ -51,12 +52,12 @@ export function ClientPortalDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [sum, shp] = await Promise.all([
+      const [sum, shipments] = await Promise.all([
         getClientPortalSummary(tenant.id, targetClientId, period),
         listShipments(tenant.id, {preset: 'all', clientId: targetClientId}),
       ]);
       setSummary(sum);
-      setRecentShipments(shp.slice(0, 8));
+      setRecentShipments(shipments.slice(0, 8));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر تحميل بيانات لوحة التاجر.');
     } finally {
@@ -68,244 +69,229 @@ export function ClientPortalDashboardPage() {
     void loadDashboard();
   }, [loadDashboard]);
 
-  const handleCopyTrack = async (id: string, token: string | null) => {
-    if (!token) return;
-    try {
-      const url = `${window.location.origin}${buildTenantBasePath(tenant.slug)}/track/${token}`;
-      await navigator.clipboard.writeText(url);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500);
-    } catch {
-      // Ignore clipboard failures in headless test environments
-    }
-  };
+  const stats = [
+    {
+      key: 'total',
+      label: 'إجمالي عدد الشحنات',
+      value: summary?.total_shipments ?? 0,
+      icon: Package,
+      tone: 'text-[var(--tenant-brand)]',
+      to: `${basePath}/portal/shipments`,
+    },
+    {
+      key: 'waiting',
+      label: 'انتظار الشحن',
+      value: summary?.in_progress_count ?? 0,
+      icon: Truck,
+      tone: 'text-[#2876D2]',
+      to: `${basePath}/portal/search`,
+    },
+    {
+      key: 'delivered',
+      label: 'تم التسليم',
+      value: summary?.delivered_count ?? 0,
+      icon: PackageCheck,
+      tone: 'text-emerald-600',
+      to: `${basePath}/portal/shipments`,
+    },
+    {
+      key: 'collecting',
+      label: 'قيد التحصيل',
+      value: summary?.in_flight_cod_amount ?? 0,
+      icon: Wallet,
+      tone: 'text-[#20B9B0]',
+      to: `${basePath}/portal/finance`,
+      currency: true,
+    },
+  ] as const;
 
   return (
-    <div className="space-y-6">
-      {/* Header & Period Filter */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-4">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-slate-500">
-              بوابة التاجر · {tenant.name}
-            </p>
-            <h1 className="mt-1 text-xl font-bold text-slate-900">
+            <p className="text-[11px] font-semibold text-slate-400">بوابة التاجر · {tenant.name}</p>
+            <h1 className="mt-1 text-lg font-extrabold text-slate-900 sm:text-xl">
               مرحبًا، {summary?.client?.name ?? profile?.display_name ?? membership.username}
             </h1>
-            {summary?.client && (
-              <p className="mt-1 font-mono-tabular text-xs text-slate-500">
+            {summary?.client ? (
+              <p className="mt-1 font-mono-tabular text-[11px] text-slate-500">
                 كود التاجر: {summary.client.code}
                 {summary.client.governorate_name ? ` · ${summary.client.governorate_name}` : ''}
                 {summary.client.region_name ? ` · ${summary.client.region_name}` : ''}
               </p>
-            )}
+            ) : null}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
-              {PERIOD_OPTIONS.map((opt) => (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => setPeriod(opt.key)}
-                  className={`rounded-md px-3 py-1 text-xs font-medium whitespace-nowrap ${
-                    period === opt.key
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center gap-1 rounded-lg bg-[#F3F6FA] p-1">
+            {PERIOD_OPTIONS.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                onClick={() => setPeriod(option.key)}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold ${
+                  period === option.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-          {can('shipments.create') && (
-            <Link
-              to={`${basePath}/shipments/new`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap"
-            >
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+          {can('shipments.create') ? (
+            <Link to={`${basePath}/shipments/new`} className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tenant-brand)] px-3.5 py-2 text-xs font-bold text-white">
               <PackagePlus className="h-3.5 w-3.5" />
-              إنشاء شحنة جديدة
+              إضافة شحنة جديدة
             </Link>
-          )}
-          <Link
-            to={`${basePath}/portal/pickups`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-          >
-            <Truck className="h-3.5 w-3.5" />
-            طلب التقاط مندوب
+          ) : null}
+          <Link to={`${basePath}/portal/tracking`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            <Barcode className="h-3.5 w-3.5" />
+            تتبع شحنة
           </Link>
-          <Link
-            to={`${basePath}/portal/finance`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-          >
+          <Link to={`${basePath}/portal/finance`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
             <FileSpreadsheet className="h-3.5 w-3.5" />
-            كشف الحساب والمستحقات
+            قيد التسوية وكشف الحساب
+          </Link>
+          <Link to={`${basePath}/portal/pickups`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            <Truck className="h-3.5 w-3.5" />
+            طلب التقاط
           </Link>
         </div>
       </section>
 
-      {error && (
-        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">
-          {error}
-        </div>
-      )}
+      {error ? (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">{error}</div>
+      ) : null}
 
-      {/* Operational & Financial KPIs */}
-      <section aria-label="مؤشرات أداء التاجر">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-[var(--tenant-brand)]">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>إجمالي الشحنات</span>
-              <Package strokeWidth={1.9} className="h-5 w-5 text-slate-500" />
-            </div>
-            <p className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900">
-              {loading ? '—' : summary?.total_shipments ?? 0}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              قيد التنفيذ: <span className="font-mono-tabular font-semibold">{summary?.in_progress_count ?? 0}</span>
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-[var(--tenant-brand)]">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>شحنات مسلمة</span>
-              <PackageCheck strokeWidth={1.9} className="h-5 w-5 text-emerald-500" />
-            </div>
-            <p className="mt-2 font-mono-tabular text-2xl font-bold text-emerald-700">
-              {loading ? '—' : summary?.delivered_count ?? 0}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              مرتجعات: <span className="font-mono-tabular font-semibold">{summary?.returned_count ?? 0}</span>
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-[var(--tenant-brand)]">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>صافي جاهز للتسوية</span>
-              <Wallet strokeWidth={1.9} className="h-5 w-5 text-sky-500" />
-            </div>
-            <p className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900">
-              {loading ? '—' : `${Number(summary?.ready_net_settlement_amount ?? 0).toFixed(2)} ${tenant.default_currency}`}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              عدد الشحنات الجاهزة: <span className="font-mono-tabular font-semibold">{summary?.ready_unsettled_count ?? 0}</span>
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-[var(--tenant-brand)]">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span>COD قيد التوريد</span>
-              <RotateCcw strokeWidth={1.9} className="h-5 w-5 text-amber-500" />
-            </div>
-            <p className="mt-2 font-mono-tabular text-2xl font-bold text-amber-700">
-              {loading ? '—' : `${Number(summary?.in_flight_cod_amount ?? 0).toFixed(2)} ${tenant.default_currency}`}
-            </p>
-            <p className="mt-1 text-[11px] text-slate-500">
-              طلبات التقاط مفتوحة: <span className="font-mono-tabular font-semibold">{summary?.pending_pickup_requests_count ?? 0}</span>
-            </p>
-          </div>
-        </div>
+      <section aria-label="إحصائيات التاجر" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <Link
+              key={stat.key}
+              to={stat.to}
+              className="group rounded-xl border border-slate-200 bg-white p-3.5 hover:border-[var(--tenant-brand)] hover:shadow-sm"
+            >
+              <div className="flex items-center justify-between">
+                <Icon className={`h-5 w-5 ${stat.tone}`} strokeWidth={1.9} />
+                <ArrowLeft className="h-3.5 w-3.5 text-slate-300 group-hover:text-[var(--tenant-brand)]" />
+              </div>
+              <p className="mt-2.5 text-[11px] font-semibold text-slate-500">{stat.label}</p>
+              <p className="mt-0.5 font-mono-tabular text-xl font-extrabold text-slate-900">
+                {loading ? '—' : 'currency' in stat && stat.currency ? Number(stat.value).toFixed(2) : Number(stat.value).toLocaleString('ar-EG')}
+              </p>
+            </Link>
+          );
+        })}
       </section>
 
-      {/* Financial Totals Strip */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs text-slate-500">إجمالي تحصيلات COD خلال الفترة</p>
-          <p className="mt-1 font-mono-tabular text-lg font-bold text-slate-900">
-            {Number(summary?.cod_collected_amount ?? 0).toFixed(2)} {tenant.default_currency}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs text-slate-500">إجمالي رسوم الشحن خلال الفترة</p>
-          <p className="mt-1 font-mono-tabular text-lg font-bold text-slate-900">
-            {Number(summary?.total_shipping_fees ?? 0).toFixed(2)} {tenant.default_currency}
-          </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs text-slate-500">إجمالي التسويات المعتمدة</p>
-          <p className="mt-1 font-mono-tabular text-lg font-bold text-emerald-700">
-            {Number(summary?.total_settled_payout_amount ?? 0).toFixed(2)} {tenant.default_currency}
-          </p>
-        </div>
-      </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-bold text-slate-900">الشحنات</h2>
+          <p className="mt-1 text-[11.5px] text-slate-500">إدارة شحناتك ومتابعتها لحظة بلحظة.</p>
+          <div className="mt-3 grid gap-2">
+            {[
+              {label: 'شحناتي', to: `${basePath}/portal/shipments`, icon: Package},
+              ...(can('shipments.create')
+                ? [{label: 'إضافة شحنة جديدة', to: `${basePath}/shipments/new`, icon: PackagePlus}]
+                : []),
+              {label: 'تتبع شحنة بالكاميرا أو الرقم', to: `${basePath}/portal/tracking`, icon: Barcode},
+              {label: 'البحث والاستعلام المتقدم', to: `${basePath}/portal/search`, icon: Search},
+            ].map(({label, to, icon: Icon}) => (
+              <Link key={to} to={to} className="portal-tile">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#E8F1FC] text-[#174A9C]">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="flex-1 text-[12.5px] font-semibold text-slate-800">{label}</span>
+                <ArrowLeft className="h-4 w-4 text-slate-300" />
+              </Link>
+            ))}
+          </div>
+        </section>
 
-      {/* Recent Shipments Table */}
-      <section className="rounded-xl border border-slate-200 bg-white">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="text-sm font-semibold text-slate-900">أحدث الشحنات</h2>
-          <Link
-            to={`${basePath}/shipments`}
-            className="text-xs font-medium text-slate-700 underline underline-offset-4 hover:text-slate-900"
-          >
-            عرض كل الشحنات
+        <section className="rounded-2xl border border-slate-200 bg-white p-4">
+          <h2 className="text-sm font-bold text-slate-900">التفاصيل المالية</h2>
+          <p className="mt-1 text-[11.5px] text-slate-500">مستحقاتك وكشف حسابك وحركة التحصيل.</p>
+          <div className="mt-3 grid gap-2">
+            <Link to={`${basePath}/portal/finance`} className="portal-tile">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+                <FileSpreadsheet className="h-4 w-4" />
+              </span>
+              <span className="flex-1 text-[12.5px] font-semibold text-slate-800">قيد التسوية</span>
+              <ArrowLeft className="h-4 w-4 text-slate-300" />
+            </Link>
+            <Link to={`${basePath}/portal/finance?tab=statement`} className="portal-tile">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+                <Wallet className="h-4 w-4" />
+              </span>
+              <span className="flex-1 text-[12.5px] font-semibold text-slate-800">كشف الحساب</span>
+              <ArrowLeft className="h-4 w-4 text-slate-300" />
+            </Link>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl border border-slate-200 p-3">
+                <p className="text-[10.5px] text-slate-500">صافي مستحق جاهز</p>
+                <p className="mt-1 font-mono-tabular text-base font-bold text-emerald-700">
+                  {Number(summary?.ready_net_settlement_amount ?? 0).toFixed(2)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 p-3">
+                <p className="text-[10.5px] text-slate-500">شحنات جاهزة للتسوية</p>
+                <p className="mt-1 font-mono-tabular text-base font-bold text-slate-900">
+                  {summary?.ready_unsettled_count ?? 0}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+          <h2 className="text-sm font-bold text-slate-900">أحدث الشحنات</h2>
+          <Link to={`${basePath}/portal/shipments`} className="text-[11.5px] font-bold text-[var(--tenant-brand)] hover:underline">
+            عرض الكل
           </Link>
         </div>
-
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-200 text-right text-xs">
+          <table className="shipments-table min-w-full divide-y divide-slate-200 text-right text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
-                <th className="px-4 py-3 font-medium">رقم الشحنة</th>
-                <th className="px-4 py-3 font-medium">المرسل إليه</th>
-                <th className="px-4 py-3 font-medium">الحالة</th>
-                <th className="px-4 py-3 font-medium">مبلغ التحصيل</th>
-                <th className="px-4 py-3 font-medium">رسوم الشحن</th>
-                <th className="px-4 py-3 font-medium">التاريخ</th>
-                <th className="px-4 py-3 font-medium">التتبع العام</th>
+                <th className="px-4 py-3 font-semibold">رقم الشحنة</th>
+                <th className="px-4 py-3 font-semibold">المرسل إليه</th>
+                <th className="px-4 py-3 font-semibold">الحالة</th>
+                <th className="px-4 py-3 font-semibold">التحصيل</th>
+                <th className="px-4 py-3 font-semibold">التاريخ</th>
+                <th className="px-4 py-3 font-semibold">إجراء</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {recentShipments.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
-                    {loading ? <LoadingState label="جارٍ تحميل الشحنات" /> : 'لا توجد شحنات مسجلة لهذا التاجر بعد.'}
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
+                    {loading ? <LoadingState label="جارٍ تحميل الشحنات" /> : 'لا توجد شحنات مسجلة بعد.'}
                   </td>
                 </tr>
               ) : (
-                recentShipments.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3 font-mono-tabular font-semibold">
-                      <Link to={`${basePath}/shipments/${s.id}`} className="text-slate-900 underline-offset-4 hover:underline">
-                        {s.shipment_number}
-                      </Link>
+                recentShipments.map((shipment) => (
+                  <tr key={shipment.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-3 font-mono-tabular font-semibold text-slate-900">{shipment.shipment_number}</td>
+                    <td className="px-4 py-3 text-slate-800">
+                      {shipment.recipient_name ?? '—'}
+                      <span className="block font-mono-tabular text-[10.5px] text-slate-500">{shipment.recipient_mobile ?? ''}</span>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">
-                      <p className="font-medium text-slate-900">{s.recipient_name ?? '—'}</p>
-                      <p className="font-mono-tabular text-[11px] text-slate-500">{s.recipient_mobile ?? '—'}</p>
-                    </td>
-                    <td className="px-4 py-3 font-medium text-slate-800">
-                      {SHIPMENT_STATUS_LABELS[s.operational_status]}
-                    </td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-900">
-                      {Number(s.recipient_collect_amount).toFixed(2)}
-                    </td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-700">
-                      {Number(s.total_shipping_fee).toFixed(2)}
-                    </td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-500 whitespace-nowrap">
-                      {formatDateTime(s.created_at)}
-                    </td>
+                    <td className="px-4 py-3 font-semibold text-slate-800">{SHIPMENT_STATUS_LABELS[shipment.operational_status]}</td>
+                    <td className="px-4 py-3 font-mono-tabular text-slate-700">{Number(shipment.recipient_collect_amount).toFixed(2)}</td>
+                    <td className="px-4 py-3 font-mono-tabular text-slate-500 whitespace-nowrap">{formatDateTime(shipment.created_at)}</td>
                     <td className="px-4 py-3">
-                      {s.tracking_token ? (
-                        <button
-                          type="button"
-                          onClick={() => void handleCopyTrack(s.id, s.tracking_token ?? null)}
-                          className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-[11px] text-slate-700 hover:bg-slate-50"
-                        >
-                          {copiedId === s.id ? (
-                            <Check className="h-3 w-3 text-emerald-600" />
-                          ) : (
-                            <Copy className="h-3 w-3" />
-                          )}
-                          نسخ الرابط
-                        </button>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setTrackingId(shipment.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        <Barcode className="h-3 w-3" />
+                        تتبع
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -315,6 +301,7 @@ export function ClientPortalDashboardPage() {
         </div>
       </section>
 
+      <ShipmentTrackingDialog open={Boolean(trackingId)} shipmentId={trackingId} onClose={() => setTrackingId(null)} />
     </div>
   );
 }

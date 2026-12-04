@@ -17,7 +17,7 @@ export function isValidHexColor(value: string): boolean {
   return HEX_PATTERN.test(value.trim().toLowerCase());
 }
 
-export function normalizeHexColor(value: string, fallback = '#ef6a47'): string {
+export function normalizeHexColor(value: string, fallback = '#2876D2'): string {
   const cleaned = value.trim().toLowerCase();
   return HEX_PATTERN.test(cleaned) ? cleaned : fallback;
 }

@@ -18,6 +18,17 @@ export function BrandSpinner({size = 'md', className = ''}: BrandSpinnerProps) {
   return <span aria-hidden="true" className={`app-spinner ${SPINNER_SIZE[size]} ${className}`} />;
 }
 
+/** Three bouncing brand dots — the platform's signature loading effect. */
+export function BrandDots({className = ''}: {readonly className?: string}) {
+  return (
+    <span aria-hidden="true" className={`app-loader-dots ${className}`}>
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
 interface LoadingStateProps {
   readonly label?: string;
   readonly size?: LoaderSize;
@@ -38,10 +49,12 @@ export function LoadingState({label = 'جارٍ التحميل', size = 'md', cl
 /** Full-viewport loading surface used while an account or a portal is being resolved. */
 export function PageLoader({label = 'جارٍ التحميل', className = ''}: {readonly label?: string; readonly className?: string}) {
   return (
-    <div className={`flex min-h-screen items-center justify-center bg-[#f4f5f7] ${className}`}>
+    <div className={`flex min-h-screen items-center justify-center bg-[#F3F6FA] ${className}`}>
       <div className="flex flex-col items-center gap-4">
-        <BrandSpinner size="lg" />
-        <p className="text-sm font-semibold text-slate-500">{label}</p>
+        <div className="app-loading-panel">
+          <BrandDots />
+          <p className="text-sm font-semibold text-slate-500">{label}</p>
+        </div>
       </div>
     </div>
   );
@@ -52,6 +65,24 @@ export function PanelLoader({label, className = ''}: {readonly label?: string; r
   return (
     <div className={`rounded-xl border border-slate-200 bg-white p-8 ${className}`}>
       <LoadingState label={label} />
+    </div>
+  );
+}
+
+/** Modal-style loading overlay used while a save/execute action is in flight. */
+export function LoadingOverlay({
+  label = 'جارٍ التنفيذ',
+  className = '',
+}: {
+  readonly label?: string;
+  readonly className?: string;
+}) {
+  return (
+    <div role="status" aria-live="polite" className={`app-loading-overlay ${className}`}>
+      <div className="app-loading-panel">
+        <BrandDots />
+        <p>{label}</p>
+      </div>
     </div>
   );
 }

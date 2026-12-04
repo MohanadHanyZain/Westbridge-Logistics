@@ -7,6 +7,7 @@ import {getActiveTenantSlug} from '@/lib/tenant/runtimeState';
 
 export interface BrandConfig {
   readonly appName: string;
+  readonly appNameEn: string;
   readonly appTagline: string;
   readonly defaultLocale: string;
   readonly defaultCurrency: string;
@@ -14,7 +15,19 @@ export interface BrandConfig {
   readonly defaultDirection: 'rtl';
   readonly defaultLanguage: 'ar';
   readonly tenantRoutePrefix: string;
+  readonly baseDomain: string;
+  readonly website: string;
+  readonly supportEmail: string;
+  readonly supportPhone: string;
 }
+
+export const RAAKEZ_PALETTE = {
+  deep: '#174A9C',
+  primary: '#2876D2',
+  accent: '#20B9B0',
+  canvas: '#F3F6FA',
+  ink: '#202B3C',
+} as const;
 
 function readRawEnv(key: string): string {
   if (typeof import.meta === 'undefined' || !import.meta.env) {
@@ -75,14 +88,19 @@ const envCurrency = sanitizeCurrency(readRawEnv('VITE_DEFAULT_CURRENCY'));
 const envTimezone = sanitizeTimezone(readRawEnv('VITE_DEFAULT_TIMEZONE'));
 
 export const BRAND_CONFIG: BrandConfig = {
-  appName: envBrandName || 'ShipFlow',
-  appTagline: 'منصة إدارة شركات الشحن والتوصيل والعمليات اللوجستية والمالية',
+  appName: envBrandName || 'ركيز',
+  appNameEn: 'Raakez',
+  appTagline: 'منظومة متكاملة لإدارة شركات الشحن والتوصيل ونقل الطرود والخدمات البريدية',
   defaultLocale: envLocale,
   defaultCurrency: envCurrency,
   defaultTimezone: envTimezone,
   defaultDirection: 'rtl',
   defaultLanguage: 'ar',
   tenantRoutePrefix: '/c',
+  baseDomain: 'rakeez-lg.co',
+  website: 'https://rakeez-lg.vercel.app',
+  supportEmail: 'info@rakeez-lg.co',
+  supportPhone: '+20 101 698 7179',
 };
 
 export function buildTenantBasePath(companySlug: string): string {

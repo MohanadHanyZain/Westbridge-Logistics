@@ -19,7 +19,8 @@ import type {CourierRecord} from '@/types/couriers';
 import type {BranchRecord} from '@/types/definitions';
 import type {ClientRecord} from '@/types/pricing';
 import type {RoleRecord, TenantUserDirectoryItem} from '@/types/security';
-import {Edit3, KeyRound, Plus, Power} from 'lucide-react';
+import {updateMemberAvatar, uploadAvatarFile} from '@/features/security/avatarService';
+import {Camera, Edit3, KeyRound, Plus, Power} from 'lucide-react';
 
 const SUBJECT_TYPE_LABELS: Record<AccountSubjectType, string> = {
   [AccountSubjectType.STAFF]: 'موظف',
@@ -54,6 +55,8 @@ export function UsersManagementPage() {
   const [clientId, setClientId] = useState('');
   const [courierId, setCourierId] = useState('');
   const [selectedBranchIds, setSelectedBranchIds] = useState<string[]>([]);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Reset password & toggle active state
@@ -114,6 +117,8 @@ export function UsersManagementPage() {
     setClientId(clients[0]?.id ?? '');
     setCourierId(couriers[0]?.id ?? '');
     setSelectedBranchIds([]);
+    setAvatarFile(null);
+    setAvatarPreview(null);
     setShowForm(true);
     setFeedback(null);
     setError(null);
@@ -128,6 +133,8 @@ export function UsersManagementPage() {
     setClientId(row.client_id ?? clients[0]?.id ?? '');
     setCourierId(row.courier_id ?? couriers[0]?.id ?? '');
     setSelectedBranchIds([...row.branch_ids]);
+    setAvatarFile(null);
+    setAvatarPreview(null);
     setShowForm(true);
     setFeedback(null);
     setError(null);
@@ -147,6 +154,7 @@ export function UsersManagementPage() {
     try {
       const boundClientId = selectedRole?.default_subject_type === 'client' ? clientId : null;
       const boundCourierId = selectedRole?.default_subject_type === 'courier' ? courierId : null;
+      let targetMembershipId = editingMembershipId;
       if (editingMembershipId) {
         await updateTenantUserAssignment({
           tenantId: tenant.id,
@@ -159,7 +167,7 @@ export function UsersManagementPage() {
         });
         setFeedback('تم تحديث صلاحيات وربط المستخدم بنجاح.');
       } else {
-        await createTenantUser({
+        const createdId = await createTenantUser({
           tenantId: tenant.id,
           username,
           displayName,
@@ -169,7 +177,13 @@ export function UsersManagementPage() {
           courierId: boundCourierId,
           branchIds: selectedBranchIds,
         });
+        targetMembershipId = createdId;
         setFeedback(`تم إنشاء المستخدم @${username.toLowerCase()} وربطه بالدور بنجاح.`);
+      }
+
+      if (avatarFile && targetMembershipId) {
+        const avatarUrl = await uploadAvatarFile(avatarFile);
+        await updateMemberAvatar(tenant.id, targetMembershipId, avatarUrl);
       }
       setShowForm(false);
       await loadData();
@@ -497,6 +511,34 @@ export function UsersManagementPage() {
               </select>
             </div>
           )}
+
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <span className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-white text-sm font-bold text-slate-500">
+              {avatarPreview ? (
+                <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
+              ) : (
+                displayName.trim().slice(0, 2) || '؟'
+              )}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-800">صورة المستخدم (اختياري)</p>
+              <p className="text-[10.5px] text-slate-500">يمكن للمستخدم رفع صورته بنفسه لاحقًا من الإعدادات.</p>
+            </div>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+              <Camera className="h-3.5 w-3.5" />
+              اختيار صورة
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  setAvatarFile(file);
+                  setAvatarPreview(file ? URL.createObjectURL(file) : null);
+                }}
+              />
+            </label>
+          </div>
 
           <div className="border-t border-slate-100 pt-3">
             <p className="mb-2 text-xs font-medium text-slate-700">

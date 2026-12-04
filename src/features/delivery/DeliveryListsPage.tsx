@@ -1,4 +1,5 @@
 import {LoadingState} from '@/components/ui/LoadingState';
+import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
@@ -831,6 +832,7 @@ export function DeliveryListsPage({listType = 'delivery'}: DeliveryListsPageProp
 
           {showPrintPreview && (
             <div className="rounded-xl border border-slate-200 bg-white p-5 print:border-0 print:p-0">
+              <CompanyLetterhead compact />
               <div className="mb-3 flex items-center justify-between border-b border-slate-200 pb-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">

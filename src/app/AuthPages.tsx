@@ -2,15 +2,26 @@ import {useEffect, useState, type FormEvent, type ReactNode} from 'react';
 import {Link, Navigate, useNavigate} from 'react-router-dom';
 import {useTenantSlug} from '@/lib/tenant/TenantRuntimeContext';
 import {BRAND_CONFIG, buildTenantBasePath} from '@/config/brand';
+import {applyCompanyDocumentMeta} from '@/lib/tenant/documentMeta';
 import {useAuth} from '@/lib/auth';
 import {getSupabaseClient} from '@/lib/supabase/client';
-import {fetchPublicTenantBySlug, fetchPublicTenantStorefront} from '@/features/tenants/tenantService';
+import {
+  fetchPublicTenantBySlug,
+  fetchPublicTenantStorefront,
+  submitClientRegistrationRequest,
+} from '@/features/tenants/tenantService';
 import {
   brandCssVars,
   fontStack,
   normalizePublicBranding,
 } from '@/features/tenants/brandingService';
-import type {PublicTenantInfo} from '@/types/tenant';
+import type {
+  PublicStorefrontGov,
+  PublicStorefrontPayload,
+  PublicStorefrontRegion,
+  PublicTenantInfo,
+  SubmitClientRegistrationResult,
+} from '@/types/tenant';
 import type {PublicTenantBranding} from '@/types/tenantBranding';
 import {FloatingField} from '@/components/ui/FloatingField';
 import {BrandSpinner, PageLoader} from '@/components/ui/LoadingState';
@@ -75,7 +86,7 @@ export function PlatformLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#f2f4f7] px-5 py-10">
       <div className={AUTH_CARD_CLASS}>
         <div className="flex flex-col items-center text-center">
-          <AuthBrandMark logoPath={null} name={BRAND_CONFIG.appName} fallbackColor="#ef6a47" />
+          <AuthBrandMark logoPath={null} name={BRAND_CONFIG.appName} fallbackColor="#2876D2" />
           <p className="mt-4 text-sm font-extrabold text-slate-900">{BRAND_CONFIG.appName}</p>
           <h1 className="mt-1 text-lg font-extrabold text-slate-900">تسجيل دخول إدارة المنصة</h1>
         </div>
@@ -117,7 +128,7 @@ export function PlatformLoginPage() {
           <button
             type="submit"
             disabled={submitting || !isConfigured}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ef6a47] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#d95537] disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2876D2] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#174A9c] disabled:opacity-60"
           >
             {submitting ? <BrandSpinner size="sm" className="app-spinner-on-brand" /> : null}
             {submitting ? 'جارٍ التحقق' : 'دخول'}
@@ -139,6 +150,21 @@ export function TenantLoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [storefrontData, setStorefrontData] = useState<PublicStorefrontPayload | null>(null);
+  const [regGovernorate, setRegGovernorate] = useState('');
+  const [regSubmitting, setRegSubmitting] = useState(false);
+  const [regError, setRegError] = useState<string | null>(null);
+  const [regResult, setRegResult] = useState<SubmitClientRegistrationResult | null>(null);
+  const [regForm, setRegForm] = useState({
+    company_name: '',
+    contact_name: '',
+    email: '',
+    phone: '',
+    region_id: '',
+    address_line: '',
+    payout_method: 'cash' as 'cash' | 'bank_transfer' | 'vodafone_cash',
+  });
 
   const cleanSlug = companySlug.trim().toLowerCase();
   const basePath = buildTenantBasePath(cleanSlug);
@@ -159,7 +185,11 @@ export function TenantLoginPage() {
         }
         if (!active) return;
         setTenant(tenantInfo ?? storefront?.tenant ?? null);
-        setBranding(normalizePublicBranding(storefront?.branding));
+        setStorefrontData(storefront ?? null);
+        setRegGovernorate((current) => current || storefront?.governorates[0]?.id || '');
+        const nextBranding = normalizePublicBranding(storefront?.branding);
+        setBranding(nextBranding);
+        applyCompanyDocumentMeta((tenantInfo ?? storefront?.tenant)?.name, nextBranding.logo_path);
       } catch {
         if (!active) return;
         setTenant(null);
@@ -204,6 +234,39 @@ export function TenantLoginPage() {
     }
   };
 
+  const handleRegister = async (event: FormEvent) => {
+    event.preventDefault();
+    setRegError(null);
+    setRegResult(null);
+    if (!regGovernorate || !regForm.region_id) {
+      setRegError('اختر المحافظة والمنطقة أولاً.');
+      return;
+    }
+    setRegSubmitting(true);
+    try {
+      const result = await submitClientRegistrationRequest(cleanSlug, {
+        company_name: regForm.company_name.trim(),
+        contact_name: regForm.contact_name.trim() || undefined,
+        email: regForm.email.trim(),
+        phone: regForm.phone.trim(),
+        mobile: regForm.phone.trim(),
+        governorate_id: regGovernorate,
+        region_id: regForm.region_id,
+        address_line: regForm.address_line.trim(),
+        payout_method: regForm.payout_method,
+      });
+      setRegResult(result);
+    } catch (err) {
+      setRegError(err instanceof Error ? err.message : 'تعذر إرسال طلب إنشاء الحساب.');
+    } finally {
+      setRegSubmitting(false);
+    }
+  };
+
+  const registrationRegions = (storefrontData?.regions ?? []).filter(
+    (region) => !regGovernorate || region.governorate_id === regGovernorate,
+  );
+
   if (tenantLoading) {
     return <PageLoader label="جارٍ التحقق من بوابة الشركة" />;
   }
@@ -228,6 +291,7 @@ export function TenantLoginPage() {
   const activeBranding = branding ?? normalizePublicBranding(null);
   const brandVars = brandCssVars(activeBranding);
   const brandColor = activeBranding.primary_color;
+  const registrationAllowed = Boolean(tenant.allow_client_self_registration);
 
   return (
     <div
@@ -249,6 +313,162 @@ export function TenantLoginPage() {
           <h1 className="mt-1 text-lg font-extrabold text-slate-900">تسجيل الدخول إلى النظام</h1>
         </div>
 
+        {registrationAllowed ? (
+          <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-[#F3F6FA] p-1" role="tablist" aria-label="دخول أو حساب جديد">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login'}
+              onClick={() => setMode('login')}
+              className={`rounded-lg px-3 py-2 text-xs font-bold ${mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+            >
+              تسجيل الدخول
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'register'}
+              onClick={() => setMode('register')}
+              className={`rounded-lg px-3 py-2 text-xs font-bold ${mode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+            >
+              إنشاء حساب تاجر
+            </button>
+          </div>
+        ) : null}
+
+        {mode === 'register' ? (
+          <div className="mt-5">
+            {regResult ? (
+              <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center">
+                <p className="text-sm font-bold text-emerald-800">
+                  {regResult.auto_approved ? 'تم إنشاء حسابك بنجاح' : 'تم استلام طلب إنشاء الحساب'}
+                </p>
+                <p className="mt-1 text-xs leading-6 text-emerald-700">
+                  {regResult.auto_approved
+                    ? `كود العميل الخاص بك: ${regResult.client_code ?? '—'}. يمكنك الآن تسجيل الدخول بعد استلام بيانات الحساب من الشركة.`
+                    : 'طلبك الآن قيد المراجعة من إدارة الشركة، وسيتم تفعيل الحساب بعد الموافقة.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegResult(null);
+                    setMode('login');
+                  }}
+                  className="mt-3 rounded-lg px-4 py-2 text-xs font-bold text-white"
+                  style={{backgroundColor: brandColor}}
+                >
+                  العودة لتسجيل الدخول
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={(event) => void handleRegister(event)} className="space-y-3">
+                <FloatingField
+                  id="reg-company"
+                  label="اسم الشركة / المتجر"
+                  type="text"
+                  required
+                  value={regForm.company_name}
+                  onChange={(event) => setRegForm((current) => ({...current, company_name: event.target.value}))}
+                />
+                <FloatingField
+                  id="reg-contact"
+                  label="اسم المسؤول"
+                  type="text"
+                  value={regForm.contact_name}
+                  onChange={(event) => setRegForm((current) => ({...current, contact_name: event.target.value}))}
+                />
+                <FloatingField
+                  id="reg-email"
+                  label="البريد الإلكتروني"
+                  type="email"
+                  required
+                  dir="ltr"
+                  value={regForm.email}
+                  onChange={(event) => setRegForm((current) => ({...current, email: event.target.value}))}
+                />
+                <FloatingField
+                  id="reg-phone"
+                  label="رقم الموبيل"
+                  type="tel"
+                  required
+                  dir="ltr"
+                  value={regForm.phone}
+                  onChange={(event) => setRegForm((current) => ({...current, phone: event.target.value}))}
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block">
+                    <span className="store-label">المحافظة</span>
+                    <select
+                      value={regGovernorate}
+                      onChange={(event) => {
+                        setRegGovernorate(event.target.value);
+                        setRegForm((current) => ({...current, region_id: ''}));
+                      }}
+                      className="store-field"
+                      required
+                    >
+                      <option value="">اختر</option>
+                      {(storefrontData?.governorates ?? []).map((gov: PublicStorefrontGov) => (
+                        <option key={gov.id} value={gov.id}>{gov.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block">
+                    <span className="store-label">المنطقة</span>
+                    <select
+                      value={regForm.region_id}
+                      onChange={(event) => setRegForm((current) => ({...current, region_id: event.target.value}))}
+                      className="store-field"
+                      required
+                    >
+                      <option value="">اختر</option>
+                      {registrationRegions.map((region: PublicStorefrontRegion) => (
+                        <option key={region.id} value={region.id}>{region.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <label className="block">
+                  <span className="store-label">عنوان الالتقاط</span>
+                  <input
+                    value={regForm.address_line}
+                    onChange={(event) => setRegForm((current) => ({...current, address_line: event.target.value}))}
+                    className="store-field"
+                    required
+                    placeholder="المدينة، الشارع، رقم المبنى"
+                  />
+                </label>
+                <label className="block">
+                  <span className="store-label">طريقة التحصيل</span>
+                  <select
+                    value={regForm.payout_method}
+                    onChange={(event) => setRegForm((current) => ({...current, payout_method: event.target.value as 'cash' | 'bank_transfer' | 'vodafone_cash'}))}
+                    className="store-field"
+                  >
+                    <option value="cash">نقدًا</option>
+                    <option value="bank_transfer">تحويل بنكي</option>
+                    <option value="vodafone_cash">محفظة إلكترونية</option>
+                  </select>
+                </label>
+
+                {regError ? <p role="alert" className="text-xs font-semibold text-red-700">{regError}</p> : null}
+
+                <button
+                  type="submit"
+                  disabled={regSubmitting || !isConfigured}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white disabled:opacity-60"
+                  style={{backgroundColor: brandColor}}
+                >
+                  {regSubmitting ? <BrandSpinner size="sm" className="app-spinner-on-brand" /> : null}
+                  {regSubmitting ? 'جارٍ إرسال الطلب' : 'إنشاء الحساب'}
+                </button>
+                <p className="text-center text-[10.5px] leading-5 text-slate-500">
+                  يتم إنشاء حساب التاجر فقط، ويعتمد الحساب من إدارة الشركة قبل تفعيله.
+                </p>
+              </form>
+            )}
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
           <FloatingField
             id="tenant-username"
@@ -287,6 +507,7 @@ export function TenantLoginPage() {
             {submitting ? 'جارٍ الدخول' : 'دخول'}
           </button>
         </form>
+        )}
 
         <p className="mt-5 text-center text-[11px] font-medium text-slate-400">
           بوابة {tenant.name}
@@ -345,7 +566,7 @@ export function SetPasswordPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#f2f4f7] px-5 py-10">
       <div className={AUTH_CARD_CLASS}>
         <div className="flex flex-col items-center text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff1ec] text-[#ef6a47]">
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff1ec] text-[#2876D2]">
             <KeyRound strokeWidth={1.9} className="h-6 w-6" />
           </span>
           <h1 className="mt-4 text-lg font-extrabold text-slate-900">تعيين كلمة المرور</h1>
@@ -399,7 +620,7 @@ export function SetPasswordPage() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ef6a47] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#d95537] disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2876D2] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#174A9c] disabled:opacity-60"
             >
               {saving ? <BrandSpinner size="sm" className="app-spinner-on-brand" /> : null}
               {saving ? 'جارٍ الحفظ' : 'حفظ كلمة المرور'}

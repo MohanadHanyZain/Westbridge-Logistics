@@ -412,7 +412,7 @@ export function GeographyPage() {
                 <button
                   type="button"
                   onClick={() => setShowGovernorateList(true)}
-                  className="mb-4 inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-bold text-slate-600 hover:bg-orange-50 hover:text-[#d95537]"
+                  className="mb-4 inline-flex items-center gap-2 rounded-lg px-2 py-1 text-xs font-bold text-slate-600 hover:bg-orange-50 hover:text-[#174A9c]"
                 >
                   <span aria-hidden="true">←</span>
                   {t('رجوع إلى المحافظات')}

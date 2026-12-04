@@ -14,6 +14,7 @@ import {
 } from '@/features/definitions/definitionsService';
 import {calculateShipmentPrice} from '@/features/pricing/pricingService';
 import {createShipment} from '@/features/shipments/shipmentsService';
+import {WaybillPrintModal} from '@/features/reports/WaybillPrintModal';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {translateUi, useLocale} from '@/lib/i18n';
 import type {
@@ -26,8 +27,9 @@ import type {
   ShippingServiceRecord,
 } from '@/types/definitions';
 import type {ClientAddressRecord, ClientRecord, PriceCalculationBreakdown, PriceMode} from '@/types/pricing';
-import {PAYMENT_TERM_LABELS, type PaymentTermCode} from '@/types/shipments';
-import {ArrowRight, Calculator, PackageCheck, Save} from 'lucide-react';
+import {PAYMENT_TERM_LABELS, type CreateShipmentInput, type CreateShipmentResult, type PaymentTermCode} from '@/types/shipments';
+import type {PrintableWaybillItem} from '@/types/reports';
+import {ArrowRight, Calculator, CheckCircle2, Copy, PackageCheck, PackagePlus, Printer, Save, X} from 'lucide-react';
 
 function newIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -419,6 +421,62 @@ export function CreateShipmentPage() {
     };
   }, [pricingBreakdown, paymentTermCode]);
 
+  const [pendingPayload, setPendingPayload] = useState<CreateShipmentInput | null>(null);
+  const [createdResult, setCreatedResult] = useState<CreateShipmentResult | null>(null);
+  const [printOpen, setPrintOpen] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  const printItem = useMemo<PrintableWaybillItem | null>(() => {
+    if (!createdResult) return null;
+    return {
+      id: createdResult.shipment_id,
+      shipment_number: createdResult.shipment_number,
+      barcode_token: createdResult.barcode_token,
+      pickup_date: pickupDate,
+      sender_name: senderName.trim() || clients.find((c) => c.id === clientId)?.name || '',
+      client_name: clients.find((c) => c.id === clientId)?.name ?? '',
+      recipient_name: recipientName.trim(),
+      recipient_mobile: recipientMobile.trim(),
+      recipient_address: recipientAddress.trim(),
+      destination_gov_name: governorates.find((g) => g.id === recipientGovId)?.name ?? '',
+      destination_reg_name: regions.find((r) => r.id === recipientRegionId)?.name ?? '',
+      service_name: services.find((s) => s.id === serviceId)?.name ?? '',
+      shipment_type_code: shipmentTypes.find((s) => s.id === shipmentTypeId)?.code ?? '',
+      payment_term_code: paymentTermCode,
+      chargeable_weight_kg: Number(pricingBreakdown?.chargeable_weight_kg ?? actualWeightKg) || 0,
+      pieces_count: Math.max(1, Math.trunc(Number(piecesCount) || 1)),
+      recipient_collect_amount: Number(pricingBreakdown?.recipient_collect_amount ?? 0),
+      total_shipping_fee: Number(pricingBreakdown?.total_shipping_fee ?? 0),
+      allow_package_opening: allowPackageOpening,
+      package_description: packageDescription.trim() || null,
+      external_reference: externalReference.trim() || null,
+    };
+  }, [
+    createdResult,
+    pickupDate,
+    senderName,
+    clients,
+    clientId,
+    recipientName,
+    recipientMobile,
+    recipientAddress,
+    governorates,
+    recipientGovId,
+    regions,
+    recipientRegionId,
+    services,
+    serviceId,
+    shipmentTypes,
+    shipmentTypeId,
+    paymentTermCode,
+    pricingBreakdown,
+    actualWeightKg,
+    piecesCount,
+    allowPackageOpening,
+    packageDescription,
+    externalReference,
+  ]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
@@ -446,9 +504,7 @@ export function CreateShipmentPage() {
       return;
     }
 
-    setSubmitting(true);
-    try {
-      const result = await createShipment(tenant.id, idempotencyKey, {
+    const payload: CreateShipmentInput = {
         client_id: clientId,
         origin_branch_id: originBranchId,
         movement_type_id: movementTypeId || null,
@@ -482,11 +538,22 @@ export function CreateShipmentPage() {
         recipient_address_line: recipientAddress.trim(),
         override_total_fee: overrideTotalFee.trim() !== '' ? Number(overrideTotalFee) : null,
         override_reason: overrideTotalFee.trim() !== '' ? overrideReason.trim() : null,
-      });
+    };
 
-      navigate(`${basePath}/shipments/${result.shipment_id}`);
+    setPendingPayload(payload);
+  };
+
+  const performCreate = async () => {
+    if (!pendingPayload) return;
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const result = await createShipment(tenant.id, idempotencyKey, pendingPayload);
+      setPendingPayload(null);
+      setCreatedResult(result);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'تعذر إنشاء الشحنة.');
+      setPendingPayload(null);
     } finally {
       setSubmitting(false);
     }
@@ -1265,6 +1332,99 @@ export function CreateShipmentPage() {
           </div>
         </aside>
       </form>
+
+      {pendingPayload && pricingBreakdown ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-label="تأكيد حفظ الشحنة">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-slate-900">تأكيد حفظ الشحنة</h2>
+              <button type="button" onClick={() => setPendingPayload(null)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">راجع قيمة الشحنة قبل التأكيد النهائي.</p>
+            <dl className="mt-4 space-y-2 rounded-xl bg-[#F3F6FA] p-3 text-xs">
+              <div className="flex justify-between"><dt className="text-slate-600">قيمة الطرد</dt><dd className="font-semibold text-slate-900">{Number(pricingBreakdown.entered_amount ?? 0).toFixed(2)} ج.م</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-600">سعر التوصيل</dt><dd className="font-semibold text-slate-900">{Number(pricingBreakdown.base_delivery_fee ?? 0).toFixed(2)} ج.م</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-600">سعر الوزن الإضافي</dt><dd className="font-semibold text-slate-900">{Number(pricingBreakdown.extra_weight_fee ?? 0).toFixed(2)} ج.م</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-600">عمولة التحصيل</dt><dd className="font-semibold text-slate-900">{Number(pricingBreakdown.collection_fee ?? 0).toFixed(2)} ج.م</dd></div>
+              <div className="flex justify-between border-t border-slate-200 pt-2"><dt className="font-bold text-slate-900">القيمة الإجمالية</dt><dd className="font-extrabold text-[var(--tenant-brand)]">{Number(pricingBreakdown.total_shipping_fee).toFixed(2)} ج.م</dd></div>
+            </dl>
+            {submitError ? <p className="mt-2 text-xs font-semibold text-red-600">{submitError}</p> : null}
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void performCreate()}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-60"
+              >
+                {submitting ? 'جارٍ الحفظ...' : <><CheckCircle2 className="h-4 w-4" /> تأكيد</>}
+              </button>
+              <button type="button" onClick={() => setPendingPayload(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                إلغاء
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {createdResult ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="dialog" aria-modal="true" aria-label="تم حفظ الشحنة">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 text-center shadow-2xl">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+              <CheckCircle2 className="h-7 w-7" />
+            </span>
+            <h2 className="mt-3 text-base font-extrabold text-slate-900">تم حفظ شحنتك بنجاح</h2>
+            <p className="mt-1 text-xs text-slate-500">كود الشحنة</p>
+            <p className="mt-1 font-mono-tabular text-lg font-extrabold text-[var(--tenant-brand)]">{createdResult.shipment_number}</p>
+            <p className="mt-1 text-xs text-slate-600">القيمة الإجمالية: {Number(pricingBreakdown?.total_shipping_fee ?? 0).toFixed(2)} ج.م</p>
+
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={() => setPrintOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                <Printer className="h-3.5 w-3.5" /> طباعة
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const link = `${window.location.origin}${basePath}/track?code=${encodeURIComponent(createdResult.tracking_token)}`;
+                  void navigator.clipboard?.writeText(link).then(() => setCopiedCode(true)).catch(() => undefined);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <Copy className="h-3.5 w-3.5" /> {copiedCode ? 'تم النسخ' : 'مشاركة'}
+              </button>
+            </div>
+
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => window.location.assign(`${basePath}/shipments/new`)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                <PackagePlus className="h-4 w-4" /> شحنة جديدة
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(`${basePath}/shipments/${createdResult.shipment_id}`)}
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white"
+              >
+                إنهاء
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {printOpen && printItem ? (
+        <WaybillPrintModal
+          open={printOpen}
+          tenantId={tenant.id}
+          tenantName={tenant.name}
+          tenantCode={tenant.code}
+          items={[printItem]}
+          onClose={() => setPrintOpen(false)}
+        />
+      ) : null}
     </div>
   );
 }

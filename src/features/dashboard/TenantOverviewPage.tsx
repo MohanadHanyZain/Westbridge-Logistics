@@ -19,10 +19,10 @@ import {Skeleton} from '@/components/ui/Skeleton';
 import {DistributionDonut, type DonutSlice} from '@/components/ui/DistributionDonut';
 
 const SLICE_COLORS = {
-  warehouse: '#0ea5e9',
-  outForDelivery: '#8b5cf6',
-  delivered: '#10b981',
-  returns: '#f43f5e',
+  warehouse: '#2876D2',
+  outForDelivery: '#20B9B0',
+  delivered: '#174A9C',
+  returns: '#8EA6C0',
 } as const;
 
 export function TenantOverviewPage() {
@@ -115,7 +115,7 @@ function StaffTenantOverviewInner() {
       value: shipmentCounts?.inWarehouseCount ?? (dashboardError ? null : 0),
       preset: 'warehouse',
       icon: PackageCheck,
-      tone: 'text-sky-500',
+      tone: 'text-[#2876D2]',
     },
     {
       id: 'out-for-delivery',
@@ -123,7 +123,7 @@ function StaffTenantOverviewInner() {
       value: shipmentCounts?.outForDeliveryCount ?? (dashboardError ? null : 0),
       preset: 'out-for-delivery',
       icon: Truck,
-      tone: 'text-violet-500',
+      tone: 'text-[#20B9B0]',
     },
     {
       id: 'delivered',
@@ -131,7 +131,7 @@ function StaffTenantOverviewInner() {
       value: shipmentCounts?.deliveredCount ?? (dashboardError ? null : 0),
       status: 'delivered',
       icon: PackageCheck,
-      tone: 'text-emerald-500',
+      tone: 'text-[#174A9C]',
     },
     {
       id: 'returns',
@@ -139,7 +139,7 @@ function StaffTenantOverviewInner() {
       value: shipmentCounts?.returnsCount ?? (dashboardError ? null : 0),
       preset: 'returns',
       icon: AlertCircle,
-      tone: 'text-rose-500',
+      tone: 'text-[#5C7FA8]',
     },
   ];
 
@@ -318,7 +318,19 @@ function StaffTenantOverviewInner() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {selectedShipments.length === 0 ? (
-                    <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500">لا توجد شحنات ضمن هذا المؤشر.</td></tr>
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center">
+                        <p className="text-sm font-semibold text-slate-700">لا توجد شحنات ضمن هذا المؤشر.</p>
+                        <p className="mt-1 text-xs text-slate-500">اختر مؤشرًا آخر أو افتح قسم الشحنات لعرض القائمة الكاملة.</p>
+                        <Link
+                          to={`${basePath}/shipments`}
+                          className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[var(--tenant-brand)] hover:bg-slate-50"
+                        >
+                          عرض قسم الشحنات
+                          <ArrowLeft className="h-3.5 w-3.5" />
+                        </Link>
+                      </td>
+                    </tr>
                   ) : selectedShipments.map((shipment) => (
                     <tr key={shipment.id} className="hover:bg-slate-50">
                       <td className="px-3 py-2.5">

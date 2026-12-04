@@ -1,4 +1,5 @@
 import {LoadingState} from '@/components/ui/LoadingState';
+import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {FilterBar} from '@/components/ui/FilterBar';
@@ -767,6 +768,7 @@ export function ClientSettlementsPage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
         >
           <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+            <CompanyLetterhead compact />
             <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">

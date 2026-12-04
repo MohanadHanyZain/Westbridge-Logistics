@@ -1,4 +1,5 @@
 import {LoadingState} from '@/components/ui/LoadingState';
+import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link, useParams} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
@@ -415,6 +416,7 @@ export function ShipmentDetailPage() {
     <div className="space-y-6">
       {/* Printable Waybill Sheet (visible during print) */}
       <section className="hidden print:block rounded-xl border-2 border-slate-900 bg-white p-6 text-right text-xs">
+        <CompanyLetterhead compact />
         <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
           <div>
             <p className="text-base font-bold text-slate-900">{tenant.name}</p>

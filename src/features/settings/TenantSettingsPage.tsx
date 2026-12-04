@@ -15,11 +15,13 @@ import * as tenantService from '@/features/tenants/tenantService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {formatDateTime, isValidUsername} from '@/lib/formatters';
 import {updateMyCredentials, useAuth} from '@/lib/auth';
+import {updateMyAvatar, uploadAvatarFile} from '@/features/security/avatarService';
 import {translateUi, useLocale} from '@/lib/i18n';
 import {AccountSubjectType} from '@/types/common';
 import type {TenantSubscriptionOverview} from '@/types/tenant';
 import {
   Bell,
+  Camera,
   Crown,
   Globe,
   HardDrive,
@@ -36,7 +38,7 @@ import {
 
 export function TenantSettingsPage() {
   const {tenant, isAdmin, membership} = useTenantWorkspace();
-  const {signOut, refreshContext} = useAuth();
+  const {signOut, refreshContext, profile} = useAuth();
   const navigate = useNavigate();
   const locale = useLocale();
   const t = (text: string) => translateUi(text, locale);
@@ -78,6 +80,8 @@ export function TenantSettingsPage() {
   const [credentialsFeedback, setCredentialsFeedback] = useState<{type: 'error' | 'success'; text: string} | null>(
     null,
   );
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarFeedback, setAvatarFeedback] = useState<{type: 'error' | 'success'; text: string} | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -226,6 +230,36 @@ export function TenantSettingsPage() {
     }
   };
 
+  const handleAvatarChange = async (file: File | null | undefined) => {
+    if (!file) return;
+    setAvatarBusy(true);
+    setAvatarFeedback(null);
+    try {
+      const url = await uploadAvatarFile(file);
+      await updateMyAvatar(url);
+      await refreshContext();
+      setAvatarFeedback({type: 'success', text: 'تم تحديث صورتك الشخصية.'});
+    } catch (err) {
+      setAvatarFeedback({type: 'error', text: err instanceof Error ? err.message : 'تعذر تحديث الصورة الشخصية.'});
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleAvatarRemove = async () => {
+    setAvatarBusy(true);
+    setAvatarFeedback(null);
+    try {
+      await updateMyAvatar(null);
+      await refreshContext();
+      setAvatarFeedback({type: 'success', text: 'تم حذف الصورة الشخصية.'});
+    } catch (err) {
+      setAvatarFeedback({type: 'error', text: err instanceof Error ? err.message : 'تعذر حذف الصورة الشخصية.'});
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
   const handleSignOut = async () => {
     try {
       await signOut();
@@ -248,7 +282,7 @@ export function TenantSettingsPage() {
 
       <section className="surface-card rounded-2xl p-5 sm:p-6">
         <div className="flex items-center gap-2">
-          <Settings2 className="h-5 w-5 text-[#e85f40]" />
+          <Settings2 className="h-5 w-5 text-[#2876D2]" />
           <h2 className="text-base font-extrabold text-slate-900">{t('إعدادات المظهر واللغة')}</h2>
         </div>
         <div className="mt-5 grid gap-6 md:grid-cols-2">
@@ -267,7 +301,7 @@ export function TenantSettingsPage() {
                   onClick={() => changeTheme(value)}
                   className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold ${
                     theme === value
-                      ? 'border-[#ef6a47] bg-orange-50 text-[#c54a30]'
+                      ? 'border-[#2876D2] bg-orange-50 text-[#c54a30]'
                       : 'border-slate-200 bg-white text-slate-600 hover:border-orange-200'
                   }`}
                 >
@@ -292,7 +326,7 @@ export function TenantSettingsPage() {
                   onClick={() => changeLocale(value)}
                   className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold ${
                     locale === value
-                      ? 'border-[#ef6a47] bg-orange-50 text-[#c54a30]'
+                      ? 'border-[#2876D2] bg-orange-50 text-[#c54a30]'
                       : 'border-slate-200 bg-white text-slate-600 hover:border-orange-200'
                   }`}
                 >
@@ -329,6 +363,47 @@ export function TenantSettingsPage() {
             يُرجى تعيين كلمة مرور شخصية جديدة لاستكمال تفعيل حسابك.
           </p>
         )}
+
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-[#F3F6FA] p-3">
+          {profile?.avatar_path ? (
+            <img src={profile.avatar_path} alt={profile.display_name} className="h-14 w-14 rounded-full border border-white object-cover" />
+          ) : (
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--tenant-brand)] text-base font-bold text-white">
+              {(profile?.display_name ?? membership.username).slice(0, 2)}
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold text-slate-800">الصورة الشخصية</p>
+            <p className="text-[10.5px] text-slate-500">تظهر بجانب اسمك في الشريط العلوي وقائمة الحساب.</p>
+            {avatarFeedback ? (
+              <p className={`mt-1 text-[10.5px] font-semibold ${avatarFeedback.type === 'error' ? 'text-red-600' : 'text-emerald-700'}`}>
+                {avatarFeedback.text}
+              </p>
+            ) : null}
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+            <Camera className="h-3.5 w-3.5" />
+            {avatarBusy ? 'جارٍ الرفع...' : 'رفع صورة'}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              disabled={avatarBusy}
+              onChange={(event) => void handleAvatarChange(event.target.files?.[0])}
+            />
+          </label>
+          {profile?.avatar_path ? (
+            <button
+              type="button"
+              disabled={avatarBusy}
+              onClick={() => void handleAvatarRemove()}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+            >
+              حذف
+            </button>
+          ) : null}
+        </div>
+
         <form onSubmit={handleCredentialsSubmit} className="mt-5 grid gap-4 md:grid-cols-2">
           <div>
             <label htmlFor="settings-username" className="mb-1.5 block text-xs font-semibold text-slate-700">

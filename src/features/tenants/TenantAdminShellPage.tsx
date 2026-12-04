@@ -1,15 +1,18 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Link, Navigate, NavLink, Outlet, useLocation} from 'react-router-dom';
+import {Link, Navigate, NavLink, Outlet, useLocation, useNavigate} from 'react-router-dom';
 import type {LucideIcon} from 'lucide-react';
 import {useTenantSlug} from '@/lib/tenant/TenantRuntimeContext';
+import {applyCompanyDocumentMeta} from '@/lib/tenant/documentMeta';
 import {buildTenantBasePath} from '@/config/brand';
 import {getMyTenantPermissions} from '@/features/security/securityService';
 import {TenantWorkspaceProvider} from '@/features/tenants/TenantWorkspaceContext';
+import {getTenantCompanyProfile} from '@/features/settings/companyProfileService';
 import {useAuth} from '@/lib/auth';
 import {hasEffectivePermission} from '@/lib/permissions';
 import {AccountSubjectType} from '@/types/common';
 import {translateUi, useLocale} from '@/lib/i18n';
 import type {MyTenantPermissionsBundle} from '@/types/security';
+import type {TenantCompanyProfile} from '@/types/companyProfile';
 import {getUnreadNotificationsCount, subscribeToMessagingUpdates} from '@/features/messaging/messagingService';
 import {
   brandCssVars,
@@ -29,7 +32,6 @@ import {
   BellRing,
   BookOpen,
   Building2,
-  Scale,
   ChevronDown,
   CircleUserRound,
   ClipboardList,
@@ -38,6 +40,7 @@ import {
   FileSpreadsheet,
   KeyRound,
   LayoutDashboard,
+  LogOut,
   Map,
   MapPin,
   MapPinned,
@@ -49,6 +52,8 @@ import {
   ReceiptText,
   RotateCcw,
   Route,
+  Scale,
+  Search,
   Settings,
   Shield,
   Truck,
@@ -79,6 +84,8 @@ interface SidebarGroup {
 function getOpenSection(pathname: string): string | null {
   if (pathname.includes('/finance/cashboxes')) return 'definitions';
   if (pathname.includes('/definitions/')) return 'definitions';
+  if (pathname.includes('/pickups')) return 'pickups';
+  if (pathname.includes('/operations/pickup')) return 'operations';
   if (pathname.includes('/shipments')) return 'shipments';
   if (pathname.includes('/operations') || pathname.includes('/portal/pickups')) return 'operations';
   if (pathname.includes('/pricing') || pathname.includes('/clients')) return 'clients';
@@ -87,6 +94,13 @@ function getOpenSection(pathname: string): string | null {
   if (pathname.includes('/accounting') || pathname.includes('/reports')) return 'accounting';
   if (pathname.includes('/security')) return 'security';
   return null;
+}
+
+function initials(name: string): string {
+  const clean = name.trim();
+  if (!clean) return '؟';
+  const parts = clean.split(/\s+/).slice(0, 2);
+  return parts.map((part) => part.slice(0, 1)).join('');
 }
 
 function SidebarRow({
@@ -107,7 +121,7 @@ function SidebarRow({
       className={({isActive}) =>
         [
           'group relative flex items-center rounded-lg transition-colors duration-150',
-          depth ? 'gap-2.5 px-3 py-2 text-[13px]' : 'gap-2.5 px-3 py-2.5 text-sm',
+          depth ? 'gap-2.5 px-3 py-1.5 text-[12.5px]' : 'gap-2.5 px-3 py-2 text-[13px]',
           isActive
             ? 'font-bold text-[var(--tenant-brand)]'
             : 'font-medium text-slate-600 hover:text-[var(--tenant-brand)]',
@@ -118,13 +132,13 @@ function SidebarRow({
         <>
           <span
             aria-hidden="true"
-            className={`absolute inset-y-1.5 start-0 w-[2px] rounded-full bg-[var(--tenant-brand)] transition-opacity duration-150 ${
+            className={`absolute inset-y-1 start-0 w-[2px] rounded-full bg-[var(--tenant-brand)] transition-opacity duration-150 ${
               isActive ? 'opacity-100' : 'opacity-0'
             }`}
           />
           <Icon
             strokeWidth={1.9}
-            className={`shrink-0 transition-colors ${depth ? 'h-4 w-4' : 'h-[18px] w-[18px]'} ${
+            className={`shrink-0 transition-colors ${depth ? 'h-3.5 w-3.5' : 'h-[17px] w-[17px]'} ${
               isActive ? 'text-[var(--tenant-brand)]' : 'text-slate-400 group-hover:text-[var(--tenant-brand)]'
             }`}
           />
@@ -138,8 +152,10 @@ function SidebarRow({
 export function TenantAdminShellPage() {
   const companySlug = useTenantSlug();
   const location = useLocation();
-  const {memberships} = useAuth();
+  const navigate = useNavigate();
+  const {memberships, profile, signOut} = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(() =>
     getOpenSection(location.pathname),
   );
@@ -147,6 +163,7 @@ export function TenantAdminShellPage() {
     () => (typeof localStorage !== 'undefined' && localStorage.getItem('shipflow_theme') === 'dark' ? 'dark' : 'light'),
   );
   const [tenantBranding, setTenantBranding] = useState<PublicTenantBranding | null>(null);
+  const [companyProfile, setCompanyProfile] = useState<TenantCompanyProfile | null>(null);
   const locale = useLocale();
   const t = (text: string) => translateUi(text, locale);
   const activeMembership = memberships.find(
@@ -179,6 +196,7 @@ export function TenantAdminShellPage() {
 
   useEffect(() => {
     setSidebarOpen(false);
+    setAccountOpen(false);
     setOpenSection(getOpenSection(location.pathname));
   }, [location.pathname]);
 
@@ -191,6 +209,13 @@ export function TenantAdminShellPage() {
   }, []);
 
   const tenantId = activeMembership?.tenants?.id ?? null;
+
+  useEffect(() => {
+    applyCompanyDocumentMeta(
+      companyProfile?.company_name || activeMembership?.tenants?.name,
+      tenantBranding?.logo_path,
+    );
+  }, [companyProfile?.company_name, activeMembership?.tenants?.name, tenantBranding?.logo_path]);
 
   useEffect(() => {
     if (!tenantId) {
@@ -209,6 +234,19 @@ export function TenantAdminShellPage() {
       cancelled = true;
     };
   }, [tenantId]);
+
+  const reloadCompanyProfile = useCallback(async () => {
+    if (!tenantId) {
+      setCompanyProfile(null);
+      return;
+    }
+    const row = await getTenantCompanyProfile(tenantId).catch(() => null);
+    setCompanyProfile(row);
+  }, [tenantId]);
+
+  useEffect(() => {
+    void reloadCompanyProfile();
+  }, [reloadCompanyProfile]);
 
   useEffect(() => {
     if (!tenantId) {
@@ -302,8 +340,11 @@ export function TenantAdminShellPage() {
       boundClientId: permBundle.client_id,
       boundCourierId: permBundle.courier_id ?? null,
       can,
+      branding: tenantBranding,
+      companyProfile,
+      refreshCompanyProfile: reloadCompanyProfile,
     };
-  }, [activeMembership, isAdmin, permBundle.branch_ids, permBundle.client_id, permBundle.courier_id, can]);
+  }, [activeMembership, isAdmin, permBundle.branch_ids, permBundle.client_id, permBundle.courier_id, can, tenantBranding, companyProfile, reloadCompanyProfile]);
 
   if (!activeMembership || !activeMembership.tenants || !workspaceValue) {
     return null;
@@ -330,6 +371,7 @@ export function TenantAdminShellPage() {
   const basePath = `${buildTenantBasePath(tenant.slug)}/app`;
 
   const definitionLinks: SidebarLink[] = [
+    {to: `${basePath}/definitions/company`, label: 'بيانات الشركة', icon: Building2},
     {to: `${basePath}/definitions/branches`, label: 'الفروع', icon: Building2},
     {to: `${basePath}/definitions/geography`, label: 'الأقاليم والمناطق', icon: Map},
     {to: `${basePath}/definitions/services`, label: 'خدمات الشحن', icon: Package},
@@ -344,6 +386,7 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/clients/new`, label: 'إنشاء عميل', icon: UserPlus, end: true},
     {to: `${basePath}/clients/registrations`, label: 'الحسابات المسجلة', icon: UserCheck, end: true},
     {to: `${basePath}/pricing/price-lists`, label: 'قوائم أسعار الشحن', icon: ReceiptText},
+    {to: `${basePath}/pricing/calculator`, label: 'حاسبة الأسعار', icon: Coins},
     {to: `${basePath}/clients/settlements`, label: 'قيد التسوية مع العملاء', icon: FileSpreadsheet, end: true},
   ];
 
@@ -381,17 +424,20 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/shipments/new`, label: 'إنشاء شحنة', icon: PackagePlus, end: true},
     {to: `${basePath}/shipments/import`, label: 'استيراد Excel', icon: Upload, end: true},
     {to: `${basePath}/shipments/warehouse`, label: 'شحنات في المخزون', icon: PackageCheck, end: true},
-    {to: `${basePath}/shipments/intake`, label: 'استلام الشحنات غير المسلمة', icon: PackageCheck, end: true},
     {to: `${basePath}/shipments/out-for-delivery`, label: 'الشحنات قيد التوصيل', icon: Truck, end: true},
     {to: `${basePath}/shipments/rescheduled`, label: 'انتظار إعادة التوصيل', icon: Clock, end: true},
     {to: `${basePath}/shipments/returns`, label: 'المرتجعات والمتعثرة', icon: RotateCcw, end: true},
     {to: `${basePath}/shipments/tracking`, label: 'الباركود والتتبع', icon: Barcode, end: true},
+    {to: `${basePath}/shipments/intake`, label: 'استلام الشحنات غير المسلمة', icon: PackageCheck, end: true},
+  ];
+
+  const pickupLinks: SidebarLink[] = [
+    {to: `${basePath}/pickups`, label: 'طلبات الالتقاط', icon: ClipboardList, end: true},
   ];
 
   const operationLinks: SidebarLink[] = [
     {to: `${basePath}/operations/pickup`, label: 'قوائم الالتقاط', icon: ClipboardList, end: true},
     {to: `${basePath}/operations/warehouse`, label: 'قوائم الاستلام بالمخزن', icon: PackageCheck, end: true},
-    {to: `${basePath}/operations/transfers`, label: 'النقل بين الفروع', icon: ArrowLeftRight, end: true},
     {to: `${basePath}/operations/delivery`, label: 'قوائم التوصيل', icon: Truck, end: true},
     {to: `${basePath}/operations/redelivery`, label: 'قوائم إعادة التوصيل', icon: Clock, end: true},
     {to: `${basePath}/operations/returns`, label: 'قوائم المرتجعات', icon: RotateCcw, end: true},
@@ -420,6 +466,7 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/finance/prepaid-collections`, label: 'تحصيل الشحنات المسددة مسبقًا', icon: ReceiptText, end: true},
     {to: `${basePath}/clients/settlements`, label: 'سداد مستحقات العملاء', icon: FileSpreadsheet, end: true},
     {to: `${basePath}/couriers/settlements`, label: 'سداد عمولة المندوبين', icon: Banknote, end: true},
+    {to: `${basePath}/finance/cashboxes`, label: 'الخزائن والحركات المالية', icon: Wallet, end: true},
   ];
 
   const accountingLinks: SidebarLink[] = [
@@ -427,16 +474,16 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/accounting/trial-balance`, label: 'حساب الأستاذ العام', icon: Scale, end: true},
     {to: `${basePath}/accounting/account-statement`, label: 'كشف حساب', icon: FileSpreadsheet, end: true},
     {to: `${basePath}/accounting/journal-entries`, label: 'قيود اليومية', icon: ReceiptText, end: true},
+    {to: `${basePath}/reports`, label: 'التقارير التنفيذية', icon: BarChart3, end: true},
   ];
 
   const clientShipmentLinks: SidebarLink[] = [
-    {to: `${basePath}/shipments`, label: 'شحناتي', icon: Package, end: true},
+    {to: `${basePath}/portal/shipments`, label: 'شحناتي', icon: Package, end: true},
     ...(can('shipments.create')
       ? [{to: `${basePath}/shipments/new`, label: 'إنشاء شحنة جديدة', icon: PackagePlus, end: true}]
       : []),
-    ...(can('shipments.import') || can('shipments.create')
-      ? [{to: `${basePath}/shipments/import`, label: 'استيراد شحنات Excel', icon: Upload, end: true}]
-      : []),
+    {to: `${basePath}/portal/tracking`, label: 'تتبع شحنة', icon: Barcode, end: true},
+    {to: `${basePath}/portal/search`, label: 'البحث والاستعلام', icon: Search, end: true},
   ];
 
   const isStaffAdmin = !isClientAccount && !isCourierAccount;
@@ -451,22 +498,16 @@ export function TenantAdminShellPage() {
     ? [
         {id: 'shipments', label: 'الشحنات', icon: Package, items: clientShipmentLinks},
         {
-          id: 'operations',
-          label: 'الخدمات',
-          icon: Truck,
+          id: 'pickups',
+          label: 'طلبات الالتقاط',
+          icon: ClipboardList,
           items: [{to: `${basePath}/portal/pickups`, label: 'طلبات الالتقاط والعناوين', icon: Truck, end: true}],
         },
         {
           id: 'finance',
-          label: 'المالية',
+          label: 'التفاصيل المالية',
           icon: FileSpreadsheet,
           items: [{to: `${basePath}/portal/finance`, label: 'قيد التسوية وكشف الحساب', icon: FileSpreadsheet, end: true}],
-        },
-        {
-          id: 'accounting',
-          label: 'التقارير',
-          icon: BarChart3,
-          items: [{to: `${basePath}/reports`, label: 'التقارير التنفيذية', icon: BarChart3, end: true}],
         },
         {
           id: 'security',
@@ -478,47 +519,57 @@ export function TenantAdminShellPage() {
     : isCourierAccount
       ? [
           {
-            id: 'account',
-            label: 'الحساب',
-            icon: Settings,
-            items: [{to: `${basePath}/settings`, label: 'إعدادات الحساب', icon: Settings, end: true}],
+            id: 'operations',
+            label: 'العمليات اليومية',
+            icon: ClipboardList,
+            items: [{to: courierPortalPath, label: 'الشحنات والمهام', icon: Package, end: true}],
           },
         ]
       : [
-          {id: 'definitions', label: 'التعريفات الأساسية', icon: Building2, items: definitionLinks},
           {id: 'shipments', label: 'الشحنات', icon: Package, items: shipmentLinks},
+          {id: 'pickups', label: 'طلبات الالتقاط', icon: ClipboardList, items: pickupLinks},
           {id: 'operations', label: 'العمليات اليومية', icon: ClipboardList, items: operationLinks},
+          {id: 'finance', label: 'العمليات المالية', icon: Wallet, items: financeLinks},
           {id: 'clients', label: 'العملاء', icon: Users, items: clientLinks},
           {id: 'couriers', label: 'مندوبو التوصيل', icon: MapPin, items: courierLinks},
-          {id: 'finance', label: 'العمليات المالية', icon: Wallet, items: financeLinks},
           {id: 'accounting', label: 'الحسابات', icon: Scale, items: accountingLinks},
+          {id: 'definitions', label: 'التعريفات الأساسية', icon: Building2, items: definitionLinks},
           ...(isStaffAdmin ? [{id: 'security', label: 'الأمان', icon: Shield, items: securityLinks}] : []),
         ];
 
   const roleLabel = isClientAccount ? 'بوابة التاجر' : isCourierAccount ? 'بوابة المندوب' : 'لوحة الشركة';
+  const displayName = profile?.display_name?.trim() || activeMembership.username;
+  const avatar = profile?.avatar_path ?? null;
+
+  const avatarMark = (size = 'h-9 w-9') =>
+    avatar ? (
+      <img src={avatar} alt={displayName} className={`${size} shrink-0 rounded-full object-cover`} />
+    ) : (
+      <span
+        className={`${size} flex shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white`}
+        style={{backgroundColor: 'var(--tenant-brand, #2876D2)'}}
+      >
+        {initials(displayName)}
+      </span>
+    );
 
   const renderSidebar = (onNavigate: () => void) => (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
-      <div className="flex h-16 shrink-0 items-center border-b border-slate-200/80 px-5">
+      <div className="flex h-14 shrink-0 items-center border-b border-slate-200/80 px-4">
         <Link to={basePath} className="flex min-w-0 items-center gap-2.5">
           {tenantBranding?.logo_path ? (
-            <img src={tenantBranding.logo_path} alt={tenant.name} className="h-8 w-auto max-w-20 object-contain" />
+            <img src={tenantBranding.logo_path} alt={tenant.name} className="h-8 w-auto max-w-24 object-contain" />
           ) : (
             <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black"
-              style={{
-                backgroundColor: tenantBranding?.primary_color ?? '#ef6a47',
-                color: 'var(--tenant-brand-contrast, #111827)',
-              }}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black text-white"
+              style={{backgroundColor: tenantBranding?.primary_color ?? '#2876D2'}}
             >
               {tenant.name.slice(0, 2).toUpperCase()}
             </span>
           )}
           <span className="min-w-0">
-            <span className="block truncate text-sm font-bold text-slate-900">{tenant.name}</span>
-            <span className="block truncate text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              {roleLabel}
-            </span>
+            <span className="block truncate text-[13.5px] font-bold text-slate-900">{tenant.name}</span>
+            <span className="block truncate text-[10px] font-semibold text-slate-400">{roleLabel}</span>
           </span>
         </Link>
       </div>
@@ -531,7 +582,7 @@ export function TenantAdminShellPage() {
               ? 'القائمة الجانبية للمندوب'
               : 'القائمة الجانبية للشركة'
         }
-        className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3"
+        className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2.5 py-2"
       >
         <div className="space-y-0.5">
           {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
@@ -540,12 +591,12 @@ export function TenantAdminShellPage() {
             const isOpen = openSection === group.id;
             const GroupIcon = group.icon;
             return (
-              <div key={group.id} className="pt-1">
+              <div key={group.id} className="app-sidebar-group">
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleSection(group.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-[13px] font-semibold transition-colors ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold transition-colors ${
                     isOpen ? 'text-slate-800' : 'text-slate-500'
                   } hover:text-[var(--tenant-brand)]`}
                 >
@@ -568,7 +619,7 @@ export function TenantAdminShellPage() {
                   <div className="ms-2 mt-0.5 space-y-0.5 border-s border-slate-200/80 ps-2">
                     {group.items.map((item) => (
                       <SidebarRow
-                        key={`${group.id}-${item.to}`}
+                        key={`${group.id}-${item.to}-${item.label}`}
                         item={{...item, label: t(item.label)}}
                         depth
                         onNavigate={onNavigate}
@@ -579,13 +630,49 @@ export function TenantAdminShellPage() {
               </div>
             );
           })}
+
+          {!isClientAccount && !isCourierAccount ? (
+            <SidebarRow
+              item={{
+                to: `${basePath}/operations/transfers`,
+                label: t('النقل بين الفروع'),
+                icon: ArrowLeftRight,
+                end: true,
+              }}
+              onNavigate={onNavigate}
+            />
+          ) : null}
+
+          <div className="pt-0.5">
+            <SidebarRow
+              item={{
+                to: `${basePath}/settings`,
+                label: t('الإعدادات'),
+                icon: Settings,
+                end: true,
+              }}
+              onNavigate={onNavigate}
+            />
+          </div>
         </div>
       </nav>
+
+      <div className="shrink-0 border-t border-slate-200/80 p-2.5">
+        <div className="rounded-xl bg-[#F3F6FA] px-3 py-2.5">
+          <p className="text-[10.5px] font-semibold text-slate-500">منظومة إدارة الشحن والتوصيل</p>
+          <p className="mt-0.5 text-[10px] font-bold text-slate-400">تطوير ركيز Rakeez 2026</p>
+        </div>
+      </div>
     </div>
   );
 
   const iconButtonClass =
     'relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-[var(--tenant-brand)]';
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/', {replace: true});
+  };
 
   return (
     <TenantWorkspaceProvider value={workspaceValue}>
@@ -597,13 +684,13 @@ export function TenantAdminShellPage() {
         }}
         className="tenant-app-shell flex min-h-screen text-slate-900"
       >
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 overflow-hidden border-l border-slate-200/80 bg-white lg:block print:hidden">
+        <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-l border-slate-200/80 bg-white lg:block print:hidden">
           {renderSidebar(() => setSidebarOpen(false))}
         </aside>
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="w-64 bg-white shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
+            <div className="w-[280px] bg-white shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"
@@ -614,7 +701,7 @@ export function TenantAdminShellPage() {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur print:hidden">
+          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur print:hidden">
             <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-2">
                 <button
@@ -625,15 +712,35 @@ export function TenantAdminShellPage() {
                 >
                   {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
                 </button>
-                <Link
-                  to={basePath}
-                  className="flex min-w-0 items-center gap-2 text-sm font-extrabold tracking-tight text-slate-900"
-                >
-                  <span className="hidden max-w-44 truncate sm:inline">{tenant.name}</span>
+                <Link to={basePath} className="flex min-w-0 items-center gap-2 lg:hidden">
+                  {tenantBranding?.logo_path ? (
+                    <img src={tenantBranding.logo_path} alt="" className="h-7 w-auto max-w-16 object-contain" />
+                  ) : null}
+                  <span className="min-w-0">
+                    <span className="block max-w-40 truncate text-[13px] font-extrabold text-slate-900">{tenant.name}</span>
+                    <span className="block text-[10px] font-semibold text-slate-400">{roleLabel}</span>
+                  </span>
                 </Link>
               </div>
 
-              <div className="ms-auto flex items-center gap-0.5">
+              <div className="relative ms-auto flex items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((open) => !open)}
+                  aria-label={t('حسابي')}
+                  aria-expanded={accountOpen}
+                  className="relative ms-1 flex items-center gap-2 rounded-full py-0.5 pe-1 ps-2.5 hover:bg-slate-100"
+                >
+                  <span className="hidden text-right sm:block">
+                    <span className="block max-w-28 truncate text-[11.5px] font-bold text-slate-800">{displayName}</span>
+                    <span className="block text-[10px] font-semibold text-slate-400">{roleLabel}</span>
+                  </span>
+                  {avatarMark('h-8 w-8')}
+                </button>
+
+                <Link to={`${basePath}/messaging`} aria-label={t('الرسائل والمحادثات')} className={iconButtonClass}>
+                  <MessagesSquare strokeWidth={1.9} className="h-[18px] w-[18px]" />
+                </Link>
                 <Link
                   to={`${basePath}/notifications`}
                   aria-label={unreadNotifCount > 0 ? `${t('الإشعارات')} · ${unreadNotifCount}` : t('الإشعارات')}
@@ -646,16 +753,53 @@ export function TenantAdminShellPage() {
                     </span>
                   )}
                 </Link>
-                <Link to={`${basePath}/messaging`} aria-label={t('الرسائل والمحادثات')} className={iconButtonClass}>
-                  <MessagesSquare strokeWidth={1.9} className="h-[18px] w-[18px]" />
-                </Link>
-                <Link
-                  to={`${basePath}/settings`}
-                  aria-label={isStaffAdmin ? t('إعدادات الشركة والملفات') : t('إعدادات الحساب')}
-                  className={iconButtonClass}
-                >
-                  <CircleUserRound strokeWidth={1.9} className="h-[18px] w-[18px]" />
-                </Link>
+
+                {accountOpen && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="إغلاق قائمة الحساب"
+                      onClick={() => setAccountOpen(false)}
+                      className="fixed inset-0 z-40 cursor-default"
+                    />
+                    <div className="absolute end-0 top-12 z-50 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_20px_50px_-24px_rgba(32,43,60,.45)]">
+                      <div className="flex items-center gap-3 border-b border-slate-100 bg-[#F3F6FA] px-4 py-3.5">
+                        {avatarMark('h-11 w-11')}
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-900">{displayName}</p>
+                          <p className="truncate text-[11px] font-semibold text-slate-500">{roleLabel}</p>
+                          <p className="truncate text-[10.5px] text-slate-400">{activeMembership.username}</p>
+                        </div>
+                      </div>
+                      <div className="p-1.5">
+                        <Link
+                          to={`${basePath}/settings`}
+                          onClick={() => setAccountOpen(false)}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                        >
+                          <CircleUserRound className="h-4 w-4 text-slate-400" />
+                          الإعدادات
+                        </Link>
+                        <Link
+                          to={`${basePath}/messaging`}
+                          onClick={() => setAccountOpen(false)}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                        >
+                          <MessagesSquare className="h-4 w-4 text-slate-400" />
+                          الرسائل
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => void handleSignOut()}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-red-600 hover:bg-red-50"
+                        >
+                          <LogOut className="h-4 w-4" />
+                          تسجيل الخروج
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </header>

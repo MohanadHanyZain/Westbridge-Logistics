@@ -19,6 +19,7 @@ import {ClientDetailPage} from '@/features/clients/ClientDetailPage';
 import {ClientPortalDashboardPage} from '@/features/clients/ClientPortalDashboardPage';
 import {ClientPortalFinancePage} from '@/features/clients/ClientPortalFinancePage';
 import {ClientPortalPickupPage} from '@/features/clients/ClientPortalPickupPage';
+import {ClientPortalShipmentsPage} from '@/features/clients/ClientPortalShipmentsPage';
 import {ClientsListPage} from '@/features/clients/ClientsListPage';
 import {ClientSettlementsPage} from '@/features/clients/ClientSettlementsPage';
 import {CommissionListsPage} from '@/features/couriers/CommissionListsPage';
@@ -42,6 +43,7 @@ import {TrialBalancePage} from '@/features/accounting/TrialBalancePage';
 import {AccountStatementPage} from '@/features/accounting/AccountStatementPage';
 import {BranchTransfersPage} from '@/features/operations/BranchTransfersPage';
 import {PickupListsPage} from '@/features/operations/PickupListsPage';
+import {PickupRequestsPage} from '@/features/operations/PickupRequestsPage';
 import {WarehouseIntakePage} from '@/features/operations/WarehouseIntakePage';
 import {PriceListDetailPage} from '@/features/pricing/PriceListDetailPage';
 import {PriceListsPage} from '@/features/pricing/PriceListsPage';
@@ -58,6 +60,7 @@ import {MessagingCenterPage} from '@/features/messaging/MessagingCenterPage';
 import {ExecutiveReportsPage} from '@/features/reports/ExecutiveReportsPage';
 import {ShipmentsImportPage} from '@/features/reports/ShipmentsImportPage';
 import {TenantSettingsPage} from '@/features/settings/TenantSettingsPage';
+import {CompanyProfilePage} from '@/features/settings/CompanyProfilePage';
 import {PlatformTenantsPage} from '@/features/tenants/PlatformTenantsPage';
 import {TenantAdminShellPage} from '@/features/tenants/TenantAdminShellPage';
 import {TenantPublicPage} from '@/features/tenants/TenantPublicPage';
@@ -83,6 +86,7 @@ function tenantAppChildRoutes() {
       <Route path="definitions/services" element={<ServicesPage />} />
       <Route path="definitions/exceptions" element={<ExceptionsPage />} />
       <Route path="definitions/cashboxes" element={<CashboxesPage />} />
+      <Route path="definitions/company" element={<CompanyProfilePage />} />
       <Route path="definitions/accounting-refs" element={<AccountingRefsPage />} />
       <Route path="accounting/chart-of-accounts" element={<AccountingRefsPage initialTab="coa" />} />
       <Route path="clients" element={<ClientsListPage initialMode="list" />} />
@@ -116,6 +120,7 @@ function tenantAppChildRoutes() {
       <Route path="shipments/returns" element={<ShipmentsListPage preset="returns" />} />
       <Route path="shipments/tracking" element={<ShipmentsListPage preset="tracking" />} />
       <Route path="shipments/:shipmentId" element={<ShipmentDetailPage />} />
+      <Route path="pickups" element={<PickupRequestsPage />} />
       <Route path="operations/pickup" element={<PickupListsPage />} />
       <Route path="operations/warehouse" element={<WarehouseIntakePage />} />
       <Route path="operations/transfers" element={<BranchTransfersPage />} />
@@ -139,6 +144,9 @@ function tenantAppChildRoutes() {
       <Route path="accounting/account-statement" element={<AccountStatementPage />} />
       <Route path="reports" element={<ExecutiveReportsPage />} />
       <Route path="portal/dashboard" element={<ClientPortalDashboardPage />} />
+      <Route path="portal/shipments" element={<ClientPortalShipmentsPage mode="list" />} />
+      <Route path="portal/tracking" element={<ClientPortalShipmentsPage mode="track" />} />
+      <Route path="portal/search" element={<ClientPortalShipmentsPage mode="search" />} />
       <Route path="portal/pickups" element={<ClientPortalPickupPage />} />
       <Route path="portal/finance" element={<ClientPortalFinancePage />} />
       <Route path="messaging" element={<MessagingCenterPage initialTab="messages" />} />

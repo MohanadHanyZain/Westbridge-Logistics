@@ -1,5 +1,7 @@
 import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useSearchParams} from 'react-router-dom';
+import {CompanyLetterhead, CompanyLetterheadFooter} from '@/components/common/CompanyLetterhead';
 import {getClientAccountStatement} from '@/features/clients/clientPortalService';
 import {listClients} from '@/features/clients/clientsService';
 import {listClientUnsettledShipments} from '@/features/finance/financeService';
@@ -13,9 +15,12 @@ import {Printer} from 'lucide-react';
 export function ClientPortalFinancePage() {
   const {tenant, boundClientId} = useTenantWorkspace();
 
+  const [searchParams] = useSearchParams();
   const [clients, setClients] = useState<readonly ClientRecord[]>([]);
   const [selectedClientId, setSelectedClientId] = useState(boundClientId ?? '');
-  const [tab, setTab] = useState<'unsettled' | 'statement'>('unsettled');
+  const [tab, setTab] = useState<'unsettled' | 'statement'>(
+    searchParams.get('tab') === 'statement' ? 'statement' : 'unsettled',
+  );
 
   const [unsettled, setUnsettled] = useState<readonly ClientUnsettledShipmentItem[]>([]);
   const [statement, setStatement] = useState<ClientAccountStatement | null>(null);
@@ -79,6 +84,10 @@ export function ClientPortalFinancePage() {
 
   return (
     <div className="space-y-6">
+      <div className="hidden print:block">
+        <CompanyLetterhead />
+        <h1 className="mt-4 text-center text-base font-bold">كشف حساب التاجر</h1>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold text-slate-900">المالية: قيد التسوية وكشف الحساب</h1>
@@ -308,11 +317,11 @@ export function ClientPortalFinancePage() {
                         {row.description}
                         {row.payout_reference ? ` · مرجع: ${row.payout_reference}` : ''}
                       </td>
-                      <td className="px-4 py-3 font-mono-tabular text-emerald-700">
-                        {Number(row.credit_amount).toFixed(2)}
+                      <td className="px-4 py-3 font-mono-tabular font-semibold text-emerald-700">
+                        {Number(row.credit_amount) > 0 ? `+ ${Number(row.credit_amount).toFixed(2)}` : '—'}
                       </td>
-                      <td className="px-4 py-3 font-mono-tabular text-slate-900">
-                        {Number(row.debit_amount).toFixed(2)}
+                      <td className="px-4 py-3 font-mono-tabular font-semibold text-red-600">
+                        {Number(row.debit_amount) > 0 ? `- ${Number(row.debit_amount).toFixed(2)}` : '—'}
                       </td>
                       <td className="px-4 py-3 font-mono-tabular font-bold text-slate-900">
                         {Number(row.running_balance).toFixed(2)}
@@ -325,6 +334,10 @@ export function ClientPortalFinancePage() {
           </div>
         </div>
       )}
+
+      <div className="hidden print:block">
+        <CompanyLetterheadFooter />
+      </div>
     </div>
   );
 }

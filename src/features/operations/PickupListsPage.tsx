@@ -1,4 +1,5 @@
 import {LoadingState} from '@/components/ui/LoadingState';
+import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
@@ -620,6 +621,9 @@ export function PickupListsPage() {
           <>
             {/* Saved Header Strip */}
             <section className="rounded-xl border border-slate-200 bg-white p-5">
+              <div className="hidden print:block">
+                <CompanyLetterhead compact />
+              </div>
               <div className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-3 lg:grid-cols-6">
                 <div>
                   <span className="text-slate-500">كود القائمة</span>

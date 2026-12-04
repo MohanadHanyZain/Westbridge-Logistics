@@ -1,6 +1,6 @@
 import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
-import {Link} from 'react-router-dom';
+import {Link, useSearchParams} from 'react-router-dom';
 import {listClients} from '@/features/clients/clientsService';
 import {ConversationThreadPanel} from '@/features/messaging/ConversationThreadPanel';
 import {
@@ -41,6 +41,7 @@ export function MessagingCenterPage({initialTab = 'messages'}: MessagingCenterPa
   const isCourierAccount = membership.account_subject_type === AccountSubjectType.COURIER;
   const isStaff = !isClientAccount && !isCourierAccount;
 
+  const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<'messages' | 'notifications'>(initialTab);
   const [maxSizeMb, setMaxSizeMb] = useState(5);
 
@@ -90,6 +91,29 @@ export function MessagingCenterPage({initialTab = 'messages'}: MessagingCenterPa
       setLoadingConvs(false);
     }
   }, [tenant.id, entityFilter, searchQuery]);
+
+  useEffect(() => {
+    const conversationId = searchParams.get('conversation');
+    const shipmentId = searchParams.get('shipment');
+    if (conversationId) {
+      setActiveTab('messages');
+      setSelectedConvId(conversationId);
+      return;
+    }
+    if (!shipmentId) return;
+    let cancelled = false;
+    void openOrGetConversation(tenant.id, 'shipment', shipmentId, 'محادثة الشحنة')
+      .then(async (id) => {
+        if (cancelled) return;
+        await loadConversations();
+        setActiveTab('messages');
+        setSelectedConvId(id);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [tenant.id, searchParams, loadConversations]);
 
   const loadNotifications = useCallback(async () => {
     setLoadingNotifs(true);

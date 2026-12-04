@@ -1,6 +1,7 @@
 import {useMemo, useState} from 'react';
 import {buildBarcodeBars} from '@/features/reports/exportUtils';
 import {recordExportJob} from '@/features/reports/reportsService';
+import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {
   PAYMENT_TERM_LABELS,
   type PaymentTermCode,
@@ -65,8 +66,14 @@ function WaybillCard({
   readonly copyLabel?: string;
   readonly layout: WaybillPrintLayout;
 }) {
+  const {branding, companyProfile, tenant} = useTenantWorkspace();
   const isThermal = layout === 'barcode_label_thermal';
   const isDense = layout === 'three_shipments' || layout === 'three_copies_same';
+  const companyName = companyProfile?.company_name || tenantName || tenant.name;
+  const companyLogo = branding?.logo_path ?? null;
+  const contactLine = [companyProfile?.mobile, companyProfile?.website, companyProfile?.email]
+    .filter((value): value is string => Boolean(value && value.trim()))
+    .join(' · ');
   const paymentLabel =
     PAYMENT_TERM_LABELS[item.payment_term_code as PaymentTermCode] ?? item.payment_term_code;
 
@@ -74,11 +81,14 @@ function WaybillCard({
     return (
       <article className="mx-auto w-full max-w-[380px] rounded-lg border border-slate-900 bg-white p-3.5 text-slate-900 break-inside-avoid">
         <div className="flex items-start justify-between border-b border-slate-300 pb-2">
-          <div>
-            <p className="text-xs font-bold">{tenantName}</p>
-            <p className="font-mono-tabular text-[10px] text-slate-500">
-              {tenantCode} · {item.pickup_date}
-            </p>
+          <div className="flex items-start gap-1.5">
+            <img src={companyLogo || '/assets/logo.png'} alt="" className="h-7 w-auto max-w-12 object-contain" />
+            <div>
+              <p className="text-xs font-bold">{companyName}</p>
+              <p className="font-mono-tabular text-[10px] text-slate-500">
+                {tenantCode} · {item.pickup_date}
+              </p>
+            </div>
           </div>
           <div className="text-left">
             <p className="font-mono-tabular text-xs font-bold">{item.shipment_number}</p>
@@ -139,16 +149,21 @@ function WaybillCard({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-2.5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-bold text-slate-900">{tenantName}</span>
-            {copyLabel && (
-              <span className="font-mono-tabular text-[11px] font-semibold text-slate-600">
-                · {copyLabel}
-              </span>
-            )}
+            <img src={companyLogo || '/assets/logo.png'} alt="" className="h-9 w-auto max-w-16 object-contain" />
+            <div>
+              <span className="text-sm font-bold text-slate-900">{companyName}</span>
+              {copyLabel && (
+                <span className="font-mono-tabular ms-1 text-[11px] font-semibold text-slate-600">· {copyLabel}</span>
+              )}
+              {companyProfile?.activity ? (
+                <p className="text-[10px] text-slate-500">{companyProfile.activity}</p>
+              ) : null}
+            </div>
           </div>
           <p className="mt-0.5 font-mono-tabular text-[11px] text-slate-500">
             تاريخ الالتقاط: {item.pickup_date} · {item.service_name} ({item.shipment_type_code})
           </p>
+          {contactLine ? <p className="mt-0.5 text-[10px] text-slate-500" dir="ltr">{contactLine}</p> : null}
         </div>
 
         <div className="flex items-center gap-4">
@@ -189,6 +204,12 @@ function WaybillCard({
         </div>
       </div>
 
+      {companyProfile?.report_header ? (
+        <p className="mt-2 border-y border-slate-200 py-1.5 text-center text-[10.5px] font-semibold text-slate-700">
+          {companyProfile.report_header}
+        </p>
+      ) : null}
+
       <div className="mt-2.5 grid grid-cols-4 gap-2 border-t border-slate-200 pt-2 font-mono-tabular text-xs">
         <div>
           <span className="block text-[10px] text-slate-500">طريقة الدفع</span>
@@ -208,6 +229,11 @@ function WaybillCard({
             {Number(item.recipient_collect_amount).toFixed(2)} ج.م
           </span>
         </div>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-1.5 text-[9.5px] text-slate-500">
+        <span>{companyProfile?.report_footer || `${companyName} — ${tenantCode}`}</span>
+        <span className="font-mono-tabular">{contactLine}</span>
       </div>
     </article>
   );
@@ -307,7 +333,25 @@ export function WaybillPrintModal({
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-slate-700">عدد نسخ البوليصة:</span>
+            {[1, 2].map((count) => (
+              <button
+                key={count}
+                type="button"
+                onClick={() => setLayout(count === 2 ? 'two_copies_same' : 'single_a4')}
+                className={`rounded-lg border px-3 py-1.5 font-semibold ${
+                  (count === 2 && layout === 'two_copies_same') || (count === 1 && layout === 'single_a4')
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {count === 1 ? 'نسخة واحدة' : 'نسختان'}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {WAYBILL_LAYOUT_OPTIONS.map((opt) => {
               const selected = layout === opt.id;
               return (

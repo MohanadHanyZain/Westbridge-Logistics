@@ -19,14 +19,14 @@ export interface BrandingFontOption {
 }
 
 export const BRANDING_FONTS: readonly BrandingFontOption[] = [
+  {
+    value: 'IBM Plex Sans Arabic',
+    label: 'IBM Plex Sans Arabic — الخط المعتمد',
+    stack: '"IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif',
+  },
   {value: 'Cairo', label: 'Cairo — القاهرة', stack: '"Cairo", system-ui, sans-serif'},
   {value: 'Tajawal', label: 'Tajawal — تجوال', stack: '"Tajawal", system-ui, sans-serif'},
   {value: 'Almarai', label: 'Almarai — المراعي', stack: '"Almarai", system-ui, sans-serif'},
-  {
-    value: 'IBM Plex Sans Arabic',
-    label: 'IBM Plex Sans Arabic',
-    stack: '"IBM Plex Sans Arabic", system-ui, sans-serif',
-  },
 ];
 
 export const DEFAULT_STOREFRONT_CONFIG: TenantStorefrontConfig = {
@@ -211,10 +211,10 @@ export const STOREFRONT_SECTION_CATALOG: readonly StorefrontSectionMeta[] = [
 ];
 
 export const DEFAULT_BRANDING: PublicTenantBranding = {
-  primary_color: '#ef6a47',
-  secondary_color: '#1f2937',
-  accent_color: '#0f766e',
-  font_family: 'Cairo',
+  primary_color: '#2876D2',
+  secondary_color: '#202B3C',
+  accent_color: '#20B9B0',
+  font_family: 'IBM Plex Sans Arabic',
   logo_path: null,
   favicon_path: null,
   hero_image_path: null,
@@ -237,8 +237,8 @@ export function sectionMeta(id: StorefrontSectionId): StorefrontSectionMeta {
 }
 
 export function fontStack(_font: TenantBrandingFont): string {
-  // Product standard: Cairo is the only typeface used anywhere in the system.
-  return '"Cairo", system-ui, -apple-system, "Segoe UI", sans-serif';
+  // Product standard: IBM Plex Sans Arabic for Arabic and IBM Plex Sans for Latin.
+  return '"IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
 }
 
 function normalizeSections(

@@ -1,37 +1,71 @@
-import {LoadingState} from '@/components/ui/LoadingState';
-import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
-import {Link, Navigate} from 'react-router-dom';
+import {useCallback, useEffect, useMemo, useState} from 'react';
+import {Link} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
-import {CourierMapCanvas, type CourierMapMarkerItem} from '@/features/couriers/CourierMapCanvas';
-import {
-  getTenantMapsSettings,
-  listCourierMovementsTimeline,
-  recordCourierLocationEvent,
-} from '@/features/couriers/couriersService';
+import {BarcodeScanDialog} from '@/components/ui/BarcodeScanDialog';
+import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
+import {LoadingOverlay, LoadingState} from '@/components/ui/LoadingState';
 import {listExceptionReasons} from '@/features/definitions/definitionsService';
 import {DeliveryExecutionModal} from '@/features/delivery/DeliveryExecutionModal';
+import {getTenantDeliveryPolicy, listCourierMyTasks} from '@/features/delivery/deliveryService';
 import {
-  getTenantDeliveryPolicy,
-  listCourierMyTasks,
-} from '@/features/delivery/deliveryService';
-import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
+  getCourierCustodyOverview,
+  listCourierCollectionVouchers,
+  listCourierCommissionPayouts,
+  listCourierPayableCommissions,
+  listCourierUncollectedCashShipments,
+} from '@/features/finance/financeService';
+import {getTenantMapsSettings, recordCourierLocationEvent} from '@/features/couriers/couriersService';
 import {getBrowserDeviceFingerprint} from '@/lib/maps';
-import {
-  LOCATION_EVENT_TYPE_LABELS,
-  LOCATION_SOURCE_LABELS,
-  type CourierLocationEventRecord,
-  type LocationEventType,
-  type TenantMapsSettingsRecord,
-} from '@/types/couriers';
+import {CourierMapCanvas} from '@/features/couriers/CourierMapCanvas';
+import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
+import {formatDateTime} from '@/lib/formatters';
 import type {DeliveryExceptionReasonRecord} from '@/types/definitions';
-import {
-  DELIVERY_LIST_STATUS_LABELS,
-  type CourierPortalTasksFeed,
-  type TenantDeliveryPolicyRecord,
+import type {
+  CourierPortalTasksFeed,
+  DeliveryExecutionOutcome,
+  TenantDeliveryPolicyRecord,
 } from '@/types/delivery';
-import {ConversationThreadPanel} from '@/features/messaging/ConversationThreadPanel';
-import {SHIPMENT_STATUS_LABELS, type ShipmentListItem} from '@/types/shipments';
-import {Barcode, CheckCircle2, LocateFixed, MapPin, MapPinned, MessageSquare, Phone, Truck} from 'lucide-react';
+import type {
+  CourierCollectionVoucherRecord,
+  CourierCommissionPayoutRecord,
+  CourierCustodyOverviewRecord,
+  PayableCommissionShipmentItem,
+  UncollectedCashShipmentItem,
+} from '@/types/finance';
+import type {TenantMapsSettingsRecord} from '@/types/couriers';
+import {
+  SHIPMENT_STATUS_LABELS,
+  type ShipmentListItem,
+  type ShipmentOperationalStatus,
+} from '@/types/shipments';
+import {
+  ArrowLeft,
+  Barcode,
+  CheckCircle2,
+  ClipboardList,
+  FileSpreadsheet,
+  MapPin,
+  MessageSquare,
+  Package,
+  Printer,
+  RotateCcw,
+  Search,
+  Truck,
+  Wallet,
+  X,
+  XCircle,
+} from 'lucide-react';
+
+type StatKey = 'all' | 'pickup' | 'out' | 'failed' | 'returns';
+type PortalView = 'shipments' | 'map' | 'settlement' | 'statement';
+
+const STAT_META: ReadonlyArray<{key: StatKey; label: string; statuses: readonly ShipmentOperationalStatus[]}> = [
+  {key: 'all', label: 'إحصاءات الشحنات', statuses: []},
+  {key: 'pickup', label: 'قيد الالتقاط', statuses: ['created', 'pickup_scheduled', 'picked_up']},
+  {key: 'out', label: 'قيد التوصيل', statuses: ['out_for_delivery']},
+  {key: 'failed', label: 'لم يتم التوصيل', statuses: ['delivery_failed', 'rescheduled']},
+  {key: 'returns', label: 'قيد الارتجاع', statuses: ['return_to_sender', 'partially_delivered']},
+];
 
 export function CourierPortalPage() {
   const {tenant, membership, boundCourierId} = useTenantWorkspace();
@@ -43,6 +77,8 @@ export function CourierPortalPage() {
     Boolean(boundCourierId);
   const isBoundCourierAccount = hasCourierIdentity && Boolean(boundCourierId);
 
+  const [feed, setFeed] = useState<CourierPortalTasksFeed | null>(null);
+  const [shiftBusy, setShiftBusy] = useState(false);
   const [exceptionReasons, setExceptionReasons] = useState<readonly DeliveryExceptionReasonRecord[]>([]);
   const [policy, setPolicy] = useState<TenantDeliveryPolicyRecord>({
     tenant_id: tenant.id,
@@ -56,585 +92,647 @@ export function CourierPortalPage() {
     gps_ping_interval_seconds: 60,
     require_gps_on_delivery: false,
   });
-
-  const [feed, setFeed] = useState<CourierPortalTasksFeed | null>(null);
-  const [routeEvents, setRouteEvents] = useState<readonly CourierLocationEventRecord[]>([]);
-  const [activeTab, setActiveTab] = useState<'shipments' | 'delivery_lists' | 'pickup_lists' | 'route_map' | 'messaging'>('shipments');
-  const [selectedChatShipmentId, setSelectedChatShipmentId] = useState('');
-  const [barcodeQuery, setBarcodeQuery] = useState('');
-  const [execShipment, setExecShipment] = useState<ShipmentListItem | null>(null);
-  const [sharingGps, setSharingGps] = useState(false);
+  const [custody, setCustody] = useState<CourierCustodyOverviewRecord | null>(null);
+  const [unsettled, setUnsettled] = useState<readonly UncollectedCashShipmentItem[]>([]);
+  const [commissions, setCommissions] = useState<readonly PayableCommissionShipmentItem[]>([]);
+  const [vouchers, setVouchers] = useState<readonly CourierCollectionVoucherRecord[]>([]);
+  const [payouts, setPayouts] = useState<readonly CourierCommissionPayoutRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [feedback, setFeedback] = useState<{type: 'error' | 'success'; text: string} | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [view, setView] = useState<PortalView>('shipments');
+  const [stat, setStat] = useState<StatKey>('all');
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<ShipmentListItem | null>(null);
+  const [execOutcome, setExecOutcome] = useState<Exclude<DeliveryExecutionOutcome, 'pending'>>('delivered');
+  const [execShipment, setExecShipment] = useState<ShipmentListItem | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [dateFrom, setDateFrom] = useState(() => {
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`;
+  });
+  const [dateTo, setDateTo] = useState(() => new Date().toISOString().slice(0, 10));
 
-  const loadRefsAndInit = useCallback(async () => {
-    if (!isBoundCourierAccount) return;
-    try {
-      const [reasons, pol, mPol] = await Promise.all([
-        listExceptionReasons(tenant.id),
-        getTenantDeliveryPolicy(tenant.id),
-        getTenantMapsSettings(tenant.id).catch(() => ({
-          tenant_id: tenant.id,
-          location_retention_days: 90,
-          gps_ping_interval_seconds: 60,
-          require_gps_on_delivery: false,
-        })),
-      ]);
-      setExceptionReasons(reasons.filter((r) => r.is_active));
-      setPolicy(pol);
-      setMapsPolicy(mPol);
-    } catch (err) {
-      setFeedback({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'تعذر تحميل إعدادات مهام المندوب.',
-      });
+  const courierId = boundCourierId ?? feed?.courier?.id ?? null;
+
+  const load = useCallback(async () => {
+    if (!isBoundCourierAccount) {
+      setLoading(false);
+      return;
     }
-  }, [tenant.id, isBoundCourierAccount]);
-
-  const loadTasks = useCallback(async () => {
-    if (!isBoundCourierAccount) return;
     setLoading(true);
+    setError(null);
     try {
-      const data = await listCourierMyTasks(tenant.id, null);
-      setFeed(data);
-      const targetCourierId = data?.courier?.id ?? null;
-      if (targetCourierId) {
-        const today = new Date().toISOString().slice(0, 10);
-        try {
-          const tl = await listCourierMovementsTimeline(tenant.id, targetCourierId, today, today);
-          setRouteEvents(tl.events ?? []);
-        } catch {
-          setRouteEvents([]);
-        }
+      const [tasks, reasons, deliveryPolicy, mapSettings] = await Promise.all([
+        listCourierMyTasks(tenant.id, boundCourierId ?? undefined),
+        listExceptionReasons(tenant.id).catch(() => []),
+        getTenantDeliveryPolicy(tenant.id).catch(() => null),
+        getTenantMapsSettings(tenant.id).catch(() => null),
+      ]);
+      setFeed(tasks);
+      setExceptionReasons(reasons.filter((reason) => reason.is_active));
+      if (deliveryPolicy) setPolicy(deliveryPolicy);
+      if (mapSettings) setMapsPolicy(mapSettings);
+
+      const resolvedCourierId = boundCourierId ?? tasks.courier?.id ?? null;
+      if (resolvedCourierId) {
+        const [custodyRows, unsettledRows, commissionRows, voucherRows, payoutRows] = await Promise.all([
+          getCourierCustodyOverview(tenant.id, resolvedCourierId).catch(() => []),
+          listCourierUncollectedCashShipments(tenant.id, resolvedCourierId).catch(() => []),
+          listCourierPayableCommissions(tenant.id, resolvedCourierId).catch(() => []),
+          listCourierCollectionVouchers(tenant.id).catch(() => []),
+          listCourierCommissionPayouts(tenant.id).catch(() => []),
+        ]);
+        setCustody(custodyRows.find((row) => row.courier_id === resolvedCourierId) ?? null);
+        setUnsettled(unsettledRows);
+        setCommissions(commissionRows);
+        setVouchers(voucherRows.filter((row) => row.courier_id === resolvedCourierId));
+        setPayouts(payoutRows.filter((row) => row.courier_id === resolvedCourierId));
       }
     } catch (err) {
-      setFeedback({type: 'error', text: err instanceof Error ? err.message : 'تعذر تحميل مهام المندوب.'});
+      setError(err instanceof Error ? err.message : 'تعذر تحميل مهام المندوب.');
     } finally {
       setLoading(false);
     }
-  }, [tenant.id, isBoundCourierAccount, boundCourierId]);
+  }, [tenant.id, boundCourierId, isBoundCourierAccount]);
 
   useEffect(() => {
-    void loadRefsAndInit();
-  }, [loadRefsAndInit]);
+    void load();
+  }, [load]);
 
-  useEffect(() => {
-    if (isBoundCourierAccount) {
-      void loadTasks();
-    } else {
-      setLoading(false);
-    }
-  }, [isBoundCourierAccount, loadTasks]);
+  const shipments = feed?.shipments ?? [];
 
-  const metrics = useMemo(() => {
-    const shps = feed?.shipments ?? [];
-    const activeCount = shps.filter(
-      (s) => s.operational_status === 'out_for_delivery' || s.operational_status === 'pickup_scheduled',
-    ).length;
-    const deliveredCash = shps
-      .filter((s) => s.operational_status === 'delivered' || s.operational_status === 'partially_delivered')
-      .reduce((sum, s) => sum + Number(s.delivered_amount ?? 0), 0);
-    const returnCash = shps.reduce((sum, s) => sum + Number(s.return_collected_from_recipient ?? 0), 0);
-    const commissionTotal = shps.reduce((sum, s) => sum + Number(s.accrued_courier_commission ?? 0), 0);
+  const counts = useMemo(() => {
+    const byStatus = (statuses: readonly ShipmentOperationalStatus[]) =>
+      statuses.length === 0 ? shipments.length : shipments.filter((row) => statuses.includes(row.operational_status)).length;
     return {
-      totalCount: shps.length,
-      activeCount,
-      collectedCashTotal: deliveredCash + returnCash,
-      commissionTotal,
+      all: byStatus([]),
+      pickup: byStatus(STAT_META.find((row) => row.key === 'pickup')!.statuses),
+      out: byStatus(STAT_META.find((row) => row.key === 'out')!.statuses),
+      failed: byStatus(STAT_META.find((row) => row.key === 'failed')!.statuses),
+      returns: byStatus(STAT_META.find((row) => row.key === 'returns')!.statuses),
+    } as Record<StatKey, number>;
+  }, [shipments]);
+
+  const visibleShipments = useMemo(() => {
+    const statuses = STAT_META.find((row) => row.key === stat)?.statuses ?? [];
+    const term = search.trim().toLowerCase();
+    return shipments.filter((row) => {
+      if (statuses.length > 0 && !statuses.includes(row.operational_status)) return false;
+      if (!term) return true;
+      return [row.shipment_number, row.barcode_token, row.recipient_name ?? '', row.recipient_mobile ?? '', row.recipient_address ?? '']
+        .join(' ')
+        .toLowerCase()
+        .includes(term);
+    });
+  }, [shipments, stat, search]);
+
+  const recipientById = useMemo(
+    () => new Map(shipments.map((row) => [row.id, row.recipient_name ?? '—'])),
+    [shipments],
+  );
+
+  const totals = useMemo(() => {
+    const collectionsInRange = unsettled.filter((row) => {
+      const date = (row.delivered_at ?? '').slice(0, 10);
+      return date >= dateFrom && date <= dateTo;
+    });
+    const collectionsBefore = unsettled.filter((row) => {
+      const date = (row.delivered_at ?? '').slice(0, 10);
+      return date && date < dateFrom;
+    });
+    const vouchersInRange = vouchers.filter((row) => row.status === 'approved' && row.voucher_date >= dateFrom && row.voucher_date <= dateTo);
+    const vouchersBefore = vouchers.filter((row) => row.status === 'approved' && row.voucher_date < dateFrom);
+    const payoutsInRange = payouts.filter((row) => row.status === 'approved' && row.payout_date >= dateFrom && row.payout_date <= dateTo);
+    const payoutsBefore = payouts.filter((row) => row.status === 'approved' && row.payout_date < dateFrom);
+
+    const sum = (rows: readonly {readonly expected_amount?: number; readonly net_payout_amount?: number; readonly total_collected_amount?: number}[]) =>
+      rows.reduce((total, row) => total + Number(row.expected_amount ?? row.net_payout_amount ?? row.total_collected_amount ?? 0), 0);
+
+    const opening = sum(collectionsBefore) - sum(vouchersBefore) - sum(payoutsBefore);
+    const collected = sum(collectionsInRange);
+    const paid = sum(vouchersInRange) + sum(payoutsInRange);
+    const commission = commissions.reduce((total, row) => total + Number(row.accrued_courier_commission ?? 0), 0);
+
+    return {
+      opening,
+      closing: opening + collected - paid,
+      collected,
+      paid,
+      commission,
+      payableCommission: custody?.payable_commission_amount ?? 0,
+      uncollectedCash: custody?.uncollected_cash_amount ?? 0,
+      cashVouchers: sum(vouchersInRange),
+      agentPayouts: sum(payoutsInRange),
     };
-  }, [feed]);
+  }, [unsettled, vouchers, payouts, commissions, custody, dateFrom, dateTo]);
 
-  const handleBarcodeLookup = (e: FormEvent) => {
-    e.preventDefault();
-    const cleaned = barcodeQuery.trim().toLowerCase();
-    if (!cleaned || !feed) return;
-    const match = feed.shipments.find(
-      (s) =>
-        s.barcode_token.toLowerCase() === cleaned ||
-        s.shipment_number.toLowerCase() === cleaned,
-    );
-    if (!match) {
-      setFeedback({
-        type: 'error',
-        text: `لم يتم العثور على شحنة مسندة للمندوب تطابق الرمز (${barcodeQuery.trim()}).`,
-      });
-      return;
-    }
-    setFeedback(null);
-    setExecShipment(match);
-    setBarcodeQuery('');
-  };
-
-  const handleFieldLocationCheckin = async (eventType: LocationEventType) => {
-    const targetCourierId = feed?.courier?.id ?? null;
-    if (!targetCourierId) {
-      setFeedback({type: 'error', text: 'تعذر تحديد حساب المندوب الحالي.'});
-      return;
-    }
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setFeedback({type: 'error', text: 'المتصفح الحالي لا يدعم خدمة تحديد الموقع GPS.'});
-      return;
-    }
-
-    setSharingGps(true);
+  const handleShareShiftGps = async () => {
+    if (!boundCourierId) return;
+    setShiftBusy(true);
+    setError(null);
     setFeedback(null);
     try {
       const coords = await new Promise<GeolocationCoordinates>((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('المتصفح لا يدعم تحديد الموقع.'));
+          return;
+        }
         navigator.geolocation.getCurrentPosition(
-          (pos) => resolve(pos.coords),
-          (err) => reject(err),
+          (position) => resolve(position.coords),
+          (geoError) => reject(new Error(geoError.message)),
           {enableHighAccuracy: true, timeout: 10000, maximumAge: 15000},
         );
       });
-
-      const saved = await recordCourierLocationEvent(tenant.id, {
-        courier_id: targetCourierId,
-        event_type: eventType,
+      await recordCourierLocationEvent(tenant.id, {
+        courier_id: boundCourierId,
+        event_type: 'shift_start',
         lat: Number(coords.latitude.toFixed(6)),
         lng: Number(coords.longitude.toFixed(6)),
         accuracy_meters: Number.isFinite(coords.accuracy) ? Number(coords.accuracy.toFixed(1)) : null,
         source: 'gps_browser',
         device_fingerprint: getBrowserDeviceFingerprint(),
-        device_label: 'بوابة المندوب الميدانية',
+        device_label: 'بوابة المندوب',
       });
-
-      setRouteEvents((prev) => [...prev, saved]);
-      setFeedback({
-        type: 'success',
-        text: `تم تسجيل نقطة الموقع (${LOCATION_EVENT_TYPE_LABELS[eventType]}) بدقة GPS.`,
-      });
-    } catch {
-      setFeedback({type: 'error', text: 'تعذر الحصول على إحداثيات الموقع من الجهاز.'});
+      setFeedback('تم تسجيل بداية الوردية ومشاركة موقعك مع الشركة.');
+    } catch (err) {
+      setError(err instanceof Error && err.message ? `تعذر مشاركة الموقع: ${err.message}` : 'تعذر مشاركة الموقع.');
     } finally {
-      setSharingGps(false);
+      setShiftBusy(false);
     }
   };
 
-  const portalMapMarkers: readonly CourierMapMarkerItem[] = useMemo(
-    () =>
-      routeEvents.map((ev, idx) => ({
-        id: ev.id,
-        lat: ev.lat,
-        lng: ev.lng,
-        title: LOCATION_EVENT_TYPE_LABELS[ev.event_type] ?? ev.event_type,
-        subtitle: ev.notes || LOCATION_SOURCE_LABELS[ev.source],
-        accuracyMeters: ev.accuracy_meters,
-        recordedAt: ev.recorded_at,
-        shipmentNumber: ev.shipment_number ?? null,
-        tone:
-          ev.event_type === 'shift_start'
-            ? 'start'
-            : ev.event_type === 'delivery_attempt'
-              ? 'delivery'
-              : ev.event_type === 'shift_end'
-                ? 'end'
-                : 'ping',
-        orderNumber: idx + 1,
-      })),
-    [routeEvents],
-  );
+  const openExecution = (shipment: ShipmentListItem, outcome: Exclude<DeliveryExecutionOutcome, 'pending'>) => {
+    setSelected(null);
+    setExecOutcome(outcome);
+    setExecShipment(shipment);
+  };
 
   if (!isBoundCourierAccount) {
-    if (hasCourierIdentity) {
-      return (
-        <div role="alert" className="m-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-          حساب المندوب غير مربوط بملف مندوب. اطلب من مسؤول الشركة تصحيح ربط الحساب.
-        </div>
-      );
-    }
-    return <Navigate to={basePath} replace />;
+    return (
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        هذا الحساب ليس مرتبطًا بمندوب توصيل. تواصل مع إدارة الشركة لربط الحساب بمندوب.
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">بوابة المندوب والمهام الميدانية</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {feed?.courier
-              ? `المندوب: ${feed.courier.name} · كود: ${feed.courier.code} · ${feed.courier.mobile}`
-              : 'متابعة الشحنات المسندة للتوصيل أو الالتقاط وتسجيل إثبات التسليم الميداني.'}
-          </p>
-        </div>
+    <div className="space-y-4">
+      {busy ? <LoadingOverlay label="جارٍ حفظ حركة الشحنة" /> : null}
 
-      </div>
-
-      {/* Metrics Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">مهام قيد التنفيذ</div>
-          <div className="mt-1 font-mono-tabular text-2xl font-bold text-slate-900">{metrics.activeCount}</div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">إجمالي الشحنات المسندة</div>
-          <div className="mt-1 font-mono-tabular text-2xl font-bold text-slate-900">{metrics.totalCount}</div>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">عهدة النقدية المحصلة</div>
-          <div className="mt-1 font-mono-tabular text-2xl font-bold text-emerald-700">
-            {metrics.collectedCashTotal.toFixed(2)} ج.م
+      <section className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold text-slate-400">بوابة المندوب · {tenant.name}</p>
+            <h1 className="mt-1 text-lg font-extrabold text-slate-900">
+              مهام اليوم{feed?.courier?.name ? ` · ${feed.courier.name}` : ''}
+            </h1>
+            <p className="mt-1 font-mono-tabular text-[11px] text-slate-500">
+              {feed?.courier?.code ? `${feed.courier.code} · ` : ''}
+              {new Date().toLocaleDateString('ar-EG', {weekday: 'long', day: 'numeric', month: 'long'})}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={shiftBusy}
+              onClick={() => void handleShareShiftGps()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              <MapPin className="h-4 w-4" />
+              {shiftBusy ? 'جارٍ المشاركة...' : 'بدء الوردية (GPS)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tenant-brand)] px-3.5 py-2 text-xs font-bold text-white hover:brightness-95"
+            >
+              <Barcode className="h-4 w-4" />
+              مسح باركود الشحنة
+            </button>
+            <Link
+              to={`${basePath}/messaging`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <MessageSquare className="h-4 w-4" />
+              الرسائل
+            </Link>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <div className="text-xs text-slate-500">العمولات المستحقة المبدئية</div>
-          <div className="mt-1 font-mono-tabular text-2xl font-bold text-sky-700">
-            {metrics.commissionTotal.toFixed(2)} ج.م
-          </div>
-        </div>
-      </div>
+      </section>
 
-      {/* Quick Barcode Scanner & GPS Shift Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <form onSubmit={handleBarcodeLookup} className="flex flex-1 flex-wrap items-center gap-3">
-          <div className="relative min-w-[240px] flex-1">
-            <Barcode className="pointer-events-none absolute top-2.5 right-3 h-4 w-4 text-slate-400" />
-            <input
-              type="text"
-              value={barcodeQuery}
-              onChange={(e) => setBarcodeQuery(e.target.value)}
-              placeholder="امسح باركود الشحنة أو أدخل رقمها لتسجيل التسليم / التعذر فورًا..."
-              aria-label="مسح باركود الشحنة"
-              className="w-full rounded-lg border border-slate-200 py-2 pr-9 pl-3 font-mono-tabular text-xs"
-            />
-          </div>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap"
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            فتح تنفيذ الشحنة
-          </button>
-        </form>
+      {error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div> : null}
+      {feedback ? <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{feedback}</div> : null}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0">
-          <button
-            type="button"
-            disabled={sharingGps}
-            onClick={() => void handleFieldLocationCheckin('shift_start')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-60 whitespace-nowrap"
-          >
-            <LocateFixed className="h-3.5 w-3.5" />
-            <span>بدء الوردية (GPS)</span>
-          </button>
-          <button
-            type="button"
-            disabled={sharingGps}
-            onClick={() => void handleFieldLocationCheckin('ping')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap"
-          >
-            <LocateFixed className="h-3.5 w-3.5" />
-            <span>مشاركة موقعي الآن</span>
-          </button>
-        </div>
-      </div>
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="إحصائيات المندوب">
+        {STAT_META.map((card) => {
+          const active = stat === card.key;
+          return (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => {
+                setStat(card.key);
+                setView('shipments');
+              }}
+              className={`rounded-xl border bg-white p-3.5 text-right transition-colors ${
+                active ? 'border-[var(--tenant-brand)] ring-1 ring-[var(--tenant-brand)]' : 'border-slate-200 hover:border-[var(--tenant-brand)]'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-slate-500">{card.label}</span>
+                {card.key === 'failed' ? (
+                  <XCircle className="h-4 w-4 text-rose-500" />
+                ) : card.key === 'returns' ? (
+                  <RotateCcw className="h-4 w-4 text-amber-500" />
+                ) : card.key === 'out' ? (
+                  <Truck className="h-4 w-4 text-[#2876D2]" />
+                ) : card.key === 'pickup' ? (
+                  <ClipboardList className="h-4 w-4 text-[#20B9B0]" />
+                ) : (
+                  <Package className="h-4 w-4 text-[var(--tenant-brand)]" />
+                )}
+              </div>
+              <p className="mt-1.5 font-mono-tabular text-2xl font-extrabold text-slate-900">
+                {loading ? '—' : counts[card.key].toLocaleString('ar-EG')}
+              </p>
+            </button>
+          );
+        })}
+      </section>
 
-      {feedback && (
-        <div
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={`rounded-xl border px-4 py-3 text-xs ${
-            feedback.type === 'error'
-              ? 'border-red-200 bg-red-50 text-red-700'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
-      {/* Portal Tabs */}
       <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5">
-        <button
-          type="button"
-          onClick={() => setActiveTab('shipments')}
-          className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-            activeTab === 'shipments' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          شحنات المهام المسندة ({feed?.shipments.length ?? 0})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('delivery_lists')}
-          className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-            activeTab === 'delivery_lists' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          قوائم التوصيل ({feed?.delivery_lists.length ?? 0})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('pickup_lists')}
-          className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-            activeTab === 'pickup_lists' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          قوائم الالتقاط ({feed?.pickup_lists.length ?? 0})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('route_map')}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-            activeTab === 'route_map' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <MapPinned className="h-3.5 w-3.5" />
-          <span>خريطة مساري ({routeEvents.length})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveTab('messaging');
-            if (!selectedChatShipmentId && feed?.shipments[0]) {
-              setSelectedChatShipmentId(feed.shipments[0].id);
-            }
-          }}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-            activeTab === 'messaging' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <MessageSquare className="h-3.5 w-3.5" />
-          <span>الرسائل والتواصل</span>
-        </button>
+        {(
+          [
+            {key: 'shipments', label: 'بيانات الشحنات', icon: Package},
+            {key: 'map', label: 'خريطة مساري', icon: MapPin},
+            {key: 'settlement', label: 'قيد التسوية', icon: FileSpreadsheet},
+            {key: 'statement', label: 'كشف الحساب', icon: Wallet},
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setView(tab.key)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              view === tab.key ? 'bg-[var(--tenant-brand)] text-white' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <tab.icon className="h-3.5 w-3.5" />
+            {tab.label === 'بيانات الشحنات' ? <span className="sr-only">شحنات المهام المسندة</span> : null}
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {/* Shipments Cards Grid (Touch-Friendly) */}
-      {activeTab === 'shipments' && (
-        <div className="space-y-3">
-          {loading ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-              <LoadingState label="جارٍ تحميل مهام المندوب" />
+      {view === 'map' ? (
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <CourierMapCanvas markers={[]} drawRouteLine emptyTitle="لا توجد إحداثيات مسجلة بعد" />
+        </section>
+      ) : null}
+
+      {view === 'shipments' ? (
+        <section className="space-y-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute end-3 top-2.5 h-4 w-4 text-slate-400" />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="بحث برقم الشحنة أو الباركود أو المستلم..."
+                aria-label="بحث في شحنات المندوب"
+                className="w-full pe-9"
+              />
             </div>
-          ) : !feed || feed.shipments.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-              لا توجد شحنات مسندة حاليًا لهذا المندوب.
+          </div>
+
+          {loading ? (
+            <div className="rounded-xl border border-slate-200 bg-white py-10"><LoadingState label="جارٍ تحميل المهام" /></div>
+          ) : visibleShipments.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center">
+              <Package className="mx-auto h-8 w-8 text-slate-300" />
+              <p className="mt-2 text-sm font-semibold text-slate-600">لا توجد شحنات في هذا القسم</p>
+              <p className="mt-1 text-xs text-slate-500">ستظهر الشحنات هنا بمجرد إسنادها إليك من الشركة.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {feed.shipments.map((shp) => {
-                const canExecute =
-                  shp.operational_status === 'out_for_delivery' ||
-                  shp.operational_status === 'rescheduled' ||
-                  shp.operational_status === 'delivery_failed';
-
-                return (
-                  <div
-                    key={shp.id}
-                    className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <Link
-                          to={`${basePath}/shipments/${shp.id}`}
-                          className="font-mono-tabular text-sm font-bold text-slate-900 hover:underline"
-                        >
-                          {shp.shipment_number}
-                        </Link>
-                        <span className="text-xs font-semibold text-sky-700">
-                          {SHIPMENT_STATUS_LABELS[shp.operational_status]}
-                        </span>
-                      </div>
-
-                      <div className="text-xs text-slate-700">
-                        <span className="font-semibold">{shp.recipient_name ?? 'مستلم'}</span>
-                        {shp.client_name ? ` · التاجر: ${shp.client_name}` : ''}
-                      </div>
-
-                      <div className="flex items-center gap-2 text-xs text-slate-600">
-                        <Phone className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                        <span className="font-mono-tabular">{shp.recipient_mobile ?? '—'}</span>
-                      </div>
-
-                      <div className="flex items-start gap-2 text-xs text-slate-600">
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 text-slate-400 shrink-0" />
-                        <span>{shp.recipient_address ?? '—'}</span>
-                      </div>
+            <div className="grid gap-2.5">
+              {visibleShipments.map((shipment) => (
+                <article key={shipment.id} className="rounded-xl border border-slate-200 bg-white p-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono-tabular text-[13px] font-bold text-slate-900">{shipment.shipment_number}</p>
+                      <p className="mt-0.5 text-[12.5px] font-semibold text-slate-800">{shipment.recipient_name ?? '—'}</p>
+                      <p className="mt-0.5 flex items-start gap-1 text-[11px] text-slate-500">
+                        <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+                        <span>{shipment.recipient_geo_label ?? shipment.recipient_address ?? '—'}</span>
+                      </p>
+                      <p className="mt-1 font-mono-tabular text-[11px] text-slate-500" dir="ltr">{shipment.recipient_mobile ?? ''}</p>
                     </div>
-
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                      <div className="font-mono-tabular text-xs">
-                        <span className="font-bold text-slate-900">
-                          تحصيل: {Number(shp.recipient_collect_amount).toFixed(2)} ج.م
-                        </span>
-                        <span className="mx-1.5 text-slate-400" aria-hidden="true">
-                          ·
-                        </span>
-                        <span className="text-slate-500">
-                          محاولة {shp.delivery_attempts_count} / {policy.max_delivery_attempts}
-                        </span>
-                      </div>
-
-                      {canExecute ? (
-                        <button
-                          type="button"
-                          onClick={() => setExecShipment(shp)}
-                          className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap"
-                        >
-                          تسجيل التسليم / التعذر
-                        </button>
-                      ) : (
-                        <span className="font-mono-tabular text-[11px] text-emerald-700">
-                          {shp.accrued_courier_commission && shp.accrued_courier_commission > 0
-                            ? `عمولة: ${Number(shp.accrued_courier_commission).toFixed(2)} ج.م`
-                            : 'مكتملة'}
-                        </span>
-                      )}
+                    <div className="text-left">
+                      <span className="inline-flex rounded-full border border-slate-200 px-2 py-0.5 text-[10.5px] font-bold text-slate-700">
+                        {SHIPMENT_STATUS_LABELS[shipment.operational_status]}
+                      </span>
+                      <p className="mt-1.5 font-mono-tabular text-sm font-bold text-slate-900">
+                        {Number(shipment.recipient_collect_amount).toFixed(2)}
+                      </p>
+                      <p className="text-[10px] text-slate-400">مبلغ التحصيل</p>
                     </div>
                   </div>
-                );
-              })}
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(shipment)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <ArrowLeft className="h-3 w-3" />
+                      التفاصيل
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="تسجيل التسليم / التعذر"
+                      onClick={() => openExecution(shipment, 'delivered')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700"
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      تم التسليم
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openExecution(shipment, 'delivery_failed')}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                    >
+                      <XCircle className="h-3 w-3" />
+                      لم يتم التسليم
+                    </button>
+                    <Link
+                      to={`${basePath}/messaging?shipment=${shipment.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      <MessageSquare className="h-3 w-3" />
+                      رسالة
+                    </Link>
+                  </div>
+                </article>
+              ))}
             </div>
           )}
-        </div>
-      )}
+        </section>
+      ) : null}
 
-      {/* Delivery Lists Tab */}
-      {activeTab === 'delivery_lists' && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="min-w-full divide-y divide-slate-200 text-right text-xs">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>
-                <th className="px-4 py-3 font-medium">رقم القائمة</th>
-                <th className="px-4 py-3 font-medium">النوع</th>
-                <th className="px-4 py-3 font-medium">التاريخ</th>
-                <th className="px-4 py-3 font-medium">الشحنات / المعلق</th>
-                <th className="px-4 py-3 font-medium">الحالة</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {(feed?.delivery_lists ?? []).length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
-                    لا توجد قوائم توصيل مسندة.
-                  </td>
-                </tr>
-              ) : (
-                (feed?.delivery_lists ?? []).map((dl) => (
-                  <tr key={dl.id}>
-                    <td className="px-4 py-3 font-mono-tabular font-semibold text-slate-900">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Truck className="h-3.5 w-3.5 text-slate-500" />
-                        {dl.list_code}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">{dl.list_type === 'redelivery' ? 'إعادة توصيل' : 'توصيل'}</td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-600">{dl.list_date}</td>
-                    <td className="px-4 py-3 font-mono-tabular">
-                      {dl.shipments_count} · معلق: {dl.pending_count}
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-slate-700">
-                      {DELIVERY_LIST_STATUS_LABELS[dl.status]}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Pickup Lists Tab */}
-      {activeTab === 'pickup_lists' && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="min-w-full divide-y divide-slate-200 text-right text-xs">
-            <thead className="bg-slate-50 text-slate-600">
-              <tr>
-                <th className="px-4 py-3 font-medium">رقم قائمة الالتقاط</th>
-                <th className="px-4 py-3 font-medium">التاريخ</th>
-                <th className="px-4 py-3 font-medium">عدد الشحنات</th>
-                <th className="px-4 py-3 font-medium">ملاحظات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {(feed?.pickup_lists ?? []).length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
-                    لا توجد قوائم التقاط مسندة.
-                  </td>
-                </tr>
-              ) : (
-                (feed?.pickup_lists ?? []).map((pl) => (
-                  <tr key={pl.id}>
-                    <td className="px-4 py-3 font-mono-tabular font-semibold text-slate-900">{pl.list_code}</td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-600">{pl.list_date}</td>
-                    <td className="px-4 py-3 font-mono-tabular">{pl.shipments_count} شحنة</td>
-                    <td className="px-4 py-3 text-slate-600">{pl.notes ?? '—'}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* Route Map Tab */}
-      {activeTab === 'route_map' && (
-        <div className="space-y-4">
-          <CourierMapCanvas
-            markers={portalMapMarkers}
-            drawRouteLine={true}
-            emptyTitle="لم تسجل أي نقاط موقع خلال وردية اليوم"
-            emptyDescription="اضغط «بدء الوردية (GPS)» أو «مشاركة موقعي الآن» أو وثّق الموقع عند تسجيل التسليم لتتبع خط السير هنا."
-          />
-        </div>
-      )}
-
-      {/* Messaging Tab */}
-      {activeTab === 'messaging' && (
-        <div className="space-y-4">
-          {!feed || feed.shipments.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-              لا توجد شحنات مسندة لبدء محادثة ميدانية حولها.
+      {view === 'settlement' ? (
+        <section className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-[11px] font-semibold text-slate-500">المبلغ المستحق توريده</p>
+              <p className="mt-1 font-mono-tabular text-xl font-extrabold text-rose-600">
+                {Number(totals.uncollectedCash).toFixed(2)}
+              </p>
             </div>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-                <label htmlFor="courier-chat-shipment" className="text-xs font-medium text-slate-700">
-                  الشحنة محل التواصل:
-                </label>
-                <select
-                  id="courier-chat-shipment"
-                  value={selectedChatShipmentId || feed.shipments[0].id}
-                  onChange={(e) => setSelectedChatShipmentId(e.target.value)}
-                  className="min-w-[260px] rounded-lg border border-slate-200 px-3 py-2 text-xs"
-                >
-                  {feed.shipments.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.shipment_number} · {s.recipient_name ?? 'مستلم'}
-                    </option>
-                  ))}
-                </select>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-[11px] font-semibold text-slate-500">شحنات مسلمة بعهدتك</p>
+              <p className="mt-1 font-mono-tabular text-xl font-extrabold text-slate-900">{unsettled.length}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <p className="text-[11px] font-semibold text-slate-500">عمولتي المستحقة</p>
+              <p className="mt-1 font-mono-tabular text-xl font-extrabold text-emerald-700">
+                {Number(totals.payableCommission || totals.commission).toFixed(2)}
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table className="min-w-full divide-y divide-slate-200 text-right text-xs">
+              <thead className="bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">رقم الشحنة</th>
+                  <th className="px-4 py-3 font-semibold">المرسل إليه</th>
+                  <th className="px-4 py-3 font-semibold">التاريخ</th>
+                  <th className="px-4 py-3 font-semibold">الحالة</th>
+                  <th className="px-4 py-3 font-semibold">المبلغ المستحق للشركة</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {unsettled.length === 0 ? (
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">لا توجد مبالغ مستحقة حاليًا.</td></tr>
+                ) : (
+                  unsettled.map((row) => (
+                    <tr key={`${row.shipment_id}-${row.cash_source_type}`}>
+                      <td className="px-4 py-3 font-mono-tabular font-semibold text-slate-900">{row.shipment_number}</td>
+                      <td className="px-4 py-3 text-slate-800">{recipientById.get(row.shipment_id) ?? row.client_name ?? '—'}</td>
+                      <td className="px-4 py-3 font-mono-tabular text-slate-500 whitespace-nowrap">
+                        {row.delivered_at ? formatDateTime(row.delivered_at) : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">
+                        {SHIPMENT_STATUS_LABELS[row.operational_status as ShipmentOperationalStatus] ?? row.operational_status}
+                      </td>
+                      <td className="px-4 py-3 font-mono-tabular font-bold text-rose-600">
+                        - {Number(row.expected_amount).toFixed(2)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      {view === 'statement' ? (
+        <section className="space-y-3">
+          <div className="hidden print:block">
+            <CompanyLetterhead compact />
+          </div>
+          <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
+            <label className="block">
+              <span className="text-[11px] font-semibold text-slate-600">من تاريخ</span>
+              <input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} className="mt-1 block" />
+            </label>
+            <label className="block">
+              <span className="text-[11px] font-semibold text-slate-600">إلى تاريخ</span>
+              <input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} className="mt-1 block" />
+            </label>
+            <button type="button" onClick={() => window.print()} className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <Printer className="h-3.5 w-3.5" />
+              طباعة كشف الحساب
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+            {[
+              {label: 'الرصيد الافتتاحي', value: totals.opening, tone: 'text-slate-800'},
+              {label: 'الرصيد الختامي', value: totals.closing, tone: 'text-[var(--tenant-brand)]'},
+              {label: 'مدفوعات نقدية', value: totals.cashVouchers, tone: 'text-red-600'},
+              {label: 'مدفوعات نقدية - agent', value: totals.agentPayouts, tone: 'text-red-600'},
+              {label: 'عمولتي', value: totals.commission, tone: 'text-emerald-700'},
+              {label: 'الشركة دفعتلي', value: totals.agentPayouts, tone: 'text-emerald-700'},
+            ].map((card) => (
+              <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-3">
+                <p className="text-[10.5px] font-semibold text-slate-500">{card.label}</p>
+                <p className={`mt-1 font-mono-tabular text-base font-extrabold ${card.tone}`}>
+                  {Number(card.value).toFixed(2)}
+                </p>
               </div>
+            ))}
+          </div>
 
-              <ConversationThreadPanel
-                key={selectedChatShipmentId || feed.shipments[0].id}
-                tenantId={tenant.id}
-                entityType="shipment"
-                entityId={selectedChatShipmentId || feed.shipments[0].id}
-                defaultSubject={`تواصل ميداني · ${(feed.shipments.find((s) => s.id === (selectedChatShipmentId || feed.shipments[0].id)) ?? feed.shipments[0]).shipment_number}`}
-              />
-            </>
-          )}
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            <table className="min-w-full divide-y divide-slate-200 text-right text-xs">
+              <thead className="bg-slate-50 text-slate-600">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">التاريخ</th>
+                  <th className="px-4 py-3 font-semibold">المرجع</th>
+                  <th className="px-4 py-3 font-semibold">البيان</th>
+                  <th className="px-4 py-3 font-semibold">مدين</th>
+                  <th className="px-4 py-3 font-semibold">دائن</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {unsettled.length === 0 && vouchers.length === 0 && payouts.length === 0 ? (
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">لا توجد حركات في الفترة المحددة.</td></tr>
+                ) : (
+                  <>
+                    {unsettled.map((row) => (
+                      <tr key={`c-${row.shipment_id}-${row.cash_source_type}`}>
+                        <td className="px-4 py-2.5 font-mono-tabular text-slate-500">{(row.delivered_at ?? '').slice(0, 10) || '—'}</td>
+                        <td className="px-4 py-2.5 font-mono-tabular text-slate-700">{row.shipment_number}</td>
+                        <td className="px-4 py-2.5 text-slate-700">تحصيل من المستلم — {row.cash_source_type === 'cod_delivery' ? 'COD' : 'رسوم مرتجع'}</td>
+                        <td className="px-4 py-2.5 font-mono-tabular font-semibold text-red-600">- {Number(row.expected_amount).toFixed(2)}</td>
+                        <td className="px-4 py-2.5 text-slate-400">—</td>
+                      </tr>
+                    ))}
+                    {vouchers.filter((row) => row.status === 'approved').map((row) => (
+                      <tr key={`v-${row.id}`}>
+                        <td className="px-4 py-2.5 font-mono-tabular text-slate-500">{row.voucher_date}</td>
+                        <td className="px-4 py-2.5 font-mono-tabular text-slate-700">{row.voucher_code}</td>
+                        <td className="px-4 py-2.5 text-slate-700">توريد نقدية للشركة</td>
+                        <td className="px-4 py-2.5 text-slate-400">—</td>
+                        <td className="px-4 py-2.5 font-mono-tabular font-semibold text-emerald-700">+ {Number(row.total_collected_amount).toFixed(2)}</td>
+                      </tr>
+                    ))}
+                    {payouts.filter((row) => row.status === 'approved').map((row) => (
+                      <tr key={`p-${row.id}`}>
+                        <td className="px-4 py-2.5 font-mono-tabular text-slate-500">{row.payout_date}</td>
+                        <td className="px-4 py-2.5 font-mono-tabular text-slate-700">{row.payout_code}</td>
+                        <td className="px-4 py-2.5 text-slate-700">عمولة مدفوعة من الشركة</td>
+                        <td className="px-4 py-2.5 text-slate-400">—</td>
+                        <td className="px-4 py-2.5 font-mono-tabular font-semibold text-emerald-700">+ {Number(row.net_payout_amount).toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[11px] text-slate-500">
+            الأخضر يعني مبلغًا لصالحك أو دفعه لك، الأحمر يعني مبلغًا في عهدتك يجب توريده للشركة.
+          </p>
+        </section>
+      ) : null}
+
+      {selected ? (
+        <div role="dialog" aria-modal="true" aria-label="تفاصيل الشحنة" className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4">
+          <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl border border-slate-200 bg-white sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <div>
+                <p className="text-[10.5px] font-semibold text-slate-500">تفاصيل الشحنة</p>
+                <p className="font-mono-tabular text-sm font-bold text-slate-900">{selected.shipment_number}</p>
+              </div>
+              <button type="button" onClick={() => setSelected(null)} aria-label="إغلاق" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-3 p-4">
+              <div className="rounded-xl border border-slate-200 p-3">
+                <p className="text-[11px] font-semibold text-slate-500">المرسل إليه</p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900">{selected.recipient_name ?? '—'}</p>
+                <p className="font-mono-tabular text-[11px] text-slate-600" dir="ltr">{selected.recipient_mobile ?? '—'}</p>
+                <p className="mt-1 text-[11.5px] text-slate-600">{selected.recipient_geo_label ?? ''} · {selected.recipient_address ?? '—'}</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[11.5px]">
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <span className="block text-[10px] text-slate-500">الحالة</span>
+                  <strong>{SHIPMENT_STATUS_LABELS[selected.operational_status]}</strong>
+                </div>
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <span className="block text-[10px] text-slate-500">مبلغ التحصيل</span>
+                  <strong className="font-mono-tabular">{Number(selected.recipient_collect_amount).toFixed(2)}</strong>
+                </div>
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <span className="block text-[10px] text-slate-500">القطع / الوزن</span>
+                  <strong className="font-mono-tabular">{selected.pieces_count} · {selected.chargeable_weight_kg} كجم</strong>
+                </div>
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <span className="block text-[10px] text-slate-500">الباركود</span>
+                  <strong className="font-mono-tabular text-[10.5px]">{selected.barcode_token}</strong>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => openExecution(selected, 'delivered')}
+                  className="flex-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  تم التسليم
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openExecution(selected, 'delivery_failed')}
+                  className="flex-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                >
+                  لم يتم التسليم
+                </button>
+              </div>
+              <Link
+                to={`${basePath}/messaging?shipment=${selected.id}`}
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                مراسلة العميل / التاجر بخصوص الشحنة
+              </Link>
+            </div>
+          </div>
         </div>
-      )}
+      ) : null}
+
+      <BarcodeScanDialog
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onDetected={(value) => {
+          const term = value.trim().toLowerCase();
+          const found = shipments.find(
+            (row) => row.barcode_token.toLowerCase() === term || row.shipment_number.toLowerCase() === term,
+          );
+          if (found) {
+            setSelected(found);
+            setFeedback(null);
+            setError(null);
+          } else {
+            setSearch(value);
+            setError('لم يتم العثور على الشحنة ضمن شحناتك. تأكد من الباركود أو تواصل مع الشركة.');
+          }
+        }}
+      />
 
       <DeliveryExecutionModal
         open={execShipment !== null}
         tenantId={tenant.id}
         shipment={execShipment}
-        courierId={feed?.courier?.id ?? null}
+        courierId={courierId}
         requirePod={policy.require_pod_on_delivery}
         requireGps={mapsPolicy.require_gps_on_delivery}
         maxAttempts={policy.max_delivery_attempts}
+        initialOutcome={execOutcome}
         exceptionReasons={exceptionReasons}
         onClose={() => setExecShipment(null)}
-        onExecuted={async (res) => {
-          await loadTasks();
-          setFeedback({
-            type: 'success',
-            text: res.auto_returned_by_limit
-              ? 'تم تحويل الشحنة للمرتجع لاستنفاد الحد الأقصى لمحاولات التوصيل.'
-              : `تم تسجيل النتيجة بنجاح${res.accrued_courier_commission > 0 ? ` · العمولة المستحقة: ${res.accrued_courier_commission.toFixed(2)} ج.م` : ''}.`,
-          });
+        onExecuted={async () => {
+          setBusy(true);
+          try {
+            await load();
+            setFeedback('تم تسجيل نتيجة الشحنة وتحديثها في النظام وبوابة العميل.');
+          } finally {
+            setBusy(false);
+          }
         }}
       />
     </div>
