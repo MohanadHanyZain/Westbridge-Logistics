@@ -1,5 +1,5 @@
 -- ============================================================================
--- Migration 0015: Phase 14 - Google Maps Platform, Live Courier Positions & GPS Events
+-- Migration 0015: Phase 14 - Live Courier Positions & GPS Events
 -- ============================================================================
 -- Implements ADR-022 & MASTER_SPEC Sections 03 / 08 / 12:
 -- 1. Add Phase 14 permissions ('couriers.locations_read', 'couriers.locations_record')

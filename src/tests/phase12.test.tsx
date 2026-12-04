@@ -520,7 +520,7 @@ describe('Phase 12: Messaging, Private Storage Attachments & Notifications', () 
 
     expect(screen.getByRole('link', {name: 'الرسائل والمحادثات'})).toBeInTheDocument();
     expect(screen.getAllByRole('link', {name: /الإشعارات · 2/}).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('link', {name: 'إعدادات الشركة والملفات'})).toBeInTheDocument();
+    expect(screen.getByRole('link', {name: 'الإعدادات'})).toBeInTheDocument();
   });
 
   it('supports MessagingCenterPage inbox, idempotent message send, and Notifications mark-all-read', async () => {
@@ -560,6 +560,38 @@ describe('Phase 12: Messaging, Private Storage Attachments & Notifications', () 
     await waitFor(() => {
       expect(mockMarkNotificationsRead).toHaveBeenCalledWith(tenantAlpha.id, null);
     });
+  });
+
+  it('lets a courier open the dedicated notifications route', async () => {
+    mockUseAuth.mockReturnValue({
+      loading: false,
+      user: {id: 'user-courier-1', email: 'mandob@internal.test'},
+      profile: {id: 'user-courier-1', display_name: 'كريم المنصور', is_platform_user: false, is_active: true},
+      platformAdmin: null,
+      memberships: [membershipCourier],
+      signOut: vi.fn(),
+      refreshContext: vi.fn(),
+    });
+    mockGetMyTenantPermissions.mockResolvedValue({
+      client_id: null,
+      courier_id: 'crr-1',
+      branch_ids: ['br-1'],
+      permissions: [],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/c/alpha-express/app/notifications']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('رسالة واردة · محادثة الشحنة SHP-0001201')).toBeInTheDocument();
+    });
+    expect(mockListMyNotifications).toHaveBeenCalledWith(
+      tenantAlpha.id,
+      expect.objectContaining({unreadOnly: false}),
+    );
   });
 
   it('renders ShipmentDetailPage Attachments & Messages tabs and hides internal visibility from client accounts', async () => {
@@ -629,17 +661,13 @@ describe('Phase 12: Messaging, Private Storage Attachments & Notifications', () 
     expect(screen.queryByText(/داخلي للفريق فقط \(مخفي/)).not.toBeInTheDocument();
   });
 
-  it('enables CourierPortalPage Messaging tab for bound couriers', async () => {
+  it('allows bound couriers to open the messaging center', async () => {
     mockUseAuth.mockReturnValue({
       loading: false,
       user: {id: 'user-courier-1', email: 'mandob@internal.test'},
       profile: {id: 'user-courier-1', display_name: 'كريم المنصور', is_platform_user: false, is_active: true},
       platformAdmin: null,
-      memberships: [{
-        ...membershipCourier,
-        account_subject_type: AccountSubjectType.STAFF,
-        role_key: 'company_owner',
-      }],
+      memberships: [membershipCourier],
       signOut: vi.fn(),
       refreshContext: vi.fn(),
     });
@@ -666,10 +694,9 @@ describe('Phase 12: Messaging, Private Storage Attachments & Notifications', () 
     expect(screen.getByRole('navigation', {name: 'القائمة الجانبية للمندوب'})).toBeInTheDocument();
     expect(screen.queryByRole('link', {name: 'قائمة العملاء'})).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', {name: 'الرسائل والتواصل'}));
+    fireEvent.click(screen.getByRole('link', {name: 'الرسائل والمحادثات'}));
     await waitFor(() => {
-      expect(screen.getByLabelText('الشحنة محل التواصل:')).toBeInTheDocument();
-      expect(screen.getByText('يرجى التأكد من موعد التسليم اليوم')).toBeInTheDocument();
+      expect(screen.getByRole('heading', {name: 'مركز الرسائل والإشعارات'})).toBeInTheDocument();
     });
   });
 

@@ -1,43 +1,13 @@
-import {getPublicEnvConfig} from '@/config/env';
-
 /** Default map center: Cairo, Egypt (stored as lat/lng object) */
 export const DEFAULT_EGYPT_MAP_CENTER: MapCoordinates = {
   lat: 30.04442,
   lng: 31.235712,
 };
 
-/** Mapbox GL JS strictly expects [lng, lat] order (longitude first, latitude second) */
-export type MapboxLngLatTuple = readonly [lng: number, lat: number];
-
-export const DEFAULT_EGYPT_MAPBOX_CENTER: MapboxLngLatTuple = [
-  DEFAULT_EGYPT_MAP_CENTER.lng,
-  DEFAULT_EGYPT_MAP_CENTER.lat,
-];
-
 export interface MapCoordinates {
   readonly lat: number;
   readonly lng: number;
   readonly accuracyMeters?: number;
-}
-
-/**
- * Converts { lat, lng } domain coordinates into Mapbox GL JS [lng, lat] tuple order.
- */
-export function toMapboxLngLat(coords: Pick<MapCoordinates, 'lat' | 'lng'>): MapboxLngLatTuple {
-  return [coords.lng, coords.lat];
-}
-
-export function isValidMapboxPublicToken(token: string | null | undefined): token is string {
-  if (typeof token !== 'string') return false;
-  const trimmed = token.trim();
-  if (!trimmed || trimmed.includes('[Redacted]')) return false;
-  const parts = trimmed.split('.');
-  return trimmed.startsWith('pk.') && parts.length === 3 && parts.every((part) => part.length > 0);
-}
-
-export function getMapboxAccessToken(): string | null {
-  const token = getPublicEnvConfig().mapboxAccessToken;
-  return isValidMapboxPublicToken(token) ? token : null;
 }
 
 export function isValidCoordinatePair(lat: number, lng: number): boolean {

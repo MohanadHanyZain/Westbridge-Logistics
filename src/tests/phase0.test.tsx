@@ -22,8 +22,8 @@ import {
 import {getSupabaseReadiness} from '@/lib/supabase/client';
 
 describe('Phase 0: Centralized Brand & Environment Guards', () => {
-  it('provides centralized temporary brand name ShipFlow and RTL defaults', () => {
-    expect(BRAND_CONFIG.appName).toBe('ShipFlow');
+  it('provides centralized Rakeez brand name and RTL defaults', () => {
+    expect(BRAND_CONFIG.appName).toBe('ركيز');
     expect(BRAND_CONFIG.defaultDirection).toBe('rtl');
     expect(BRAND_CONFIG.defaultLanguage).toBe('ar');
     expect(buildTenantBasePath('  Demo-Express/ ')).toBe('/c/demo-express');
@@ -86,8 +86,8 @@ describe('Phase 0: RTL Application Shell & Interactive Architecture Console', ()
 
     expect(document.documentElement.dir).toBe('rtl');
     expect(document.documentElement.lang).toBe('ar');
-    expect(screen.getAllByText(BRAND_CONFIG.appName).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('إدارة كاملة لشركات الشحن');
+    expect(screen.getAllByRole('img', {name: BRAND_CONFIG.appName}).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('ركيز لوجيستك');
   });
 
   it('switches tabs and filters roadmap phases and open questions accurately', () => {

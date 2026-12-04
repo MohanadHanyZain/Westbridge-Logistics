@@ -228,8 +228,11 @@ export function MessagingCenterPage({initialTab = 'messages'}: MessagingCenterPa
       setNotifications((prev) =>
         prev.map((n) => (n.id === notifId ? {...n, is_read: true} : n)),
       );
-    } catch {
-      // Ignore transient errors
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذر تحديث حالة الإشعار.',
+      });
     }
   };
 

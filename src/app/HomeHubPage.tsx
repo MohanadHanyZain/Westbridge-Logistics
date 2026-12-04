@@ -1,5 +1,9 @@
 import {Link} from 'react-router-dom';
 import {BRAND_CONFIG} from '@/config/brand';
+import rakeezLogo from '../../assets/Rakeez Logo with Turquoise Arrow.png';
+import laptopMockup from '../../assets/Fast Delivery Laptop Mockup.png';
+import clientPhone from '../../assets/clientphone.png';
+import agentPhone from '../../assets/agentphone .png';
 import {
   ArrowLeft,
   Building2,
@@ -79,9 +83,7 @@ export function HomeHubPage() {
       <header className="sticky top-0 z-40 border-b border-[#E1E8F1] bg-white">
         <div className="mx-auto grid h-[68px] max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-4 px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5" aria-label={`${BRAND_CONFIG.appName} — الرئيسية`}>
-            <img src="/assets/logo.png" alt="" className="h-9 w-9 object-contain" />
-            <img src="/assets/logo2.png" alt={BRAND_CONFIG.appName} className="hidden h-8 w-auto object-contain sm:block" />
-            <img src="/assets/logo2.png" alt={BRAND_CONFIG.appName} className="h-8 w-auto object-contain sm:hidden" />
+            <img src={rakeezLogo} alt={BRAND_CONFIG.appName} className="h-10 w-auto max-w-44 object-contain" />
           </Link>
 
           <nav className="hidden items-center justify-center gap-1 lg:flex" aria-label="التنقل الرئيسي">
@@ -97,12 +99,6 @@ export function HomeHubPage() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link
-              to={platformTarget}
-              className="hidden rounded-lg border border-[#D6E2F0] px-3.5 py-2 text-[13px] font-bold text-[#174A9C] hover:border-[#2876D2] sm:inline-flex"
-            >
-              دخول المنصة
-            </Link>
             <a
               href="#request"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#174A9C] px-3.5 py-2 text-[13px] font-bold text-white hover:bg-[#2876D2]"
@@ -255,23 +251,13 @@ export function HomeHubPage() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl border border-[#E1E8F1] bg-[#F3F6FA] p-4">
-              <div className="rounded-xl border border-[#E1E8F1] bg-white p-4">
-                <div className="flex items-center justify-between">
-                  <img src="/assets/logo2.png" alt="" className="h-7 w-auto object-contain" />
-                  <span className="rounded-full bg-[#E8F1FC] px-2.5 py-1 text-[10.5px] font-bold text-[#174A9C]">
-                    شركة الشحن
-                  </span>
-                </div>
-                <div className="mt-4 h-28 rounded-lg bg-[#174A9C]" />
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  {['الخدمات', 'الأسعار', 'تتبع الشحنة'].map((label) => (
-                    <div key={label} className="rounded-lg border border-[#E1E8F1] px-2 py-3 text-center text-[11px] font-semibold text-[#4A5A6E]">
-                      {label}
-                    </div>
-                  ))}
-                </div>
-              </div>
+            <div className="overflow-hidden rounded-2xl border border-[#E1E8F1] bg-[#F3F6FA]">
+              <img
+                src={laptopMockup}
+                alt="نموذج الموقع الإلكتروني لشركة الشحن"
+                className="h-full min-h-[280px] w-full object-contain"
+                loading="lazy"
+              />
             </div>
           </div>
         </section>
@@ -279,29 +265,13 @@ export function HomeHubPage() {
         {/* Client app */}
         <section id="client-app" className="scroll-mt-24 bg-[#F3F6FA] py-14 sm:py-20">
           <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:items-center">
-            <div className="order-2 rounded-2xl border border-[#E1E8F1] bg-white p-4 lg:order-1">
-              <div className="mx-auto w-full max-w-[300px] rounded-[22px] border border-[#D6E2F0] bg-[#F3F6FA] p-3">
-                <div className="rounded-[16px] bg-white p-3">
-                  <p className="text-[11px] font-bold text-[#6B7C90]">تطبيق العميل</p>
-                  <p className="mt-1 text-[15px] font-bold text-[#174A9C]">شحناتي</p>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    {['إجمالي الشحنات', 'تم التسليم', 'قيد التوصيل', 'قيد التحصيل'].map((label) => (
-                      <div key={label} className="rounded-lg border border-[#E1E8F1] px-2 py-2.5">
-                        <p className="text-[9.5px] text-[#6B7C90]">{label}</p>
-                        <p className="mt-1 text-[13px] font-bold text-[#202B3C]">—</p>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-3 space-y-2">
-                    {['إضافة شحنة جديدة', 'تتبع شحنة', 'كشف الحساب'].map((label) => (
-                      <div key={label} className="flex items-center justify-between rounded-lg bg-[#F3F6FA] px-3 py-2 text-[11px] font-semibold text-[#4A5A6E]">
-                        {label}
-                        <ArrowLeft className="h-3.5 w-3.5 text-[#2876D2]" aria-hidden="true" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
+            <div className="order-2 overflow-hidden rounded-2xl border border-[#E1E8F1] bg-white p-4 lg:order-1">
+              <img
+                src={clientPhone}
+                alt="واجهة تطبيق العميل على الهاتف"
+                className="mx-auto max-h-[440px] w-full object-contain"
+                loading="lazy"
+              />
             </div>
             <div className="order-1 lg:order-2">
               <p className="text-xs font-bold text-[#2876D2]">تطبيق العميل</p>
@@ -347,24 +317,13 @@ export function HomeHubPage() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl border border-[#E1E8F1] bg-[#F3F6FA] p-4">
-              <div className="mx-auto w-full max-w-[320px] rounded-[22px] border border-[#D6E2F0] bg-white p-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-[13px] font-bold text-[#202B3C]">مهام اليوم</p>
-                  <span className="rounded-full bg-[#E8F1FC] px-2 py-0.5 text-[10px] font-bold text-[#174A9C]">مندوب</span>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  {['قيد الالتقاط', 'قيد التوصيل', 'لم يتم التوصيل', 'قيد الارتجاع'].map((label) => (
-                    <div key={label} className="rounded-lg border border-[#E1E8F1] px-2 py-2.5">
-                      <p className="text-[9.5px] text-[#6B7C90]">{label}</p>
-                      <p className="mt-1 text-[13px] font-bold text-[#202B3C]">—</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 rounded-lg bg-[#174A9C] px-3 py-2.5 text-center text-[11px] font-bold text-white">
-                  مسح باركود الشحنة
-                </div>
-              </div>
+            <div className="overflow-hidden rounded-2xl border border-[#E1E8F1] bg-[#F3F6FA] p-4">
+              <img
+                src={agentPhone}
+                alt="واجهة تطبيق المندوب على الهاتف"
+                className="mx-auto max-h-[440px] w-full object-contain"
+                loading="lazy"
+              />
             </div>
           </div>
         </section>
@@ -401,12 +360,6 @@ export function HomeHubPage() {
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   {BRAND_CONFIG.supportEmail}
                 </a>
-                <Link
-                  to={platformTarget}
-                  className="mt-2 flex items-center justify-center rounded-lg border border-white/25 px-4 py-2.5 text-[13px] font-bold text-white hover:bg-white/10"
-                >
-                  دخول المنصة
-                </Link>
               </div>
             </div>
           </div>
@@ -416,13 +369,17 @@ export function HomeHubPage() {
       <footer className="border-t border-[#E1E8F1] bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-2.5">
-            <img src="/assets/logo.png" alt="" className="h-7 w-7 object-contain" />
+            <img src={rakeezLogo} alt="" className="h-8 w-auto max-w-36 object-contain" />
             <div>
               <p className="text-[13px] font-bold text-[#202B3C]">ركيز لوجيستك</p>
-              <p className="text-[11px] text-[#6B7C90]">منظومة إدارة شركات الشحن والتوصيل</p>
             </div>
           </div>
-          <p className="text-[11.5px] font-semibold text-[#6B7C90]">تطوير ركيز Rakeez 2026</p>
+          <div className="flex flex-col gap-2 sm:items-end">
+            <p className="text-[11.5px] font-semibold text-[#6B7C90]">تطوير ركيز Rakeez 2026</p>
+            <Link to={platformTarget} className="text-[11px] font-semibold text-[#6B7C90] underline-offset-4 hover:text-[#174A9C] hover:underline">
+              دخول إدارة المنصة
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

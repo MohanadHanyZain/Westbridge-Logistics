@@ -8,6 +8,7 @@ import {
   listCourierMovementsTimeline,
   listCouriers,
   recordCourierLocationEvent,
+  subscribeToCourierLocationEvents,
 } from '@/features/couriers/couriersService';
 import {listBranches} from '@/features/definitions/definitionsService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
@@ -100,38 +101,38 @@ export function CourierMovementsPage() {
       } else if (!selectedCourierId && cRows[0]) {
         setSelectedCourierId(cRows[0].id);
       }
-    } catch {
-      // Keep UI responsive
+    } catch (err) {
+      setFeedback({type: 'error', text: err instanceof Error ? err.message : 'تعذر تحميل بيانات المناديب والفروع.'});
     }
   }, [tenant.id, boundCourierId, selectedCourierId]);
 
-  const loadLivePositions = useCallback(async () => {
-    setLoading(true);
+  const loadLivePositions = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
       const rows = await getLiveCouriersPositions(tenant.id, selectedBranchId || null);
       setLivePositions(rows);
     } catch (err) {
       setFeedback({type: 'error', text: err instanceof Error ? err.message : 'تعذر تحميل المواقع الحية للمناديب.'});
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [tenant.id, selectedBranchId]);
 
-  const loadTimeline = useCallback(async () => {
+  const loadTimeline = useCallback(async (showLoading = true) => {
     const targetId = boundCourierId ?? selectedCourierId;
     if (!targetId) {
       setTimeline(null);
-      setLoading(false);
+      if (showLoading) setLoading(false);
       return;
     }
-    setLoading(true);
+    if (showLoading) setLoading(true);
     try {
       const res = await listCourierMovementsTimeline(tenant.id, targetId, dateFrom, dateTo);
       setTimeline(res);
     } catch (err) {
       setFeedback({type: 'error', text: err instanceof Error ? err.message : 'تعذر تحميل مسار المندوب.'});
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, [tenant.id, boundCourierId, selectedCourierId, dateFrom, dateTo]);
 
@@ -147,6 +148,26 @@ export function CourierMovementsPage() {
       void loadTimeline();
     }
   }, [mode, loadLivePositions, loadTimeline]);
+
+  useEffect(() => {
+    try {
+      return subscribeToCourierLocationEvents(tenant.id, (changedCourierId) => {
+        if (mode === 'live') {
+          void loadLivePositions(false);
+          return;
+        }
+        if (changedCourierId === (boundCourierId ?? selectedCourierId)) {
+          void loadTimeline(false);
+        }
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'تعذر الاتصال بتحديثات مواقع المندوبين اللحظية.',
+      });
+    }
+    return undefined;
+  }, [tenant.id, mode, boundCourierId, selectedCourierId, loadLivePositions, loadTimeline]);
 
   const handleBrowserGpsPing = async () => {
     const targetId = boundCourierId ?? selectedCourierId;

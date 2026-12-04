@@ -1,14 +1,13 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import {getPublicEnvConfig} from '@/config/env';
 import {
   DEFAULT_EGYPT_MAP_CENTER,
   buildExternalMapPinUrl,
   computeRouteTotalDistanceKm,
   formatCoordinatesLabel,
-  getMapboxAccessToken,
   isValidCoordinatePair,
-  toMapboxLngLat,
 } from '@/lib/maps';
 import {ExternalLink, MapPinned, Navigation, Route as RouteIcon} from 'lucide-react';
 
@@ -35,9 +34,6 @@ interface CourierMapCanvasProps {
   readonly emptyDescription?: string;
 }
 
-const ROUTE_SOURCE_ID = 'courier-route-source';
-const ROUTE_LAYER_ID = 'courier-route-layer';
-
 const PIN_TONE_STYLES: Record<
   CourierMapMarkerItem['tone'],
   {readonly bg: string; readonly border: string; readonly label: string}
@@ -50,30 +46,24 @@ const PIN_TONE_STYLES: Record<
   ping: {bg: '#475569', border: '#1e293b', label: 'تحديث مسار'},
 };
 
-function createMarkerElement(item: CourierMapMarkerItem, isSelected: boolean): HTMLButtonElement {
+function createMarkerElement(item: CourierMapMarkerItem): HTMLButtonElement {
   const palette = PIN_TONE_STYLES[item.tone];
-  const el = document.createElement('button');
-  el.type = 'button';
-  el.setAttribute('aria-label', item.title);
-  el.title = item.title;
-  el.style.width = isSelected ? '34px' : '28px';
-  el.style.height = isSelected ? '34px' : '28px';
-  el.style.borderRadius = '9999px';
-  el.style.backgroundColor = palette.bg;
-  el.style.border = isSelected ? '3px solid #ffffff' : `2px solid ${palette.border}`;
-  el.style.boxShadow = isSelected
-    ? '0 0 0 3px rgba(15, 23, 42, 0.35), 0 4px 10px rgba(0,0,0,0.28)'
-    : '0 2px 6px rgba(0,0,0,0.28)';
-  el.style.color = '#ffffff';
-  el.style.fontSize = '11px';
-  el.style.fontWeight = '700';
-  el.style.display = 'flex';
-  el.style.alignItems = 'center';
-  el.style.justifyContent = 'center';
-  el.style.cursor = 'pointer';
-  el.style.transition = 'transform 120ms ease';
-  el.textContent = item.orderNumber !== undefined ? String(item.orderNumber) : '•';
-  return el;
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.setAttribute('aria-label', item.title);
+  element.title = item.title;
+  element.style.width = '30px';
+  element.style.height = '30px';
+  element.style.borderRadius = '9999px';
+  element.style.backgroundColor = palette.bg;
+  element.style.border = '2px solid #ffffff';
+  element.style.boxShadow = '0 2px 8px rgba(0,0,0,.35)';
+  element.style.color = '#ffffff';
+  element.style.fontSize = '11px';
+  element.style.fontWeight = '700';
+  element.style.cursor = 'pointer';
+  element.textContent = item.orderNumber !== undefined ? String(item.orderNumber) : '•';
+  return element;
 }
 
 function createPopupDom(item: CourierMapMarkerItem): HTMLDivElement {
@@ -83,273 +73,69 @@ function createPopupDom(item: CourierMapMarkerItem): HTMLDivElement {
   root.style.fontSize = '12px';
   root.style.lineHeight = '1.5';
   root.style.minWidth = '180px';
-  root.style.maxWidth = '250px';
-  root.style.color = '#1e293b';
 
-  const titleEl = document.createElement('p');
-  titleEl.style.fontWeight = '700';
-  titleEl.style.color = '#0f172a';
-  titleEl.style.margin = '0 0 2px';
-  titleEl.textContent = item.title;
-  root.appendChild(titleEl);
+  const title = document.createElement('p');
+  title.style.fontWeight = '700';
+  title.style.margin = '0 0 2px';
+  title.textContent = item.title;
+  root.appendChild(title);
 
-  const subEl = document.createElement('p');
-  subEl.style.color = '#475569';
-  subEl.style.margin = '0 0 4px';
-  subEl.textContent = item.subtitle;
-  root.appendChild(subEl);
+  const subtitle = document.createElement('p');
+  subtitle.style.margin = '0 0 4px';
+  subtitle.textContent = item.subtitle;
+  root.appendChild(subtitle);
 
   if (item.shipmentNumber) {
-    const shpEl = document.createElement('p');
-    shpEl.style.fontFamily = 'monospace';
-    shpEl.style.fontSize = '11px';
-    shpEl.style.fontWeight = '600';
-    shpEl.style.color = '#0369a1';
-    shpEl.style.margin = '0 0 2px';
-    shpEl.textContent = `الشحنة: ${item.shipmentNumber}`;
-    root.appendChild(shpEl);
+    const shipment = document.createElement('p');
+    shipment.style.margin = '0 0 2px';
+    shipment.textContent = `الشحنة: ${item.shipmentNumber}`;
+    root.appendChild(shipment);
   }
 
-  const coordsEl = document.createElement('p');
-  coordsEl.style.fontFamily = 'monospace';
-  coordsEl.style.fontSize = '11px';
-  coordsEl.style.color = '#64748b';
-  coordsEl.style.margin = '0';
-  coordsEl.textContent = `${formatCoordinatesLabel(item.lat, item.lng)}${
+  const coordinates = document.createElement('p');
+  coordinates.style.fontFamily = 'monospace';
+  coordinates.style.margin = '0';
+  coordinates.textContent = `${formatCoordinatesLabel(item.lat, item.lng)}${
     item.accuracyMeters !== null && item.accuracyMeters !== undefined
       ? ` · دقة ${Math.round(item.accuracyMeters)} م`
       : ''
   }`;
-  root.appendChild(coordsEl);
+  root.appendChild(coordinates);
 
   if (item.recordedAt) {
-    const timeEl = document.createElement('p');
-    timeEl.style.fontFamily = 'monospace';
-    timeEl.style.fontSize = '11px';
-    timeEl.style.color = '#64748b';
-    timeEl.style.margin = '2px 0 0';
-    timeEl.textContent = new Date(item.recordedAt).toLocaleString('ar-EG');
-    root.appendChild(timeEl);
+    const time = document.createElement('p');
+    time.style.margin = '2px 0 0';
+    time.textContent = new Date(item.recordedAt).toLocaleString('ar-EG');
+    root.appendChild(time);
   }
-
   return root;
 }
 
-function InteractiveMapboxViewport({
-  accessToken,
-  markers,
-  drawRouteLine,
-  selectedId,
-  onSelect,
-}: {
-  readonly accessToken: string;
-  readonly markers: readonly CourierMapMarkerItem[];
-  readonly drawRouteLine: boolean;
-  readonly selectedId: string | null;
-  readonly onSelect: (id: string | null) => void;
-}) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<mapboxgl.Map | null>(null);
-  const markersRef = useRef<mapboxgl.Marker[]>([]);
-  const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
+function sampleRoutePoints(markers: readonly CourierMapMarkerItem[]): readonly CourierMapMarkerItem[] {
+  if (markers.length <= 100) return markers;
+  const step = (markers.length - 1) / 99;
+  return Array.from({length: 100}, (_, index) => markers[Math.round(index * step)]);
+}
 
-  const [mapLoaded, setMapLoaded] = useState(false);
-  const [mapError, setMapError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    setMapError(null);
-    setMapLoaded(false);
-
-    mapboxgl.accessToken = accessToken;
-
-    const initialTarget = markers.length > 0 ? markers[markers.length - 1] : DEFAULT_EGYPT_MAP_CENTER;
-    const [initialLng, initialLat] = toMapboxLngLat(initialTarget);
-
-    let map: mapboxgl.Map;
-    try {
-      map = new mapboxgl.Map({
-        container,
-        style: 'mapbox://styles/mapbox/streets-v12',
-        // Mapbox GL JS strictly uses [lng, lat] order
-        center: [initialLng, initialLat],
-        zoom: markers.length > 0 ? 12 : 11,
-        attributionControl: true,
-      });
-    } catch {
-      setMapError('تعذر تهيئة محرك Mapbox GL JS في المتصفح.');
-      return;
-    }
-
-    mapRef.current = map;
-    map.addControl(new mapboxgl.NavigationControl({visualizePitch: true}), 'top-left');
-
-    map.on('load', () => {
-      setMapLoaded(true);
-    });
-
-    map.on('error', (event) => {
-      const status = (event as {error?: {status?: number}})?.error?.status;
-      if (status === 401 || status === 403) {
-        setMapError('تعذر التحقق من رمز Mapbox العام (VITE_MAPBOX_ACCESS_TOKEN).');
-      }
-    });
-
-    let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => {
-        map.resize();
-      });
-      resizeObserver.observe(container);
-    }
-
-    return () => {
-      resizeObserver?.disconnect();
-      for (const marker of markersRef.current) {
-        marker.remove();
-      }
-      markersRef.current = [];
-      map.remove();
-      mapRef.current = null;
-      setMapLoaded(false);
-    };
-    // Initialize map once per accessToken change; markers & route updates are synced below
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accessToken]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    // Clear previous markers
-    for (const existing of markersRef.current) {
-      existing.remove();
-    }
-    markersRef.current = [];
-
-    // Re-create markers strictly with [lng, lat] order
-    for (const item of markers) {
-      const isSelected = selectedId === item.id;
-      const el = createMarkerElement(item, isSelected);
-      el.addEventListener('click', (e) => {
-        e.stopPropagation();
-        onSelectRef.current(item.id);
-      });
-
-      const popup = new mapboxgl.Popup({offset: 20, closeButton: true}).setDOMContent(
-        createPopupDom(item),
-      );
-      popup.on('close', () => {
-        if (selectedId === item.id) {
-          onSelectRef.current(null);
-        }
-      });
-
-      const [lng, lat] = toMapboxLngLat(item);
-      const marker = new mapboxgl.Marker({element: el})
-        .setLngLat([lng, lat])
-        .setPopup(popup)
-        .addTo(map);
-
-      if (isSelected) {
-        marker.togglePopup();
-      }
-
-      markersRef.current.push(marker);
-    }
-
-    // Sync GeoJSON route polyline strictly in [lng, lat] order once style is loaded
-    if (mapLoaded) {
-      const routeCoordinates =
-        drawRouteLine && markers.length >= 2
-          ? markers.map((m) => toMapboxLngLat(m) as [number, number])
-          : [];
-
-      const featureCollection = {
-        type: 'FeatureCollection' as const,
-        features:
-          routeCoordinates.length >= 2
-            ? [
-                {
-                  type: 'Feature' as const,
-                  properties: {},
-                  geometry: {
-                    type: 'LineString' as const,
-                    coordinates: routeCoordinates,
-                  },
-                },
-              ]
-            : [],
-      };
-
-      const existingSource = map.getSource(ROUTE_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
-      if (existingSource) {
-        existingSource.setData(featureCollection);
-      } else {
-        map.addSource(ROUTE_SOURCE_ID, {
-          type: 'geojson',
-          data: featureCollection,
-        });
-        map.addLayer({
-          id: ROUTE_LAYER_ID,
-          type: 'line',
-          source: ROUTE_SOURCE_ID,
-          layout: {
-            'line-join': 'round',
-            'line-cap': 'round',
-          },
-          paint: {
-            'line-color': '#0369a1',
-            'line-width': 4,
-            'line-opacity': 0.85,
-          },
-        });
-      }
-    }
-
-    // Frame camera around markers using [lng, lat]
-    if (markers.length === 1) {
-      const [lng, lat] = toMapboxLngLat(markers[0]);
-      map.flyTo({center: [lng, lat], zoom: 14, duration: 400});
-    } else if (markers.length > 1) {
-      const bounds = new mapboxgl.LngLatBounds();
-      for (const m of markers) {
-        const [lng, lat] = toMapboxLngLat(m);
-        bounds.extend([lng, lat]);
-      }
-      map.fitBounds(bounds, {padding: 52, maxZoom: 15, duration: 400});
-    }
-  }, [mapLoaded, markers, drawRouteLine, selectedId]);
-
-  if (mapError) {
-    return (
-      <div
-        role="alert"
-        className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-xs text-amber-900"
-      >
-        <p className="font-semibold">تعذر تحميل خرائط Mapbox GL التفاعلية</p>
-        <p className="mt-1 leading-relaxed text-amber-800">
-          {mapError} تحقق من صلاحية الرمز{' '}
-          <span dir="ltr" className="font-mono font-semibold">
-            VITE_MAPBOX_ACCESS_TOKEN
-          </span>{' '}
-          في إعدادات البيئة.
-        </p>
-      </div>
-    );
+async function fetchOsrmRoute(
+  baseUrl: string,
+  markers: readonly CourierMapMarkerItem[],
+  signal: AbortSignal,
+): Promise<[number, number][]> {
+  const points = sampleRoutePoints(markers);
+  const coordinates = points.map((point) => `${point.lng},${point.lat}`).join(';');
+  const url = `${baseUrl}/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`;
+  const response = await fetch(url, {signal});
+  if (!response.ok) throw new Error('تعذر الاتصال بخدمة OSRM.');
+  const payload = (await response.json()) as {
+    readonly code?: string;
+    readonly routes?: readonly {readonly geometry?: {readonly coordinates?: readonly [number, number][]}}[];
+  };
+  const geometry = payload.routes?.[0]?.geometry?.coordinates;
+  if (payload.code !== 'Ok' || !geometry || geometry.length < 2) {
+    throw new Error('لم يتمكن OSRM من حساب المسار المتوقع.');
   }
-
-  return (
-    <div
-      ref={containerRef}
-      dir="ltr"
-      data-testid="mapbox-canvas-container"
-      className="h-[460px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
-    />
-  );
+  return geometry.map(([lng, lat]): [number, number] => [lat, lng]);
 }
 
 export function CourierMapCanvas({
@@ -360,158 +146,231 @@ export function CourierMapCanvas({
   emptyTitle = 'لا توجد إحداثيات مسجلة في النطاق المحدد',
   emptyDescription = 'تبدأ النقاط بالظهور تلقائيًا بمجرد إرسال المندوب لموقعه أثناء المهام النشطة أو عند تسجيل التسليم.',
 }: CourierMapCanvasProps) {
-  const accessToken = getMapboxAccessToken();
-  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(selectedMarkerId);
-
-  const activeSelectedId = selectedMarkerId ?? internalSelectedId;
-  const handleSelect = (id: string | null) => {
-    setInternalSelectedId(id);
-    if (id && onSelectMarker) {
-      onSelectMarker(id);
-    }
-  };
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.Polyline | null>(null);
+  const osrmLayerRef = useRef<L.Polyline | null>(null);
+  const hasFramedMarkersRef = useRef(false);
+  const onSelectRef = useRef(onSelectMarker);
+  onSelectRef.current = onSelectMarker;
+  const [mapLoaded, setMapLoaded] = useState(false);
+  const [routeError, setRouteError] = useState<string | null>(null);
+  const osrmBaseUrl = getPublicEnvConfig().osrmBaseUrl;
 
   const validMarkers = useMemo(
-    () => markers.filter((m) => isValidCoordinatePair(m.lat, m.lng)),
+    () => markers.filter((marker) => isValidCoordinatePair(marker.lat, marker.lng)),
     [markers],
   );
-
   const totalDistanceKm = useMemo(
     () =>
       drawRouteLine
-        ? computeRouteTotalDistanceKm(validMarkers.map((m) => ({lat: m.lat, lng: m.lng})))
+        ? computeRouteTotalDistanceKm(validMarkers.map(({lat, lng}) => ({lat, lng})))
         : 0,
     [drawRouteLine, validMarkers],
   );
 
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const map = L.map(container, {zoomControl: false}).setView(
+      [DEFAULT_EGYPT_MAP_CENTER.lat, DEFAULT_EGYPT_MAP_CENTER.lng],
+      11,
+    );
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map);
+    L.control.zoom({position: 'topleft'}).addTo(map);
+    L.control.scale({imperial: false}).addTo(map);
+    const markerLayer = L.layerGroup().addTo(map);
+
+    mapRef.current = map;
+    markersLayerRef.current = markerLayer;
+    setMapLoaded(true);
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => map.invalidateSize());
+      resizeObserver.observe(container);
+    }
+
+    return () => {
+      resizeObserver?.disconnect();
+      map.remove();
+      mapRef.current = null;
+      markersLayerRef.current = null;
+      routeLayerRef.current = null;
+      osrmLayerRef.current = null;
+      hasFramedMarkersRef.current = false;
+      setMapLoaded(false);
+    };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = markersLayerRef.current;
+    if (!map || !layer || !mapLoaded) return;
+    layer.clearLayers();
+
+    for (const item of validMarkers) {
+      const markerElement = createMarkerElement(item);
+      markerElement.addEventListener('click', () => onSelectRef.current?.(item.id));
+      const marker = L.marker([item.lat, item.lng], {
+        icon: L.divIcon({
+          className: 'courier-map-marker',
+          html: markerElement,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+        }),
+      }).bindPopup(createPopupDom(item));
+      marker.addTo(layer);
+      if (selectedMarkerId === item.id) marker.openPopup();
+    }
+
+    if (validMarkers.length > 0 && !hasFramedMarkersRef.current) {
+      const points = validMarkers.map((item) => [item.lat, item.lng] as L.LatLngTuple);
+      if (points.length === 1) map.setView(points[0], 14);
+      else map.fitBounds(L.latLngBounds(points), {padding: [36, 36], maxZoom: 15});
+      hasFramedMarkersRef.current = true;
+    } else if (selectedMarkerId) {
+      const selected = validMarkers.find((item) => item.id === selectedMarkerId);
+      if (selected) map.panTo([selected.lat, selected.lng]);
+    }
+  }, [mapLoaded, validMarkers, selectedMarkerId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    routeLayerRef.current?.remove();
+    osrmLayerRef.current?.remove();
+    routeLayerRef.current = null;
+    osrmLayerRef.current = null;
+    setRouteError(null);
+    if (!drawRouteLine || validMarkers.length < 2) return;
+
+    const gpsPoints = validMarkers.map((item) => [item.lat, item.lng] as L.LatLngTuple);
+    routeLayerRef.current = L.polyline(gpsPoints, {
+      color: '#0f766e',
+      weight: 3,
+      opacity: 0.75,
+      dashArray: '6 7',
+    }).addTo(map);
+
+    if (!osrmBaseUrl) return;
+    const controller = new AbortController();
+    void fetchOsrmRoute(osrmBaseUrl, validMarkers, controller.signal)
+      .then((points) => {
+        if (controller.signal.aborted || !mapRef.current) return;
+        osrmLayerRef.current = L.polyline(points, {
+          color: '#1d4ed8',
+          weight: 5,
+          opacity: 0.9,
+        }).addTo(mapRef.current);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setRouteError(error instanceof Error ? error.message : 'تعذر حساب المسار المتوقع.');
+      });
+
+    return () => controller.abort();
+  }, [mapLoaded, drawRouteLine, validMarkers, osrmBaseUrl]);
+
   return (
     <div className="space-y-4">
-      {accessToken ? (
-        <InteractiveMapboxViewport
-          accessToken={accessToken}
-          markers={validMarkers}
-          drawRouteLine={drawRouteLine}
-          selectedId={activeSelectedId}
-          onSelect={handleSelect}
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div
+          ref={containerRef}
+          dir="ltr"
+          data-testid="leaflet-map-container"
+          data-map-provider="openstreetmap"
+          aria-label="خريطة مواقع المندوبين من OpenStreetMap"
+          className="h-[460px] w-full bg-slate-100"
         />
-      ) : (
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
-            <div className="flex items-start gap-3">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-slate-700">
-                <MapPinned className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  لوحة التتبع والإحداثيات (وضع التهيئة الميدانية لـ Mapbox GL JS)
-                </h2>
-                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600">
-                  لعرض الخريطة التفاعلية من Mapbox GL JS مباشرة هنا، أضف رمز المتصفح العام{' '}
-                  <span dir="ltr" className="font-mono font-semibold text-slate-800">
-                    VITE_MAPBOX_ACCESS_TOKEN
-                  </span>{' '}
-                  (يبدأ بـ <span dir="ltr" className="font-mono">pk.</span>) في إعدادات البيئة. تبقى جميع
-                  الإحداثيات وروابط الفتح المباشر في الخرائط متاحة أدناه دون توقف.
-                </p>
-              </div>
-            </div>
+        {routeError ? (
+          <p role="status" className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+            {routeError} ما زال خط الحركة المسجل ظاهرًا على الخريطة.
+          </p>
+        ) : null}
+        {drawRouteLine && validMarkers.length > 1 && !osrmBaseUrl ? (
+          <p className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">
+            يعرض الخط المتقطع نقاط GPS المسجلة. لإظهار الطريق المتوقع عبر OSRM، أضف عنوان خدمة OSRM الخاصة بكم في
+            <span dir="ltr" className="mx-1 font-mono">VITE_OSRM_BASE_URL</span>.
+          </p>
+        ) : null}
+      </section>
 
-            {drawRouteLine && validMarkers.length >= 2 && (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                <span className="text-slate-500">المسافة التقديرية للمسار: </span>
-                <span className="font-mono-tabular font-bold text-slate-900">
-                  {totalDistanceKm.toFixed(2)} كم
+      {validMarkers.length === 0 ? (
+        <section className="rounded-xl border border-slate-200 bg-white px-4 py-7 text-center">
+          <MapPinned className="mx-auto h-7 w-7 text-slate-300" />
+          <p className="mt-2 text-sm font-semibold text-slate-700">{emptyTitle}</p>
+          <p className="mt-1 text-xs text-slate-500">{emptyDescription}</p>
+        </section>
+      ) : (
+        <section className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {validMarkers.slice(-100).map((item) => {
+            const palette = PIN_TONE_STYLES[item.tone];
+            const isSelected = selectedMarkerId === item.id;
+            return (
+              <div
+                key={item.id}
+                className={`rounded-lg border p-3.5 text-right transition-colors ${
+                  isSelected ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white'
+                }`}
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectMarker?.(item.id)}
+                    className="flex min-w-0 items-center gap-2 text-right"
+                  >
+                    <span
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono-tabular text-[11px] font-bold text-white"
+                      style={{backgroundColor: palette.bg}}
+                    >
+                      {item.orderNumber ?? '•'}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-xs font-semibold text-slate-900">{item.title}</span>
+                      <span className="block text-[11px] text-slate-500">{palette.label}</span>
+                    </span>
+                  </button>
+                  <a
+                    href={buildExternalMapPinUrl(item.lat, item.lng)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => event.stopPropagation()}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    <span>خريطة</span>
+                  </a>
+                </span>
+                <span className="mt-2 block text-xs text-slate-700">{item.subtitle}</span>
+                <span className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 font-mono-tabular text-[11px] text-slate-500">
+                  <span dir="ltr">{formatCoordinatesLabel(item.lat, item.lng)}</span>
+                  {item.shipmentNumber ? <span className="font-semibold text-sky-700">{item.shipmentNumber}</span> : null}
                 </span>
               </div>
-            )}
-          </div>
-
-          {validMarkers.length === 0 ? (
-            <div className="py-12 text-center">
-              <Navigation className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="mt-3 text-sm font-semibold text-slate-800">{emptyTitle}</p>
-              <p className="mt-1 text-xs text-slate-500">{emptyDescription}</p>
-            </div>
-          ) : (
-            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {validMarkers.map((item) => {
-                const palette = PIN_TONE_STYLES[item.tone];
-                const isSelected = activeSelectedId === item.id;
-                return (
-                  <div
-                    key={item.id}
-                    onClick={() => handleSelect(item.id)}
-                    className={`cursor-pointer rounded-lg border p-3.5 transition-colors ${
-                      isSelected
-                        ? 'border-slate-900 bg-slate-50'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md font-mono-tabular text-[11px] font-bold text-white"
-                          style={{backgroundColor: palette.bg}}
-                        >
-                          {item.orderNumber !== undefined ? item.orderNumber : '•'}
-                        </span>
-                        <div>
-                          <p className="text-xs font-semibold text-slate-900">{item.title}</p>
-                          <p className="text-[11px] text-slate-500">{palette.label}</p>
-                        </div>
-                      </div>
-
-                      <a
-                        href={buildExternalMapPinUrl(item.lat, item.lng)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
-                      >
-                        <ExternalLink className="h-3 w-3" />
-                        <span>خريطة</span>
-                      </a>
-                    </div>
-
-                    <p className="mt-2 text-xs text-slate-700">{item.subtitle}</p>
-
-                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 font-mono-tabular text-[11px] text-slate-500">
-                      <span dir="ltr">{formatCoordinatesLabel(item.lat, item.lng)}</span>
-                      {item.accuracyMeters !== null && item.accuracyMeters !== undefined && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>دقة {Math.round(item.accuracyMeters)}م</span>
-                        </>
-                      )}
-                      {item.shipmentNumber && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-sky-700">{item.shipmentNumber}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+            );
+          })}
         </section>
       )}
 
-      {validMarkers.length > 0 && drawRouteLine && accessToken && (
+      {validMarkers.length > 0 && drawRouteLine ? (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
           <div className="flex items-center gap-2">
             <RouteIcon className="h-4 w-4 text-sky-700" />
-            <span>
-              إجمالي النقاط المرصودة:{' '}
-              <strong className="font-mono-tabular text-slate-900">{validMarkers.length}</strong>
-            </span>
+            <span>إجمالي النقاط المرصودة: <strong className="font-mono-tabular text-slate-900">{validMarkers.length}</strong></span>
           </div>
           <div className="font-mono-tabular">
             المسافة التقديرية بين النقاط: <strong className="text-slate-900">{totalDistanceKm.toFixed(2)} كم</strong>
           </div>
+          {!osrmBaseUrl ? <Navigation className="h-4 w-4 text-slate-400" aria-label="المسار المسجل فقط" /> : null}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

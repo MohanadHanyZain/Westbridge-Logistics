@@ -1,5 +1,4 @@
 import {useEffect, useState, type ReactNode} from 'react';
-import {BRAND_CONFIG} from '@/config/brand';
 
 interface DirectionProviderProps {
   children: ReactNode;
@@ -14,16 +13,10 @@ export function DirectionProvider({children}: DirectionProviderProps) {
     const locale = localStorage.getItem('shipflow_locale') === 'en' ? 'en' : 'ar';
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = locale === 'ar' ? 'ar' : 'en';
-    document.title = locale === 'ar'
-      ? `${BRAND_CONFIG.appName} | منصة إدارة عمليات الشحن`
-      : `${BRAND_CONFIG.appName} | Shipping Operations Platform`;
 
     const syncLocale = () => {
       const nextLocale = localStorage.getItem('shipflow_locale') === 'en' ? 'en' : 'ar';
       setLocale(nextLocale);
-      document.title = nextLocale === 'ar'
-        ? `${BRAND_CONFIG.appName} | منصة إدارة عمليات الشحن`
-        : `${BRAND_CONFIG.appName} | Shipping Operations Platform`;
     };
     window.addEventListener('shipflow-language-change', syncLocale);
     return () => {

@@ -491,6 +491,35 @@ export async function getLiveCouriersPositions(
   }));
 }
 
+export function subscribeToCourierLocationEvents(
+  tenantId: string,
+  onLocationChanged: (courierId: string) => void,
+): () => void {
+  const client = requireClient();
+  const channel = client
+    .channel(`courier-location-events:${tenantId}:${Date.now()}`)
+    .on(
+      'postgres_changes',
+      {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'courier_location_events',
+        filter: `tenant_id=eq.${tenantId}`,
+      },
+      (payload) => {
+        const row = payload.new as {readonly tenant_id?: unknown; readonly courier_id?: unknown};
+        if (row.tenant_id === tenantId && typeof row.courier_id === 'string') {
+          onLocationChanged(row.courier_id);
+        }
+      },
+    )
+    .subscribe();
+
+  return () => {
+    void client.removeChannel(channel);
+  };
+}
+
 export async function listCourierMovementsTimeline(
   tenantId: string,
   courierId: string,
@@ -528,7 +557,7 @@ export async function getTenantMapsSettings(tenantId: string): Promise<TenantMap
     return {
       tenant_id: tenantId,
       location_retention_days: 90,
-      gps_ping_interval_seconds: 60,
+      gps_ping_interval_seconds: 5,
       require_gps_on_delivery: false,
     };
   }
@@ -536,7 +565,7 @@ export async function getTenantMapsSettings(tenantId: string): Promise<TenantMap
   return {
     tenant_id: tenantId,
     location_retention_days: Number(row.location_retention_days ?? 90),
-    gps_ping_interval_seconds: Number(row.gps_ping_interval_seconds ?? 60),
+    gps_ping_interval_seconds: Number(row.gps_ping_interval_seconds ?? 5),
     require_gps_on_delivery: Boolean(row.require_gps_on_delivery),
   };
 }

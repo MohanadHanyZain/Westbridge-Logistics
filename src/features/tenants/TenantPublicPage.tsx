@@ -2,6 +2,7 @@ import {LoadingState} from '@/components/ui/LoadingState';
 import {useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {useTenantSlug} from '@/lib/tenant/TenantRuntimeContext';
+import {applyCompanyDocumentMeta} from '@/lib/tenant/documentMeta';
 import {buildTenantBasePath} from '@/config/brand';
 import * as tenantService from '@/features/tenants/tenantService';
 import {EGYPTIAN_BANKS, type PayoutMethod} from '@/types/pricing';
@@ -159,6 +160,10 @@ export function TenantPublicPage() {
     document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    applyCompanyDocumentMeta(tenant?.name ?? companySlug, branding.logo_path, tenant?.public_tagline);
+  }, [companySlug, tenant?.name, tenant?.public_tagline, branding.logo_path]);
 
   useEffect(() => {
     if (branding.storefront_config.content_animation === 'none') return;

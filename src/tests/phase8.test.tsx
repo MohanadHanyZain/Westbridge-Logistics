@@ -751,13 +751,15 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
 
     // Bound courier does NOT see staff courier preview dropdown
     expect(screen.queryByLabelText('معاينة مهام المندوب:')).not.toBeInTheDocument();
-    expect(mockListCourierMyTasks).toHaveBeenCalledWith(tenantAlpha.id, null);
+    expect(mockListCourierMyTasks).toHaveBeenCalledWith(tenantAlpha.id, 'crr-1');
 
     // Quick barcode scan opens POD execution modal directly
-    fireEvent.change(screen.getByLabelText('مسح باركود الشحنة'), {
+    fireEvent.click(screen.getByRole('button', {name: 'مسح باركود الشحنة'}));
+    fireEvent.change(screen.getByPlaceholderText('SHP-0001234 أو رمز الباركود'), {
       target: {value: 'SFB-80180180'},
     });
-    fireEvent.click(screen.getByRole('button', {name: 'فتح تنفيذ الشحنة'}));
+    fireEvent.click(screen.getByRole('button', {name: 'فتح'}));
+    fireEvent.click(screen.getByRole('button', {name: 'تم التسليم'}));
 
     await waitFor(() => {
       expect(screen.getByRole('dialog')).toBeInTheDocument();

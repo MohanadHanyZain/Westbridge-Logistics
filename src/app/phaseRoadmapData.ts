@@ -102,7 +102,7 @@ export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
   {
     phaseNumber: 14,
     title: 'الخرائط وتحركات المندوبين',
-    summary: 'Mapbox GL JS، تتبع مسارات المندوبين خلال المهام، وسجل المواقع.',
+    summary: 'Leaflet وOpenStreetMap، التتبع اللحظي للمندوبين، وسجل المواقع.',
     status: PhaseStatus.APPROVED,
     hasOpenDecisions: false,
   },
@@ -234,7 +234,7 @@ export const APPROVED_DECISIONS: readonly ApprovedDecisionSummary[] = [
   {
     code: 'ADR-022',
     title: 'الخرائط وتتبع مواقع المندوبين الميداني (GPS)',
-    decision: 'تسجيل إحداثيات المندوب أثناء المهام النشطة فقط بموافقته مع الدقة والمصدر، واحتفاظ افتراضي 90 يومًا (7–365) عبر مكتبة Mapbox GL JS (mapbox-gl) بترتيب [lng, lat] ورمز عام VITE_MAPBOX_ACCESS_TOKEN.',
+    decision: 'تسجيل إحداثيات المندوب أثناء المهام النشطة فقط بموافقته كل 5 ثوانٍ، وحفظ المسارات في قاعدة البيانات وعرضها عبر Leaflet وOpenStreetMap. حساب الطريق المتوقع يستخدم خدمة OSRM خاصة يحددها مالك المنصة.',
   },
   {
     code: 'ADR-023',

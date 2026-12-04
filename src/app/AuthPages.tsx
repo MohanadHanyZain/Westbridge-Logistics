@@ -290,15 +290,18 @@ export function TenantLoginPage() {
 
   const activeBranding = branding ?? normalizePublicBranding(null);
   const brandVars = brandCssVars(activeBranding);
-  const brandColor = activeBranding.primary_color;
+  const isRegistration = mode === 'register';
+  const brandColor = isRegistration ? activeBranding.primary_color : '#2876D2';
   const registrationAllowed = Boolean(tenant.allow_client_self_registration);
 
   return (
     <div
       style={{
-        ...brandVars,
-        fontFamily: fontStack(activeBranding.font_family),
-        backgroundColor: 'color-mix(in srgb, var(--tenant-brand) 6%, #f2f4f7)',
+        ...(isRegistration ? brandVars : {}),
+        fontFamily: isRegistration ? fontStack(activeBranding.font_family) : undefined,
+        backgroundColor: isRegistration
+          ? 'color-mix(in srgb, var(--tenant-brand) 6%, #f2f4f7)'
+          : '#F3F6FA',
       }}
       className="flex min-h-screen items-center justify-center px-5 py-10"
     >

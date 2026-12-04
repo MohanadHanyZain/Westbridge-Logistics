@@ -4,13 +4,11 @@ import {MemoryRouter} from 'react-router-dom';
 import {AppRoutes} from '@/App';
 import {CourierMapCanvas} from '@/features/couriers/CourierMapCanvas';
 import {
-  DEFAULT_EGYPT_MAPBOX_CENTER,
+  DEFAULT_EGYPT_MAP_CENTER,
   buildExternalMapPinUrl,
   computeDistanceKm,
   computeRouteTotalDistanceKm,
   isValidCoordinatePair,
-  isValidMapboxPublicToken,
-  toMapboxLngLat,
 } from '@/lib/maps';
 import {AccountSubjectType, PermissionScope} from '@/types/common';
 import type {
@@ -39,63 +37,35 @@ const mockListCourierMyTasks = vi.fn();
 const mockRecordDeliveryExecution = vi.fn();
 const mockGetTenantMessagingSettings = vi.fn();
 
-const mockMapInstance = {
-  addControl: vi.fn(),
-  on: vi.fn((event: string, cb: () => void) => {
-    if (event === 'load') cb();
-  }),
-  addSource: vi.fn(),
-  addLayer: vi.fn(),
-  getSource: vi.fn(() => undefined),
-  flyTo: vi.fn(),
-  fitBounds: vi.fn(),
-  resize: vi.fn(),
-  remove: vi.fn(),
-};
-const mockMapConstructor = vi.fn((_opts?: unknown) => mockMapInstance);
-const mockMarkerSetLngLat = vi.fn();
-const mockMarkerInstance = {
-  setLngLat: vi.fn((coords: [number, number]) => {
-    mockMarkerSetLngLat(coords);
-    return mockMarkerInstance;
-  }),
-  setPopup: vi.fn(() => mockMarkerInstance),
-  addTo: vi.fn(() => mockMarkerInstance),
-  togglePopup: vi.fn(),
-  remove: vi.fn(),
-};
-const mockBoundsExtend = vi.fn();
-
-vi.mock('mapbox-gl', () => {
-  const MapMock = function (this: unknown, opts: unknown) {
-    return mockMapConstructor(opts);
+vi.mock('leaflet', () => {
+  const map: Record<string, unknown> = {};
+  Object.assign(map, {
+    setView: vi.fn(() => map),
+    fitBounds: vi.fn(() => map),
+    panTo: vi.fn(() => map),
+    invalidateSize: vi.fn(),
+    remove: vi.fn(),
+  });
+  const layer = {addTo: vi.fn(() => layer), clearLayers: vi.fn()};
+  const marker = {
+    bindPopup: vi.fn(() => marker),
+    addTo: vi.fn(() => marker),
+    openPopup: vi.fn(() => marker),
   };
-  const MarkerMock = function (this: unknown) {
-    return mockMarkerInstance;
-  };
-  const PopupMock = function (this: unknown) {
-    return {
-      setDOMContent: vi.fn().mockReturnThis(),
-      on: vi.fn().mockReturnThis(),
-    };
-  };
-  const NavigationControlMock = function (this: unknown) {
-    return {};
-  };
-  const LngLatBoundsMock = function (this: unknown) {
-    return {
-      extend: mockBoundsExtend,
-    };
-  };
-
+  const polyline = {addTo: vi.fn(() => polyline), remove: vi.fn()};
   return {
     default: {
-      accessToken: '',
-      Map: MapMock,
-      Marker: MarkerMock,
-      Popup: PopupMock,
-      NavigationControl: NavigationControlMock,
-      LngLatBounds: LngLatBoundsMock,
+      map: vi.fn(() => map),
+      tileLayer: vi.fn(() => ({addTo: vi.fn()})),
+      control: {
+        zoom: vi.fn(() => ({addTo: vi.fn()})),
+        scale: vi.fn(() => ({addTo: vi.fn()})),
+      },
+      layerGroup: vi.fn(() => layer),
+      marker: vi.fn(() => marker),
+      divIcon: vi.fn((options: unknown) => options),
+      polyline: vi.fn(() => polyline),
+      latLngBounds: vi.fn((points: unknown) => points),
     },
   };
 });
@@ -311,7 +281,7 @@ const timelineSample: CourierMovementsTimelineResult = {
 const defaultMapsSettings: TenantMapsSettingsRecord = {
   tenant_id: 'ten-alpha',
   location_retention_days: 90,
-  gps_ping_interval_seconds: 60,
+  gps_ping_interval_seconds: 5,
   require_gps_on_delivery: false,
 };
 
@@ -331,7 +301,7 @@ const defaultMessagingSettings: TenantMessagingSettings = {
   notify_on_settlement: true,
 };
 
-describe('Phase 14 - Mapbox GL JS, Live Courier Movements & GPS Retention', () => {
+describe('Phase 14 - Leaflet, Live Courier Movements & GPS Retention', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -398,14 +368,8 @@ describe('Phase 14 - Mapbox GL JS, Live Courier Movements & GPS Retention', () =
     mockGetTenantMessagingSettings.mockResolvedValue(defaultMessagingSettings);
   });
 
-  it('validates Mapbox [lng, lat] order helpers, pk.* token validator, and Haversine distances cleanly', () => {
-    expect(DEFAULT_EGYPT_MAPBOX_CENTER).toEqual([31.235712, 30.04442]);
-    expect(toMapboxLngLat({lat: 30.04442, lng: 31.235712})).toEqual([31.235712, 30.04442]);
-
-    expect(isValidMapboxPublicToken('pk.eyJ1IjoidGVzdCJ9.sig123')).toBe(true);
-    expect(isValidMapboxPublicToken('pk.eyJ1IjoidGVzdCJ9.[Redacted]')).toBe(false);
-    expect(isValidMapboxPublicToken('sk.secret_token.123')).toBe(false);
-
+  it('validates coordinates, route distance, and OpenStreetMap pin links', () => {
+    expect(DEFAULT_EGYPT_MAP_CENTER).toEqual({lat: 30.04442, lng: 31.235712});
     expect(isValidCoordinatePair(30.04442, 31.235712)).toBe(true);
     expect(isValidCoordinatePair(95, 31.2)).toBe(false);
     expect(isValidCoordinatePair(30, 190)).toBe(false);
@@ -429,9 +393,7 @@ describe('Phase 14 - Mapbox GL JS, Live Courier Movements & GPS Retention', () =
     );
   });
 
-  it('initializes Mapbox GL JS strictly with [lng, lat] order for center, markers, bounds, and route GeoJSON', () => {
-    vi.stubEnv('VITE_MAPBOX_ACCESS_TOKEN', 'pk.headerPart.signaturePart');
-
+  it('renders the courier route on Leaflet with OpenStreetMap tiles', () => {
     render(
       <CourierMapCanvas
         drawRouteLine={true}
@@ -458,36 +420,9 @@ describe('Phase 14 - Mapbox GL JS, Live Courier Movements & GPS Retention', () =
       />,
     );
 
-    expect(screen.getByTestId('mapbox-canvas-container')).toBeInTheDocument();
-    expect(mockMapConstructor).toHaveBeenCalledWith(
-      expect.objectContaining({
-        style: 'mapbox://styles/mapbox/streets-v12',
-        center: [31.32967, 30.06263],
-      }),
-    );
-    expect(mockMarkerSetLngLat).toHaveBeenNthCalledWith(1, [31.235712, 30.04442]);
-    expect(mockMarkerSetLngLat).toHaveBeenNthCalledWith(2, [31.32967, 30.06263]);
-    expect(mockBoundsExtend).toHaveBeenNthCalledWith(1, [31.235712, 30.04442]);
-    expect(mockBoundsExtend).toHaveBeenNthCalledWith(2, [31.32967, 30.06263]);
-    expect(mockMapInstance.addSource).toHaveBeenCalledWith(
-      'courier-route-source',
-      expect.objectContaining({
-        type: 'geojson',
-        data: expect.objectContaining({
-          features: [
-            expect.objectContaining({
-              geometry: {
-                type: 'LineString',
-                coordinates: [
-                  [31.235712, 30.04442],
-                  [31.32967, 30.06263],
-                ],
-              },
-            }),
-          ],
-        }),
-      }),
-    );
+    expect(screen.getByTestId('leaflet-map-container')).toHaveAttribute('data-map-provider', 'openstreetmap');
+    expect(screen.getByText('بداية الوردية')).toBeInTheDocument();
+    expect(screen.getByText('نقطة تسليم')).toBeInTheDocument();
   });
 
   it('renders live couriers map fallback, switches to timeline view, and records manual pin', async () => {
@@ -502,10 +437,7 @@ describe('Phase 14 - Mapbox GL JS, Live Courier Movements & GPS Retention', () =
       expect(screen.getAllByText('SHP-0001401').length).toBeGreaterThanOrEqual(1);
     });
 
-    // Fallback tracking board renders live coordinates cleanly
-    expect(
-      screen.getByText('لوحة التتبع والإحداثيات (وضع التهيئة الميدانية لـ Mapbox GL JS)'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('leaflet-map-container')).toBeInTheDocument();
 
     // Switch to timeline via row action
     fireEvent.click(screen.getByRole('button', {name: 'عرض المسار'}));
@@ -562,7 +494,7 @@ describe('Phase 14 - Mapbox GL JS, Live Courier Movements & GPS Retention', () =
     mockGetTenantMapsSettings.mockResolvedValue({
       tenant_id: 'ten-alpha',
       location_retention_days: 60,
-      gps_ping_interval_seconds: 30,
+      gps_ping_interval_seconds: 5,
       require_gps_on_delivery: true,
     });
 
@@ -690,9 +622,7 @@ describe('Phase 14 - Mapbox GL JS, Live Courier Movements & GPS Retention', () =
 
     // Open route map tab
     fireEvent.click(screen.getByRole('button', {name: /خريطة مساري/}));
-    expect(
-      screen.getByText('لوحة التتبع والإحداثيات (وضع التهيئة الميدانية لـ Mapbox GL JS)'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('leaflet-map-container')).toBeInTheDocument();
 
     // Go back to shipments & execute delivery with required GPS check
     fireEvent.click(screen.getByRole('button', {name: /شحنات المهام المسندة/}));
@@ -744,16 +674,13 @@ describe('Phase 14 - Mapbox GL JS, Live Courier Movements & GPS Retention', () =
     fireEvent.change(screen.getByLabelText('مدة الاحتفاظ بسجل مواقع المندوبين (بالأيام)'), {
       target: {value: '45'},
     });
-    fireEvent.change(screen.getByLabelText('فاصل تحديث الموقع الميداني (بالثواني)'), {
-      target: {value: '30'},
-    });
     fireEvent.click(screen.getByLabelText(/إلزام توثيق إحداثيات GPS عند تسجيل التسليم/));
     fireEvent.click(screen.getByRole('button', {name: 'حفظ سياسة المواقع'}));
 
     await waitFor(() => {
       expect(mockUpdateTenantMapsSettings).toHaveBeenCalledWith('ten-alpha', {
         location_retention_days: 45,
-        gps_ping_interval_seconds: 30,
+        gps_ping_interval_seconds: 5,
         require_gps_on_delivery: true,
       });
     });

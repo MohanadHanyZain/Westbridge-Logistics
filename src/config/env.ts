@@ -8,7 +8,7 @@ export interface PublicEnvConfig {
   readonly supabaseAnonKey: string | null;
   readonly googleMapsApiKey: string | null;
   readonly isSupabaseConfigured: boolean;
-  readonly mapboxAccessToken: string | null;
+  readonly osrmBaseUrl: string | null;
   readonly platformBaseDomain: string | null;
   readonly isMapsConfigured: boolean;
 }
@@ -53,11 +53,22 @@ function sanitizePlatformBaseDomain(raw: string | null): string | null {
   return cleaned;
 }
 
+function sanitizeOsrmBaseUrl(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    return url.toString().replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
 export function getPublicEnvConfig(): PublicEnvConfig {
   const supabaseUrl = readPublicEnv('VITE_SUPABASE_URL');
   const supabaseAnonKey = readPublicEnv('VITE_SUPABASE_ANON_KEY');
   const googleMapsApiKey = readPublicEnv('VITE_GOOGLE_MAPS_API_KEY');
-  const mapboxAccessToken = readPublicEnv('VITE_MAPBOX_ACCESS_TOKEN');
+  const osrmBaseUrl = sanitizeOsrmBaseUrl(readPublicEnv('VITE_OSRM_BASE_URL'));
   const platformBaseDomain = sanitizePlatformBaseDomain(
     readPublicEnv('VITE_PLATFORM_BASE_DOMAIN'),
   );
@@ -66,10 +77,10 @@ export function getPublicEnvConfig(): PublicEnvConfig {
     supabaseUrl,
     supabaseAnonKey,
     googleMapsApiKey,
-    mapboxAccessToken,
+    osrmBaseUrl,
     platformBaseDomain,
     isSupabaseConfigured: Boolean(supabaseUrl && supabaseAnonKey),
-    isMapsConfigured: Boolean(googleMapsApiKey || mapboxAccessToken),
+    isMapsConfigured: true,
   };
 }
 

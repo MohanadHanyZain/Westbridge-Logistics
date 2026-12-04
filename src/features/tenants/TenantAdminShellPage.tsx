@@ -15,8 +15,6 @@ import type {MyTenantPermissionsBundle} from '@/types/security';
 import type {TenantCompanyProfile} from '@/types/companyProfile';
 import {getUnreadNotificationsCount, subscribeToMessagingUpdates} from '@/features/messaging/messagingService';
 import {
-  brandCssVars,
-  fontStack,
   getTenantBranding,
   normalizePublicBranding,
 } from '@/features/tenants/brandingService';
@@ -121,7 +119,7 @@ function SidebarRow({
       className={({isActive}) =>
         [
           'group relative flex items-center rounded-lg transition-colors duration-150',
-          depth ? 'gap-2.5 px-3 py-1.5 text-[12.5px]' : 'gap-2.5 px-3 py-2 text-[13px]',
+          depth ? 'px-3 py-1.5 text-[12.5px]' : 'gap-2.5 px-3 py-2 text-[13px]',
           isActive
             ? 'font-bold text-[var(--tenant-brand)]'
             : 'font-medium text-slate-600 hover:text-[var(--tenant-brand)]',
@@ -136,12 +134,14 @@ function SidebarRow({
               isActive ? 'opacity-100' : 'opacity-0'
             }`}
           />
-          <Icon
-            strokeWidth={1.9}
-            className={`shrink-0 transition-colors ${depth ? 'h-3.5 w-3.5' : 'h-[17px] w-[17px]'} ${
-              isActive ? 'text-[var(--tenant-brand)]' : 'text-slate-400 group-hover:text-[var(--tenant-brand)]'
-            }`}
-          />
+          {!depth ? (
+            <Icon
+              strokeWidth={1.9}
+              className={`h-[17px] w-[17px] shrink-0 transition-colors ${
+                isActive ? 'text-[var(--tenant-brand)]' : 'text-slate-400 group-hover:text-[var(--tenant-brand)]'
+              }`}
+            />
+          ) : null}
           <span className="truncate">{item.label}</span>
         </>
       )}
@@ -405,6 +405,7 @@ export function TenantAdminShellPage() {
     isCourierAccount &&
     location.pathname !== courierPortalPath &&
     location.pathname !== `${basePath}/messaging` &&
+    location.pathname !== `${basePath}/notifications` &&
     location.pathname !== `${basePath}/settings`
   ) {
     return <Navigate to={courierPortalPath} replace />;
@@ -659,8 +660,7 @@ export function TenantAdminShellPage() {
 
       <div className="shrink-0 border-t border-slate-200/80 p-2.5">
         <div className="rounded-xl bg-[#F3F6FA] px-3 py-2.5">
-          <p className="text-[10.5px] font-semibold text-slate-500">منظومة إدارة الشحن والتوصيل</p>
-          <p className="mt-0.5 text-[10px] font-bold text-slate-400">تطوير ركيز Rakeez 2026</p>
+          <p className="text-[10px] font-bold text-slate-400">تطوير ركيز Rakeez 2026</p>
         </div>
       </div>
     </div>
@@ -678,10 +678,6 @@ export function TenantAdminShellPage() {
     <TenantWorkspaceProvider value={workspaceValue}>
       <div
         data-app-theme={theme}
-        style={{
-          ...(tenantBranding ? brandCssVars(tenantBranding) : {}),
-          fontFamily: tenantBranding ? fontStack(tenantBranding.font_family) : undefined,
-        }}
         className="tenant-app-shell flex min-h-screen text-slate-900"
       >
         <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-l border-slate-200/80 bg-white lg:block print:hidden">

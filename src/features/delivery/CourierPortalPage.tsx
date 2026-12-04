@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
 import {BarcodeScanDialog} from '@/components/ui/BarcodeScanDialog';
@@ -14,9 +14,13 @@ import {
   listCourierPayableCommissions,
   listCourierUncollectedCashShipments,
 } from '@/features/finance/financeService';
-import {getTenantMapsSettings, recordCourierLocationEvent} from '@/features/couriers/couriersService';
+import {
+  getTenantMapsSettings,
+  listCourierMovementsTimeline,
+  recordCourierLocationEvent,
+} from '@/features/couriers/couriersService';
 import {getBrowserDeviceFingerprint} from '@/lib/maps';
-import {CourierMapCanvas} from '@/features/couriers/CourierMapCanvas';
+import {CourierMapCanvas, type CourierMapMarkerItem} from '@/features/couriers/CourierMapCanvas';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {formatDateTime} from '@/lib/formatters';
 import type {DeliveryExceptionReasonRecord} from '@/types/definitions';
@@ -32,6 +36,7 @@ import type {
   PayableCommissionShipmentItem,
   UncollectedCashShipmentItem,
 } from '@/types/finance';
+import type {CourierMovementsTimelineResult} from '@/types/couriers';
 import type {TenantMapsSettingsRecord} from '@/types/couriers';
 import {
   SHIPMENT_STATUS_LABELS,
@@ -79,6 +84,14 @@ export function CourierPortalPage() {
 
   const [feed, setFeed] = useState<CourierPortalTasksFeed | null>(null);
   const [shiftBusy, setShiftBusy] = useState(false);
+  const [gpsSharing, setGpsSharing] = useState(false);
+  const [mapLoading, setMapLoading] = useState(false);
+  const [mapTimeline, setMapTimeline] = useState<CourierMovementsTimelineResult | null>(null);
+  const [currentGpsMarker, setCurrentGpsMarker] = useState<{
+    readonly lat: number;
+    readonly lng: number;
+    readonly recordedAt: string;
+  } | null>(null);
   const [exceptionReasons, setExceptionReasons] = useState<readonly DeliveryExceptionReasonRecord[]>([]);
   const [policy, setPolicy] = useState<TenantDeliveryPolicyRecord>({
     tenant_id: tenant.id,
@@ -89,7 +102,7 @@ export function CourierPortalPage() {
   const [mapsPolicy, setMapsPolicy] = useState<TenantMapsSettingsRecord>({
     tenant_id: tenant.id,
     location_retention_days: 90,
-    gps_ping_interval_seconds: 60,
+    gps_ping_interval_seconds: 5,
     require_gps_on_delivery: false,
   });
   const [custody, setCustody] = useState<CourierCustodyOverviewRecord | null>(null);
@@ -113,6 +126,12 @@ export function CourierPortalPage() {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`;
   });
   const [dateTo, setDateTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [mapDateFrom, setMapDateFrom] = useState(() => new Date().toISOString().slice(0, 10));
+  const [mapDateTo, setMapDateTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const gpsTimerRef = useRef<number | null>(null);
+  const gpsCaptureBusyRef = useRef(false);
+  const firstGpsPointRef = useRef(true);
+  const gpsMountedRef = useRef(true);
 
   const courierId = boundCourierId ?? feed?.courier?.id ?? null;
 
@@ -228,40 +247,145 @@ export function CourierPortalPage() {
     };
   }, [unsettled, vouchers, payouts, commissions, custody, dateFrom, dateTo]);
 
-  const handleShareShiftGps = async () => {
-    if (!boundCourierId) return;
-    setShiftBusy(true);
-    setError(null);
-    setFeedback(null);
+  const captureCourierLocation = useCallback(async () => {
+    if (!boundCourierId || gpsCaptureBusyRef.current || !navigator.geolocation) return;
+    gpsCaptureBusyRef.current = true;
     try {
       const coords = await new Promise<GeolocationCoordinates>((resolve, reject) => {
-        if (!navigator.geolocation) {
-          reject(new Error('المتصفح لا يدعم تحديد الموقع.'));
-          return;
-        }
         navigator.geolocation.getCurrentPosition(
           (position) => resolve(position.coords),
-          (geoError) => reject(new Error(geoError.message)),
-          {enableHighAccuracy: true, timeout: 10000, maximumAge: 15000},
+          (geoError) => reject(new Error(geoError.message || 'تعذر تحديد موقع الجهاز.')),
+          {enableHighAccuracy: true, timeout: 10000, maximumAge: 0},
         );
       });
-      await recordCourierLocationEvent(tenant.id, {
+      const eventType = firstGpsPointRef.current ? 'shift_start' : 'ping';
+      const record = await recordCourierLocationEvent(tenant.id, {
         courier_id: boundCourierId,
-        event_type: 'shift_start',
+        event_type: eventType,
         lat: Number(coords.latitude.toFixed(6)),
         lng: Number(coords.longitude.toFixed(6)),
         accuracy_meters: Number.isFinite(coords.accuracy) ? Number(coords.accuracy.toFixed(1)) : null,
+        speed_mps: coords.speed !== null && Number.isFinite(coords.speed) ? Number(coords.speed.toFixed(2)) : null,
+        heading_deg: coords.heading !== null && Number.isFinite(coords.heading) ? Number(coords.heading.toFixed(1)) : null,
         source: 'gps_browser',
         device_fingerprint: getBrowserDeviceFingerprint(),
         device_label: 'بوابة المندوب',
       });
-      setFeedback('تم تسجيل بداية الوردية ومشاركة موقعك مع الشركة.');
+      if (!gpsMountedRef.current) return;
+      firstGpsPointRef.current = false;
+      setCurrentGpsMarker({lat: record.lat, lng: record.lng, recordedAt: record.recorded_at});
+      setMapTimeline((previous) =>
+        previous
+          ? {...previous, events: [...previous.events, record]}
+          : previous,
+      );
+      if (eventType === 'shift_start') {
+        setFeedback('بدأت مشاركة موقعك؛ يتم تسجيله كل 5 ثوانٍ أثناء بقاء البوابة مفتوحة.');
+      }
+      setError(null);
     } catch (err) {
-      setError(err instanceof Error && err.message ? `تعذر مشاركة الموقع: ${err.message}` : 'تعذر مشاركة الموقع.');
+      if (gpsMountedRef.current) {
+        setError(err instanceof Error ? `تعذر تسجيل موقعك: ${err.message}` : 'تعذر تسجيل موقعك.');
+      }
     } finally {
-      setShiftBusy(false);
+      gpsCaptureBusyRef.current = false;
     }
+  }, [tenant.id, boundCourierId]);
+
+  const stopShiftGps = () => {
+    if (gpsTimerRef.current !== null) {
+      window.clearInterval(gpsTimerRef.current);
+      gpsTimerRef.current = null;
+    }
+    setGpsSharing(false);
+    setFeedback('تم إيقاف مشاركة الموقع.');
   };
+
+  const handleShareShiftGps = async () => {
+    if (gpsSharing) {
+      stopShiftGps();
+      return;
+    }
+    if (!boundCourierId) return;
+    if (!navigator.geolocation) {
+      setError('المتصفح لا يدعم تحديد الموقع.');
+      return;
+    }
+    setShiftBusy(true);
+    setError(null);
+    setFeedback(null);
+    firstGpsPointRef.current = true;
+    setGpsSharing(true);
+    await captureCourierLocation();
+    if (!gpsMountedRef.current) return;
+    gpsTimerRef.current = window.setInterval(() => {
+      void captureCourierLocation();
+    }, 5000);
+    setShiftBusy(false);
+  };
+
+  useEffect(
+    () => {
+      gpsMountedRef.current = true;
+      return () => {
+        gpsMountedRef.current = false;
+        if (gpsTimerRef.current !== null) window.clearInterval(gpsTimerRef.current);
+      };
+    },
+    [],
+  );
+
+  const loadMapTimeline = useCallback(async () => {
+    if (!courierId) {
+      setMapTimeline(null);
+      return;
+    }
+    setMapLoading(true);
+    try {
+      const result = await listCourierMovementsTimeline(tenant.id, courierId, mapDateFrom, mapDateTo);
+      setMapTimeline(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذر تحميل سجل مسار المندوب.');
+    } finally {
+      setMapLoading(false);
+    }
+  }, [tenant.id, courierId, mapDateFrom, mapDateTo]);
+
+  useEffect(() => {
+    if (view === 'map') void loadMapTimeline();
+  }, [view, loadMapTimeline]);
+
+  const courierMapMarkers = useMemo<readonly CourierMapMarkerItem[]>(() => {
+    const events = mapTimeline?.events ?? [];
+    const markers: CourierMapMarkerItem[] = events.map((event, index) => ({
+      id: event.id,
+      lat: event.lat,
+      lng: event.lng,
+      title: event.event_type === 'shift_start' ? 'بداية الوردية' : 'تحديث موقع',
+      subtitle: event.notes ?? 'موقع مسجل من بوابة المندوب',
+      accuracyMeters: event.accuracy_meters,
+      recordedAt: event.recorded_at,
+      shipmentNumber: event.shipment_number ?? null,
+      tone: event.event_type === 'shift_start' ? 'start' as const : 'ping' as const,
+      orderNumber: index + 1,
+    }));
+    const latestEvent = events[events.length - 1];
+    if (
+      currentGpsMarker &&
+      (!latestEvent || latestEvent.recorded_at !== currentGpsMarker.recordedAt)
+    ) {
+      markers.push({
+        id: 'current-gps',
+        lat: currentGpsMarker.lat,
+        lng: currentGpsMarker.lng,
+        title: 'موقعي الحالي',
+        subtitle: 'آخر موقع أرسلته هذه البوابة',
+        recordedAt: currentGpsMarker.recordedAt,
+        tone: 'live' as const,
+      });
+    }
+    return markers;
+  }, [mapTimeline, currentGpsMarker]);
 
   const openExecution = (shipment: ShipmentListItem, outcome: Exclude<DeliveryExecutionOutcome, 'pending'>) => {
     setSelected(null);
@@ -298,10 +422,11 @@ export function CourierPortalPage() {
               type="button"
               disabled={shiftBusy}
               onClick={() => void handleShareShiftGps()}
+              aria-pressed={gpsSharing}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
             >
               <MapPin className="h-4 w-4" />
-              {shiftBusy ? 'جارٍ المشاركة...' : 'بدء الوردية (GPS)'}
+              {shiftBusy ? 'جارٍ بدء المشاركة...' : gpsSharing ? 'إيقاف مشاركة الموقع' : 'بدء الوردية (GPS)'}
             </button>
             <button
               type="button"
@@ -387,8 +512,37 @@ export function CourierPortalPage() {
       </div>
 
       {view === 'map' ? (
-        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <CourierMapCanvas markers={[]} drawRouteLine emptyTitle="لا توجد إحداثيات مسجلة بعد" />
+        <section className="space-y-3">
+          <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
+            <label className="block">
+              <span className="text-[11px] font-semibold text-slate-600">من تاريخ</span>
+              <input
+                type="date"
+                value={mapDateFrom}
+                onChange={(event) => setMapDateFrom(event.target.value)}
+                className="mt-1 block"
+              />
+            </label>
+            <label className="block">
+              <span className="text-[11px] font-semibold text-slate-600">إلى تاريخ</span>
+              <input
+                type="date"
+                value={mapDateTo}
+                onChange={(event) => setMapDateTo(event.target.value)}
+                className="mt-1 block"
+              />
+            </label>
+            <p className="text-xs text-slate-500">آخر تحديث للموقع {gpsSharing ? 'كل 5 ثوانٍ' : 'عند تشغيل مشاركة الموقع'}</p>
+            {mapLoading ? (
+              <div className="ms-auto"><LoadingState label="جارٍ تحميل المسار" /></div>
+            ) : null}
+          </div>
+          <CourierMapCanvas
+            markers={courierMapMarkers}
+            drawRouteLine
+            emptyTitle="لا توجد إحداثيات مسجلة خلال الفترة"
+            emptyDescription="شغّل مشاركة GPS أثناء الوردية لتسجيل الحركة ورسم خط السير حسب التاريخ."
+          />
         </section>
       ) : null}
 

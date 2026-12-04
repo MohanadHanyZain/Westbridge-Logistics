@@ -281,7 +281,7 @@ const msgDefaults: TenantMessagingSettings = {
 const mapsDefaults: TenantMapsSettingsRecord = {
   tenant_id: tenantAlpha.id,
   location_retention_days: 90,
-  gps_ping_interval_seconds: 60,
+  gps_ping_interval_seconds: 5,
   require_gps_on_delivery: false,
 };
 
