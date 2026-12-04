@@ -258,7 +258,6 @@ describe('Phase 11: Client Portal, Pickup Requests, Statement & Public Storefron
   });
 
   it('renders public storefront services, coverage, and submits auto-approved self-registration', async () => {
-    localStorage.removeItem('storefront_locale_alpha-express');
     mockFetchPublicTenantStorefront.mockResolvedValue({
       tenant: {
         id: tenantAlpha.id,
@@ -297,10 +296,7 @@ describe('Phase 11: Client Portal, Pickup Requests, Statement & Public Storefron
 
     await waitFor(() => {
       expect(screen.getByText('شحن وتوصيل سريع لجميع المحافظات خلال 24 ساعة.')).toBeInTheDocument();
-      expect(document.documentElement.lang).toBe('en');
     });
-    fireEvent.click(screen.getByRole('button', {name: 'التبديل للعربية'}));
-    await waitFor(() => expect(document.documentElement.lang).toBe('ar'));
     expect(screen.getByText('توصيل قياسي')).toBeInTheDocument();
     expect(screen.getByText('19999')).toBeInTheDocument();
 

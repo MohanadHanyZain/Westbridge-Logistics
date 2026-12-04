@@ -85,7 +85,6 @@ describe('Phase 0: RTL Application Shell & Interactive Architecture Console', ()
     localStorage.removeItem('rakeez_home_locale');
     const {container} = render(<App />);
 
-    fireEvent.click(screen.getByRole('button', {name: 'Switch to English'}));
     expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('Rakeez Logistics');
     expect(screen.getByText(/A complete platform for managing shipping/)).toBeInTheDocument();
     expect(container.querySelector('[lang="en"]')).toHaveAttribute('dir', 'ltr');
@@ -93,9 +92,13 @@ describe('Phase 0: RTL Application Shell & Interactive Architecture Console', ()
     fireEvent.click(screen.getByRole('button', {name: 'التبديل إلى العربية'}));
     expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('ركيز لوجيستك');
     expect(container.querySelector('[lang="ar"]')).toHaveAttribute('dir', 'rtl');
+
+    fireEvent.click(screen.getByRole('button', {name: 'Switch to English'}));
+    expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('Rakeez Logistics');
   });
 
   it('renders App with RTL direction and centralized brand name', () => {
+    localStorage.setItem('rakeez_home_locale', 'ar');
     render(<App />);
 
     expect(document.documentElement.dir).toBe('rtl');

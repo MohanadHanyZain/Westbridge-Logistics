@@ -88,7 +88,7 @@ const modules = [
 export function HomeHubPage() {
   const platformTarget = '/platform/login';
   const [locale, setLocale] = useState<'ar' | 'en'>(() =>
-    typeof localStorage !== 'undefined' && localStorage.getItem('rakeez_home_locale') === 'en' ? 'en' : 'ar',
+    typeof localStorage !== 'undefined' && localStorage.getItem('rakeez_home_locale') === 'ar' ? 'ar' : 'en',
   );
   const isEnglish = locale === 'en';
   const text = (arabic: string, english: string) => isEnglish ? english : arabic;
