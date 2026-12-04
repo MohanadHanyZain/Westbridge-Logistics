@@ -30,7 +30,7 @@ export const BRANDING_FONTS: readonly BrandingFontOption[] = [
 ];
 
 export const DEFAULT_STOREFRONT_CONFIG: TenantStorefrontConfig = {
-  default_locale: 'ar',
+  default_locale: 'en',
   features_visible: true,
   pricing_visible: true,
   footer_visible: true,
@@ -274,7 +274,7 @@ export function normalizeStorefrontConfig(
   return {
     ...d,
     ...input,
-    default_locale: input.default_locale === 'en' ? 'en' : 'ar',
+    default_locale: input.default_locale === 'ar' ? 'ar' : 'en',
     card_style:
       input.card_style === 'flat' || input.card_style === 'outline'
         ? input.card_style

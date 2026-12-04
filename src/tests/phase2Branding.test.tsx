@@ -12,6 +12,7 @@ import {
   STOREFRONT_SECTION_CATALOG,
   brandingToUpdateInput,
   normalizePublicBranding,
+  normalizeStorefrontConfig,
   resolveSections,
   validateBranding,
   visibleSectionIds,
@@ -42,6 +43,8 @@ describe('Phase 2: tenant branding & storefront sections', () => {
     const branding = normalizePublicBranding(null);
     expect(branding.settings_version).toBe(1);
     expect(branding.primary_color).toBe(DEFAULT_BRANDING.primary_color);
+    expect(branding.storefront_config.default_locale).toBe('en');
+    expect(normalizeStorefrontConfig({}).default_locale).toBe('en');
     expect(branding.sections).toHaveLength(STOREFRONT_SECTION_CATALOG.length);
     expect(visibleSectionIds(branding)).toContain('hero');
     expect(visibleSectionIds(branding)).not.toContain('app_download');
