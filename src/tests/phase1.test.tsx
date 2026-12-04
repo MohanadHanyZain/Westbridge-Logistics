@@ -7,6 +7,7 @@ import type {TenantMembershipRecord, TenantRecord} from '@/types/tenant';
 
 const mockUseAuth = vi.fn();
 const mockFetchPublicTenantBySlug = vi.fn();
+const mockFetchPublicTenantStorefront = vi.fn();
 const mockListAllTenants = vi.fn();
 const mockOnboardNewTenant = vi.fn();
 const mockUpdateTenantStatus = vi.fn();
@@ -20,6 +21,7 @@ vi.mock('@/lib/auth', () => ({
 
 vi.mock('@/features/tenants/tenantService', () => ({
   fetchPublicTenantBySlug: (...args: unknown[]) => mockFetchPublicTenantBySlug(...args),
+  fetchPublicTenantStorefront: (...args: unknown[]) => mockFetchPublicTenantStorefront(...args),
   listAllTenants: (...args: unknown[]) => mockListAllTenants(...args),
   onboardNewTenant: (...args: unknown[]) => mockOnboardNewTenant(...args),
   updateTenantStatus: (...args: unknown[]) => mockUpdateTenantStatus(...args),
@@ -197,5 +199,41 @@ describe('Phase 1: Multi-Tenant Route Guards & Isolation', () => {
       'href',
       '/c/alpha-express/login',
     );
+  });
+
+  it('uses the shipping company color in both tenant login and registration modes', async () => {
+    mockFetchPublicTenantBySlug.mockResolvedValue({
+      id: tenantAlpha.id,
+      slug: tenantAlpha.slug,
+      name: tenantAlpha.name,
+      status: 'active',
+      default_timezone: 'Africa/Cairo',
+      default_currency: 'EGP',
+      default_locale: 'ar-EG',
+      allow_client_self_registration: true,
+      brand_logo_path: null,
+    });
+    mockFetchPublicTenantStorefront.mockResolvedValue({
+      tenant: null,
+      branding: {primary_color: '#6A3FA0'},
+      governorates: [],
+      regions: [],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/c/alpha-express/login']}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    const loginTab = await screen.findByRole('tab', {name: 'تسجيل الدخول'});
+    const registrationTab = screen.getByRole('tab', {name: 'إنشاء حساب تاجر'});
+    expect(loginTab).toHaveStyle({backgroundColor: 'rgb(106, 63, 160)'});
+
+    fireEvent.click(registrationTab);
+    expect(registrationTab).toHaveStyle({backgroundColor: 'rgb(106, 63, 160)'});
+
+    fireEvent.click(loginTab);
+    expect(loginTab).toHaveStyle({backgroundColor: 'rgb(106, 63, 160)'});
   });
 });

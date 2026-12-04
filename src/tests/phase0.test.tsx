@@ -81,6 +81,20 @@ describe('Phase 0: Formatters & Input Normalizers', () => {
 });
 
 describe('Phase 0: RTL Application Shell & Interactive Architecture Console', () => {
+  it('switches the main website between English and Arabic', () => {
+    localStorage.removeItem('rakeez_home_locale');
+    const {container} = render(<App />);
+
+    fireEvent.click(screen.getByRole('button', {name: 'Switch to English'}));
+    expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('Rakeez Logistics');
+    expect(screen.getByText(/A complete platform for managing shipping/)).toBeInTheDocument();
+    expect(container.querySelector('[lang="en"]')).toHaveAttribute('dir', 'ltr');
+
+    fireEvent.click(screen.getByRole('button', {name: 'التبديل إلى العربية'}));
+    expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('ركيز لوجيستك');
+    expect(container.querySelector('[lang="ar"]')).toHaveAttribute('dir', 'rtl');
+  });
+
   it('renders App with RTL direction and centralized brand name', () => {
     render(<App />);
 

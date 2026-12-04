@@ -290,18 +290,15 @@ export function TenantLoginPage() {
 
   const activeBranding = branding ?? normalizePublicBranding(null);
   const brandVars = brandCssVars(activeBranding);
-  const isRegistration = mode === 'register';
-  const brandColor = isRegistration ? activeBranding.primary_color : '#2876D2';
+  const brandColor = activeBranding.primary_color;
   const registrationAllowed = Boolean(tenant.allow_client_self_registration);
 
   return (
     <div
       style={{
-        ...(isRegistration ? brandVars : {}),
-        fontFamily: isRegistration ? fontStack(activeBranding.font_family) : undefined,
-        backgroundColor: isRegistration
-          ? 'color-mix(in srgb, var(--tenant-brand) 6%, #f2f4f7)'
-          : '#F3F6FA',
+        ...brandVars,
+        fontFamily: fontStack(activeBranding.font_family),
+        backgroundColor: 'color-mix(in srgb, var(--tenant-brand) 6%, #f2f4f7)',
       }}
       className="flex min-h-screen items-center justify-center px-5 py-10"
     >
@@ -323,7 +320,8 @@ export function TenantLoginPage() {
               role="tab"
               aria-selected={mode === 'login'}
               onClick={() => setMode('login')}
-              className={`rounded-lg px-3 py-2 text-xs font-bold ${mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+              className={`rounded-lg px-3 py-2 text-xs font-bold ${mode === 'login' ? 'text-white shadow-sm' : 'text-slate-500'}`}
+              style={mode === 'login' ? {backgroundColor: brandColor} : undefined}
             >
               تسجيل الدخول
             </button>
@@ -332,7 +330,8 @@ export function TenantLoginPage() {
               role="tab"
               aria-selected={mode === 'register'}
               onClick={() => setMode('register')}
-              className={`rounded-lg px-3 py-2 text-xs font-bold ${mode === 'register' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+              className={`rounded-lg px-3 py-2 text-xs font-bold ${mode === 'register' ? 'text-white shadow-sm' : 'text-slate-500'}`}
+              style={mode === 'register' ? {backgroundColor: brandColor} : undefined}
             >
               إنشاء حساب تاجر
             </button>

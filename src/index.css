@@ -147,6 +147,7 @@
 .tenant-app-shell[data-app-theme="dark"] [class*="bg-gray-50"],
 .tenant-app-shell[data-app-theme="dark"] [class*="bg-[#F3F6FA]"],
 .tenant-app-shell[data-app-theme="dark"] [class*="bg-[#f2f4f7]"],
+.tenant-app-shell[data-app-theme="dark"] [class*="bg-[#E8F1FC]"],
 .tenant-app-shell[data-app-theme="dark"] [class*="bg-orange-50"],
 .tenant-app-shell[data-app-theme="dark"] [class*="bg-sky-50"],
 .tenant-app-shell[data-app-theme="dark"] [class*="bg-violet-50"],
@@ -193,6 +194,10 @@
 .tenant-app-shell[data-app-theme="dark"] .text-gray-500,
 .tenant-app-shell[data-app-theme="dark"] .text-gray-400 {
   color: #aab4c1 !important;
+}
+
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#174A9C]"] {
+  color: #93c5fd !important;
 }
 
 .tenant-app-shell[data-app-theme="dark"] [class*="text-red-700"],
@@ -856,6 +861,17 @@ html[dir="ltr"] .mr-auto {
 .portal-tile:hover {
   border-color: color-mix(in srgb, var(--tenant-brand, #2876D2) 45%, #e3e9f2);
   box-shadow: 0 8px 22px -18px rgba(32, 43, 60, 0.5);
+}
+
+.tenant-app-shell[data-app-theme="dark"] .portal-tile {
+  border-color: var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+
+.tenant-app-shell[data-app-theme="dark"] .portal-tile:hover {
+  border-color: color-mix(in srgb, var(--tenant-brand, #2876D2) 55%, var(--app-border));
+  background: var(--app-surface-raised);
 }
 
 /* Reports & invoices: Tahoma for Arabic, Arial for English */
