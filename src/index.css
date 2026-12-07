@@ -926,3 +926,66 @@ html[lang="en"] .report-surface table {
 .app-sidebar-nav .app-sidebar-group + .app-sidebar-group {
   margin-top: 0.1rem;
 }
+
+/* Isolated waybill print: hide the app entirely and print only the label sheet. */
+@media print {
+  body.waybill-print-active #root {
+    display: none !important;
+  }
+
+  body.waybill-print-active .waybill-print-dialog {
+    position: static !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  body.waybill-print-active .waybill-print-dialog > div {
+    max-height: none !important;
+    max-width: none !important;
+    width: auto !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  body.waybill-print-active .waybill-print-surface {
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  body.waybill-print-active .waybill-card-thermal {
+    width: 94mm !important;
+    max-width: none !important;
+    min-height: 144mm !important;
+    border: 0 !important;
+    padding: 2mm !important;
+    page-break-after: always;
+  }
+
+  body.waybill-print-active .waybill-card-a4 {
+    width: 194mm !important;
+    border: 1px solid #0f172a !important;
+    page-break-after: always;
+  }
+
+  body.waybill-print-active .waybill-card-thermal,
+  body.waybill-print-active .waybill-card-a4 {
+    break-inside: avoid;
+  }
+}
+
+@media print {
+  body.waybill-print-active .waybill-card-thermal svg[role="img"] {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    height: 16mm !important;
+  }
+
+  body.waybill-print-active .waybill-card-a4 svg[role="img"] {
+    width: 68mm !important;
+    max-width: 68mm !important;
+    height: 18mm !important;
+  }
+}

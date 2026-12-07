@@ -713,11 +713,10 @@ describe('Phase 13: Bulk Import, Safe Exports, Multi-Layout Printing & Executive
 
     fireEvent.click(screen.getByRole('button', {name: '30 يومًا'}));
     await waitFor(() => {
-      expect(mockGetExecutiveOperationsReport).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenantId: tenantA.id,
-          dateFrom: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        }),
+      expect(mockFetchShipmentDashboardCounts).toHaveBeenCalledWith(
+        tenantA.id,
+        expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       );
     });
   });

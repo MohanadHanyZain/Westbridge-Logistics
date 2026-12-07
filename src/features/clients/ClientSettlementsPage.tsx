@@ -19,6 +19,12 @@ import {listTaxProfiles} from '@/features/pricing/pricingService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {useAuth} from '@/lib/auth';
 import {formatCurrency, formatDateTime} from '@/lib/formatters';
+import {
+  PAYMENT_TERM_LABELS,
+  SHIPMENT_STATUS_LABELS,
+  type PaymentTermCode,
+  type ShipmentOperationalStatus,
+} from '@/types/shipments';
 import type {BranchRecord} from '@/types/definitions';
 import {
   FINANCE_DOC_STATUS_LABELS,
@@ -508,8 +514,12 @@ export function ClientSettlementsPage() {
                         </td>
                         <td className="px-3 py-2 font-mono-tabular font-semibold text-slate-900">{s.shipment_number}</td>
                         <td className="px-3 py-2">
-                          <span className="font-mono-tabular text-[11px]">{s.payment_term_code}</span> ·{' '}
-                          <span className="text-[11px]">{s.operational_status}</span>
+                          <span className="text-[11px]">
+                            {PAYMENT_TERM_LABELS[s.payment_term_code as PaymentTermCode] ?? s.payment_term_code}
+                          </span> ·{' '}
+                          <span className="text-[11px]">
+                            {SHIPMENT_STATUS_LABELS[s.operational_status as ShipmentOperationalStatus] ?? s.operational_status}
+                          </span>
                           {s.awaiting_courier_cash && (
                             <span className="block text-[10px] font-medium text-amber-700">بانتظار توريد المندوب</span>
                           )}

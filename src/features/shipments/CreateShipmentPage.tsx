@@ -504,6 +504,19 @@ export function CreateShipmentPage() {
       return;
     }
 
+    if (paymentTermCode === 'PREPAID') {
+      const paid = Math.max(0, Number(prepaidBalanceAmount) || 0);
+      const shippingFee = Number(pricingBreakdown?.total_shipping_fee ?? 0);
+      if (paid + 0.009 < shippingFee) {
+        setSubmitError(
+          t(
+            `شحنة PREPAID تتطلب رصيداً مدفوعاً مقدماً يغطي رسوم الشحن (${shippingFee.toFixed(2)} ج.م). الرصيد المسجل: ${paid.toFixed(2)} ج.م.`,
+          ),
+        );
+        return;
+      }
+    }
+
     const payload: CreateShipmentInput = {
         client_id: clientId,
         origin_branch_id: originBranchId,

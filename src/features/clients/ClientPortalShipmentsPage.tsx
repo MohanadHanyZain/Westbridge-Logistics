@@ -151,7 +151,7 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
         recipient_mobile: printItem.recipient_mobile ?? '—',
         recipient_address: printItem.recipient_address ?? '—',
         destination_gov_name: printItem.recipient_geo_label ?? '—',
-        destination_reg_name: '—',
+        destination_reg_name: '',
         service_name: printItem.service_name ?? '—',
         shipment_type_code: printItem.shipment_type_code,
         payment_term_code: printItem.payment_term_code,
@@ -270,8 +270,14 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
             ))}
           </select>
           <div className="flex items-center gap-1.5">
-            <input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} aria-label="من تاريخ" className="min-w-0 flex-1" />
-            <input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} aria-label="إلى تاريخ" className="min-w-0 flex-1" />
+            <label className="min-w-0 flex-1 text-[10px] font-semibold text-slate-500">
+              من تاريخ
+              <input lang="ar-EG" type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} aria-label="من تاريخ" className="mt-0.5 w-full min-w-0" />
+            </label>
+            <label className="min-w-0 flex-1 text-[10px] font-semibold text-slate-500">
+              إلى تاريخ
+              <input lang="ar-EG" type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} aria-label="إلى تاريخ" className="mt-0.5 w-full min-w-0" />
+            </label>
           </div>
         </div>
         {error ? <p role="alert" className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{error}</p> : null}
@@ -323,7 +329,11 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
                       <p className="font-semibold text-slate-900">{shipment.recipient_name ?? '—'}</p>
                       <p className="font-mono-tabular text-[10.5px] text-slate-500" dir="ltr">{shipment.recipient_mobile ?? '—'}</p>
                     </td>
-                    <td className="px-4 py-3 align-top text-slate-700">{shipment.recipient_geo_label ?? '—'}</td>
+                    <td className="px-4 py-3 align-top text-slate-700">
+                      {shipment.recipient_geo_label 
+                        || [shipment.recipient_governorate_name, shipment.recipient_region_name].filter(Boolean).join(' · ')
+                        || '—'}
+                    </td>
                     <td className="px-4 py-3 align-top font-semibold text-slate-800">
                       {SHIPMENT_STATUS_LABELS[shipment.operational_status]}
                     </td>

@@ -2,7 +2,6 @@ import {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
 import {ClientPortalDashboardPage} from '@/features/clients/ClientPortalDashboardPage';
-import {getExecutiveOperationsReport} from '@/features/reports/reportsService';
 import {fetchShipmentDashboardCounts, listShipments} from '@/features/shipments/shipmentsService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {AccountSubjectType} from '@/types/common';
@@ -54,25 +53,18 @@ function StaffTenantOverviewInner() {
     setLoading(true);
     setDashboardError(null);
 
-    const load = period === 'all'
-      ? fetchShipmentDashboardCounts(tenant.id)
-      : (() => {
-          const days = period === '7d' ? 7 : 30;
-          const dateTo = new Date();
-          const dateFrom = new Date();
-          dateFrom.setDate(dateTo.getDate() - days);
-          return getExecutiveOperationsReport({
-            tenantId: tenant.id,
-            dateFrom: dateFrom.toISOString().slice(0, 10),
-            dateTo: dateTo.toISOString().slice(0, 10),
-          }).then((report) => ({
-            totalCount: report.kpis.total_shipments,
-            inWarehouseCount: report.kpis.in_warehouse_count,
-            outForDeliveryCount: report.kpis.out_for_delivery_count,
-            deliveredCount: report.kpis.delivered_count + report.kpis.partially_delivered_count,
-            returnsCount: report.kpis.returned_count + report.kpis.delivery_failed_count,
-          }));
-        })();
+    const load = (() => {
+      if (period === 'all') return fetchShipmentDashboardCounts(tenant.id);
+      const days = period === '7d' ? 7 : 30;
+      const dateTo = new Date();
+      const dateFrom = new Date();
+      dateFrom.setDate(dateTo.getDate() - days);
+      return fetchShipmentDashboardCounts(
+        tenant.id,
+        dateFrom.toISOString().slice(0, 10),
+        dateTo.toISOString().slice(0, 10),
+      );
+    })();
 
     load
       .then((res) => {

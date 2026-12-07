@@ -6,6 +6,7 @@ import {getClientAccountStatement} from '@/features/clients/clientPortalService'
 import {listClients} from '@/features/clients/clientsService';
 import {listClientUnsettledShipments} from '@/features/finance/financeService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
+import {formatCurrency} from '@/lib/formatters';
 import type {ClientAccountStatement} from '@/types/clientPortal';
 import type {ClientUnsettledShipmentItem} from '@/types/finance';
 import type {ClientRecord} from '@/types/pricing';
@@ -155,25 +156,25 @@ export function ClientPortalFinancePage() {
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-xs text-slate-500">صافي جاهز للتسوية الآن</p>
           <p className="mt-1 font-mono-tabular text-xl font-bold text-slate-900">
-            {Number(statement?.ready_unsettled_net ?? unsettledTotal).toFixed(2)} {tenant.default_currency}
+            {formatCurrency(Number(statement?.ready_unsettled_net ?? unsettledTotal), tenant.default_currency)}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-xs text-slate-500">COD قيد التوريد من المناديب</p>
           <p className="mt-1 font-mono-tabular text-xl font-bold text-amber-700">
-            {Number(statement?.in_flight_cod_amount ?? 0).toFixed(2)} {tenant.default_currency}
+            {formatCurrency(Number(statement?.in_flight_cod_amount ?? 0), tenant.default_currency)}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-xs text-slate-500">الرصيد الافتتاحي للفترة</p>
           <p className="mt-1 font-mono-tabular text-xl font-bold text-slate-700">
-            {Number(statement?.opening_balance ?? 0).toFixed(2)} {tenant.default_currency}
+            {formatCurrency(Number(statement?.opening_balance ?? 0), tenant.default_currency)}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-xs text-slate-500">الرصيد الختامي بالحساب</p>
           <p className="mt-1 font-mono-tabular text-xl font-bold text-emerald-700">
-            {Number(statement?.closing_balance ?? 0).toFixed(2)} {tenant.default_currency}
+            {formatCurrency(Number(statement?.closing_balance ?? 0), tenant.default_currency)}
           </p>
         </div>
       </section>

@@ -740,6 +740,11 @@ export function CourierPortalPage() {
                         <span className="inline-flex rounded-full border border-slate-200 px-2 py-0.5 text-[10.5px] font-bold text-slate-700">
                           {SHIPMENT_STATUS_LABELS[shipment.operational_status]}
                         </span>
+                        {shipment.payment_term_code === 'PREPAID' ? (
+                          <span className="ms-1 inline-flex rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10.5px] font-bold text-sky-700">
+                            مدفوعة مسبقاً
+                          </span>
+                        ) : null}
                         {showCollect ? (
                           <>
                             <p className="mt-1.5 font-mono-tabular text-sm font-bold text-slate-900">

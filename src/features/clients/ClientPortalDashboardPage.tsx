@@ -7,7 +7,7 @@ import {listShipments} from '@/features/shipments/shipmentsService';
 import {ShipmentTrackingDialog} from '@/features/shipments/ShipmentTrackingDialog';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {useAuth} from '@/lib/auth';
-import {formatDateTime} from '@/lib/formatters';
+import {formatCurrency, formatDateTime} from '@/lib/formatters';
 import type {ClientPortalPeriod, ClientPortalSummary} from '@/types/clientPortal';
 import {SHIPMENT_STATUS_LABELS, type ShipmentListItem} from '@/types/shipments';
 import {
@@ -195,7 +195,11 @@ export function ClientPortalDashboardPage() {
               </div>
               <p className="mt-2.5 text-[11px] font-semibold text-slate-500">{stat.label}</p>
               <p className="mt-0.5 font-mono-tabular text-xl font-extrabold text-slate-900">
-                {loading ? '—' : 'currency' in stat && stat.currency ? Number(stat.value).toFixed(2) : Number(stat.value).toLocaleString('en-US')}
+                {loading
+                  ? '—'
+                  : 'currency' in stat && stat.currency
+                    ? formatCurrency(Number(stat.value), tenant.default_currency)
+                    : Number(stat.value).toLocaleString('en-US')}
               </p>
             </Link>
           );

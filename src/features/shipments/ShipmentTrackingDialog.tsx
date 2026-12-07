@@ -27,7 +27,7 @@ const STAGES: ReadonlyArray<{
   {
     key: 'warehouse',
     label: 'بالمخزن',
-    statuses: ['picked_up', 'in_warehouse', 'in_transit_branch', 'out_for_delivery', 'delivered', 'partially_delivered', 'delivery_failed', 'rescheduled', 'return_to_sender', 'returned'],
+    statuses: ['in_warehouse', 'in_transit_branch', 'out_for_delivery', 'delivered', 'partially_delivered', 'delivery_failed', 'rescheduled', 'return_to_sender', 'returned'],
   },
   {
     key: 'delivery',

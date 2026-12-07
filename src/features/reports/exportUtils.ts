@@ -285,35 +285,43 @@ export interface BarcodeBar {
  * Generates deterministic high-contrast SVG vector bar geometry for any barcode token
  * so thermal labels & A4 waybills print cleanly without relying on canvas or third-party fonts.
  */
+// Code 39 patterns: 9 elements per character, 1 = wide element.
+const CODE39_PATTERNS: Record<string, string> = {
+  '0': '000110100', '1': '100100001', '2': '001100001', '3': '101100000',
+  '4': '000110001', '5': '100110000', '6': '001110000', '7': '000100101',
+  '8': '100100100', '9': '001100100', A: '100001001', B: '001001001',
+  C: '101001000', D: '000011001', E: '100011000', F: '001011000',
+  G: '000001101', H: '100001100', I: '001001100', J: '000011100',
+  K: '100000011', L: '001000011', M: '101000010', N: '000010011',
+  O: '100010010', P: '001010010', Q: '000000111', R: '100000110',
+  S: '001000110', T: '000010110', U: '110000001', V: '011000001',
+  W: '111000000', X: '010010001', Y: '110010000', Z: '011010000',
+  '-': '010000101', '.': '110000100', ' ': '011000100', '$': '010101000',
+  '/': '010100010', '+': '010001010', '%': '000101010', '*': '010010100',
+};
+
+/** Builds a real, scanner-readable Code 39 barcode from a token. */
 export function buildBarcodeBars(token: string): {bars: readonly BarcodeBar[]; totalWidth: number} {
-  const safe = token.trim() || 'SFB-0000000000';
+  const cleaned = token.trim().toUpperCase().replace(/[^0-9A-Z\-. $/+%]/g, '');
+  const safe = cleaned || 'SFB-0000000000';
+  const sequence = `*${safe}*`;
+  const narrow = 1;
+  const wide = 3;
   const bars: BarcodeBar[] = [];
-  let cursor = 0;
+  const quietZone = narrow * 10;
+  let cursor = quietZone;
 
-  // Quiet start guard bars
-  bars.push({x: cursor, width: 2});
-  cursor += 4;
-  bars.push({x: cursor, width: 1});
-  cursor += 3;
-
-  for (let i = 0; i < safe.length; i++) {
-    const code = safe.charCodeAt(i);
-    const bar1 = ((code >> 0) & 3) + 1;
-    const space1 = ((code >> 2) & 1) + 1;
-    const bar2 = ((code >> 4) & 2) + 1;
-    const space2 = ((code >> 6) & 1) + 1;
-
-    bars.push({x: cursor, width: bar1});
-    cursor += bar1 + space1;
-    bars.push({x: cursor, width: bar2});
-    cursor += bar2 + space2;
+  for (const char of sequence) {
+    const pattern = CODE39_PATTERNS[char] ?? CODE39_PATTERNS['-'];
+    for (let i = 0; i < pattern.length; i++) {
+      const width = pattern[i] === '1' ? wide : narrow;
+      if (i % 2 === 0) {
+        bars.push({x: cursor, width});
+      }
+      cursor += width;
+    }
+    cursor += narrow; // inter-character gap
   }
 
-  // Stop guard bars
-  bars.push({x: cursor, width: 1});
-  cursor += 3;
-  bars.push({x: cursor, width: 2});
-  cursor += 2;
-
-  return {bars, totalWidth: cursor};
+  return {bars, totalWidth: cursor + quietZone};
 }

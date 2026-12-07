@@ -1,4 +1,5 @@
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {buildBarcodeBars} from '@/features/reports/exportUtils';
 import {recordExportJob} from '@/features/reports/reportsService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
@@ -79,7 +80,7 @@ function WaybillCard({
 
   if (isThermal) {
     return (
-      <article className="mx-auto w-full max-w-[380px] rounded-lg border border-slate-900 bg-white p-3.5 text-slate-900 break-inside-avoid">
+      <article className="waybill-card-thermal mx-auto w-full max-w-[380px] rounded-lg border border-slate-900 bg-white p-3.5 text-slate-900 break-inside-avoid">
         <div className="flex items-start justify-between border-b border-slate-300 pb-2">
           <div className="flex items-start gap-1.5">
             <img src={companyLogo || '/assets/logo.png'} alt="" className="h-7 w-auto max-w-12 object-contain" />
@@ -142,7 +143,7 @@ function WaybillCard({
 
   return (
     <article
-      className={`rounded-lg border border-slate-300 bg-white text-slate-900 break-inside-avoid ${
+      className={`waybill-card-a4 rounded-lg border border-slate-300 bg-white text-slate-900 break-inside-avoid ${
         isDense ? 'p-3' : 'p-4'
       }`}
     >
@@ -250,6 +251,22 @@ export function WaybillPrintModal({
   const [layout, setLayout] = useState<WaybillPrintLayout>('single_a4');
   const [printing, setPrinting] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add('waybill-print-active');
+    const pageStyle = document.createElement('style');
+    pageStyle.id = 'waybill-page-size';
+    pageStyle.textContent =
+      layout === 'barcode_label_thermal'
+        ? '@page { size: 100mm 150mm; margin: 3mm; }'
+        : '@page { size: A4; margin: 8mm; }';
+    document.head.appendChild(pageStyle);
+    return () => {
+      document.body.classList.remove('waybill-print-active');
+      pageStyle.remove();
+    };
+  }, [open, layout]);
+
   const slots = useMemo<readonly RenderSlot[]>(() => {
     if (items.length === 0) return [];
     if (layout === 'two_copies_same') {
@@ -292,12 +309,12 @@ export function WaybillPrintModal({
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="مركز طباعة البوالص والملصقات"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:static print:bg-white print:p-0"
+      className="waybill-print-dialog fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:static print:bg-white print:p-0"
     >
       <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white print:max-h-none print:border-0">
         {/* Header & Layout Picker (Hidden in print output) */}
@@ -379,7 +396,7 @@ export function WaybillPrintModal({
         <div
           data-testid="waybill-print-preview"
           data-layout={layout}
-          className="flex-1 overflow-y-auto bg-slate-50 p-5 print:overflow-visible print:bg-white print:p-0"
+          className="waybill-print-surface flex-1 overflow-y-auto bg-slate-50 p-5 print:overflow-visible print:bg-white print:p-0"
         >
           {slots.length === 0 ? (
             <p className="py-10 text-center text-xs text-slate-500">لا توجد شحنات محددة للطباعة.</p>
@@ -407,6 +424,7 @@ export function WaybillPrintModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

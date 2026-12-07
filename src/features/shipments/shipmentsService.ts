@@ -50,10 +50,10 @@ export interface ListShipmentsFilter {
 }
 
 const PRESET_STATUSES: Partial<Record<ShipmentListPreset, readonly ShipmentOperationalStatus[]>> = {
-  warehouse: ['in_warehouse', 'picked_up', 'in_transit_branch'],
+  warehouse: ['in_warehouse', 'in_transit_branch'],
   'out-for-delivery': ['out_for_delivery'],
   rescheduled: ['rescheduled', 'delivery_failed'],
-  returns: ['return_to_sender', 'returned', 'partially_delivered'],
+  returns: ['return_to_sender', 'return_in_warehouse', 'out_for_return', 'returned'],
 };
 
 export async function listShipments(
@@ -97,7 +97,7 @@ export async function listShipments(
 
   const shipmentIds = rows.map((r) => r.id);
 
-  const [partiesRes, tokensRes] = await Promise.all([
+  const [partiesRes, tokensRes, governoratesRes, regionsRes] = await Promise.all([
     client
       .from('shipment_parties')
       .select('id, tenant_id, shipment_id, party_type, name, phone, mobile, governorate_id, city_id, region_id, address_line')
@@ -109,7 +109,16 @@ export async function listShipments(
       .eq('tenant_id', tenantId)
       .eq('is_active', true)
       .in('shipment_id', shipmentIds),
+    client.from('governorates').select('id, name').eq('tenant_id', tenantId),
+    client.from('regions').select('id, name').eq('tenant_id', tenantId),
   ]);
+
+  const governorateNames = new Map(
+    ((governoratesRes.data ?? []) as {id: string; name: string}[]).map((g) => [g.id, g.name]),
+  );
+  const regionNames = new Map(
+    ((regionsRes.data ?? []) as {id: string; name: string}[]).map((r) => [r.id, r.name]),
+  );
 
   const partiesByShipment = new Map<string, {sender?: ShipmentPartyRecord; recipient?: ShipmentPartyRecord}>();
   for (const p of (partiesRes.data ?? []) as ShipmentPartyRecord[]) {
@@ -126,13 +135,24 @@ export async function listShipments(
 
   const enriched: ShipmentListItem[] = rows.map((row) => {
     const partyPair = partiesByShipment.get(row.id);
+    const senderGov = governorateNames.get(partyPair?.sender?.governorate_id ?? row.sender_governorate_id) ?? '';
+    const senderReg = regionNames.get(partyPair?.sender?.region_id ?? row.sender_region_id) ?? '';
+    const recipientGov = governorateNames.get(partyPair?.recipient?.governorate_id ?? row.recipient_governorate_id) ?? '';
+    const recipientReg = regionNames.get(partyPair?.recipient?.region_id ?? row.recipient_region_id) ?? '';
     return {
       ...row,
       sender_name: partyPair?.sender?.name,
       sender_mobile: partyPair?.sender?.mobile,
+      sender_address: partyPair?.sender?.address_line,
+      sender_governorate_name: senderGov || undefined,
+      sender_region_name: senderReg || undefined,
+      sender_geo_label: [senderGov, senderReg].filter(Boolean).join(' · ') || undefined,
       recipient_name: partyPair?.recipient?.name,
       recipient_mobile: partyPair?.recipient?.mobile,
       recipient_address: partyPair?.recipient?.address_line,
+      recipient_governorate_name: recipientGov || undefined,
+      recipient_region_name: recipientReg || undefined,
+      recipient_geo_label: [recipientGov, recipientReg].filter(Boolean).join(' · ') || undefined,
       tracking_token: tokenByShipment.get(row.id),
     };
   });
@@ -379,36 +399,44 @@ export async function trackPublicShipment(
 
 export async function fetchShipmentDashboardCounts(
   tenantId: string,
+  dateFrom?: string,
+  dateTo?: string,
 ): Promise<ShipmentDashboardCounts> {
   const client = requireClient();
+  const withRange = <T extends {gte: (column: string, value: string) => T; lte: (column: string, value: string) => T}>(query: T): T => {
+    let next = query;
+    if (dateFrom) next = next.gte('created_at', `${dateFrom}T00:00:00`);
+    if (dateTo) next = next.lte('created_at', `${dateTo}T23:59:59`);
+    return next;
+  };
 
   const [totalRes, whRes, ofdRes, delRes, retRes, pickupRes] = await Promise.all([
-    client.from('shipments').select('id', {count: 'exact', head: true}).eq('tenant_id', tenantId),
-    client
+    withRange(client.from('shipments').select('id', {count: 'exact', head: true}).eq('tenant_id', tenantId)),
+    withRange(client
       .from('shipments')
       .select('id', {count: 'exact', head: true})
       .eq('tenant_id', tenantId)
-      .in('operational_status', ['in_warehouse', 'picked_up', 'in_transit_branch']),
-    client
+      .in('operational_status', ['in_warehouse', 'in_transit_branch'])),
+    withRange(client
       .from('shipments')
       .select('id', {count: 'exact', head: true})
       .eq('tenant_id', tenantId)
-      .eq('operational_status', 'out_for_delivery'),
-    client
+      .eq('operational_status', 'out_for_delivery')),
+    withRange(client
       .from('shipments')
       .select('id', {count: 'exact', head: true})
       .eq('tenant_id', tenantId)
-      .in('operational_status', ['delivered', 'partially_delivered']),
-    client
+      .in('operational_status', ['delivered', 'partially_delivered'])),
+    withRange(client
       .from('shipments')
       .select('id', {count: 'exact', head: true})
       .eq('tenant_id', tenantId)
-      .in('operational_status', ['return_to_sender', 'return_in_warehouse', 'out_for_return', 'returned']),
-    client
+      .in('operational_status', ['return_to_sender', 'return_in_warehouse', 'out_for_return', 'returned'])),
+    withRange(client
       .from('shipments')
       .select('id', {count: 'exact', head: true})
       .eq('tenant_id', tenantId)
-      .in('operational_status', ['created', 'pickup_scheduled', 'picked_up']),
+      .in('operational_status', ['created', 'pickup_scheduled', 'picked_up'])),
   ]);
 
   const totalCount = totalRes.count ?? 0;
