@@ -10,6 +10,7 @@ import type {
   CourierCollectionVoucherRecord,
   CourierCommissionPayoutRecord,
   CourierCustodyOverviewRecord,
+  CourierLedgerResult,
   PayableCommissionShipmentItem,
   TenantFinancePolicyRecord,
   UncollectedCashShipmentItem,
@@ -152,7 +153,7 @@ export async function listCashboxVouchers(tenantId: string): Promise<readonly Ca
   const {data, error} = await client
     .from('cashbox_vouchers')
     .select(
-      'id, tenant_id, voucher_code, voucher_type, voucher_date, branch_id, cashbox_id, client_id, amount, party_name, status, notes, approved_at, approved_by, created_at, created_by',
+      'id, tenant_id, voucher_code, voucher_type, voucher_date, branch_id, cashbox_id, client_id, contra_account_id, amount, party_name, status, notes, approved_at, approved_by, created_at, created_by',
     )
     .eq('tenant_id', tenantId)
     .order('created_at', {ascending: false})
@@ -167,6 +168,7 @@ export async function createCashboxVoucher(
     readonly voucher_type: 'receipt' | 'payment' | 'prepaid_deposit';
     readonly cashbox_id: string;
     readonly client_id?: string | null;
+    readonly contra_account_id?: string | null;
     readonly amount: number;
     readonly voucher_date?: string;
     readonly party_name?: string;
@@ -218,6 +220,23 @@ export async function listCourierUncollectedCashShipments(
   });
   if (error) throw new Error(error.message || 'تعذر تحميل شحنات التحصيل غير الموردة.');
   return (Array.isArray(data) ? data : []) as UncollectedCashShipmentItem[];
+}
+
+export async function getCourierLedger(
+  tenantId: string,
+  courierId: string,
+  dateFrom?: string | null,
+  dateTo?: string | null,
+): Promise<CourierLedgerResult> {
+  const client = requireClient();
+  const {data, error} = await client.rpc('get_courier_ledger', {
+    p_tenant_id: tenantId,
+    p_courier_id: courierId,
+    p_date_from: dateFrom || null,
+    p_date_to: dateTo || null,
+  });
+  if (error) throw new Error(error.message || 'تعذر تحميل كشف حساب المندوب.');
+  return data as CourierLedgerResult;
 }
 
 export async function listCourierCollectionVouchers(

@@ -116,7 +116,7 @@ export function PricingCalculatorPage() {
       });
       setResult(res);
       if (persistSnapshot) {
-        setFeedback('تم حفظ لقطة السعر غير القابلة للتعديل (Price Snapshot) بنجاح.');
+        setFeedback('تم حفظ معاينة السعر بنجاح.');
         const snapRows = await listPriceSnapshots(tenant.id);
         setSnapshots(snapRows);
       }
@@ -135,9 +135,9 @@ export function PricingCalculatorPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">محرك التسعير الخادمي ومعاينة Price Snapshot</h1>
+        <h1 className="text-xl font-bold text-slate-900">حاسبة تكلفة الشحن</h1>
         <p className="mt-1 text-xs text-slate-500">
-          يتم تنفيذ جميع الحسابات (الوزن الحجمي، التدرج الهرمي، الضرائب، ومعادلة شامل/غير شامل) خادميًا داخل PostgreSQL.
+          احسب تكلفة الشحنة بناءً على الوزن الحجمي والوجهة والخدمة، واستعرض تفاصيل السعر قبل حفظه مع الشحنة.
         </p>
       </div>
 
@@ -505,7 +505,7 @@ export function PricingCalculatorPage() {
 
       {/* Recent Snapshots */}
       <section className="rounded-xl border border-slate-200 bg-white p-5">
-        <h2 className="mb-3 text-sm font-semibold text-slate-900">أحدث لقطات الأسعار المحفوظة (Price Snapshots)</h2>
+        <h2 className="mb-3 text-sm font-semibold text-slate-900">أحدث معاينات الأسعار المحفوظة</h2>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-right text-xs">
             <thead>

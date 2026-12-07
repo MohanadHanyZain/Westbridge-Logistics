@@ -612,7 +612,7 @@ export function TenantPublicPage() {
                   {config.pricing.filter((row: StorefrontPricingRow) => row.visible).map((row) => (
                     <article key={row.id} className="rounded-xl border border-slate-200 bg-white p-5">
                       <p className="text-sm font-extrabold text-slate-900">{text(row.governorate_name_ar, row.governorate_name_en)}</p>
-                      <p className="mt-4 text-2xl font-extrabold" style={{color: branding.primary_color}}>{row.price.toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-US')} EGP</p>
+                      <p className="mt-4 text-2xl font-extrabold" style={{color: branding.primary_color}}>{row.price.toLocaleString(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US')} ج.م</p>
                       <p className="mt-2 text-xs text-slate-500">{text('مدة التوصيل', 'Delivery time')}: {row.delivery_days} {text('يوم', 'days')}</p>
                     </article>
                   ))}

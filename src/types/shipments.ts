@@ -12,6 +12,8 @@ export type ShipmentOperationalStatus =
   | 'delivered'
   | 'delivery_failed'
   | 'return_to_sender'
+  | 'return_in_warehouse'
+  | 'out_for_return'
   | 'returned'
   | 'cancelled';
 
@@ -34,7 +36,9 @@ export const SHIPMENT_STATUS_LABELS: Record<ShipmentOperationalStatus, string> =
   delivered: 'تم التسليم',
   delivery_failed: 'تعذر التسليم',
   return_to_sender: 'قيد الإرجاع للراسل',
-  returned: 'مرتجع للراسل',
+  return_in_warehouse: 'مرتجع بالمخزن',
+  out_for_return: 'خارج لتسليم المرتجع للتاجر',
+  returned: 'تم تسليم المرتجع للتاجر',
   cancelled: 'ملغاة',
 };
 
@@ -233,10 +237,15 @@ export interface ShipmentListItem extends ShipmentRecord {
   readonly current_branch_name?: string;
   readonly sender_name?: string;
   readonly sender_mobile?: string;
+  readonly sender_address?: string;
+  readonly sender_governorate_name?: string;
+  readonly sender_region_name?: string;
   readonly sender_geo_label?: string;
   readonly recipient_name?: string;
   readonly recipient_mobile?: string;
   readonly recipient_address?: string;
+  readonly recipient_governorate_name?: string;
+  readonly recipient_region_name?: string;
   readonly recipient_geo_label?: string;
   readonly tracking_token?: string;
 }
@@ -327,4 +336,6 @@ export interface ShipmentDashboardCounts {
   readonly outForDeliveryCount: number;
   readonly deliveredCount: number;
   readonly returnsCount: number;
+  readonly pickupCount?: number;
+  readonly otherCount?: number;
 }

@@ -1,5 +1,7 @@
 import {getSupabaseClient} from '@/lib/supabase/client';
 import type {
+  CourierPickupExecutionInput,
+  CourierPickupExecutionResult,
   CourierPortalTasksFeed,
   CreateDeliveryListInput,
   CreateReturnManifestInput,
@@ -473,6 +475,22 @@ export async function listCourierMyTasks(
   }
 
   return data as CourierPortalTasksFeed;
+}
+
+export async function recordCourierPickupResult(
+  tenantId: string,
+  input: CourierPickupExecutionInput,
+): Promise<CourierPickupExecutionResult> {
+  const client = requireClient();
+  const {data, error} = await client.rpc('record_courier_pickup_result', {
+    p_tenant_id: tenantId,
+    p_payload: input,
+  });
+
+  if (error) {
+    throw new Error(error.message || 'تعذر تسجيل نتيجة الالتقاط.');
+  }
+  return data as CourierPickupExecutionResult;
 }
 
 export async function listEligibleShipmentsForDelivery(

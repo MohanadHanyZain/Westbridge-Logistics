@@ -232,6 +232,20 @@ export interface CourierPortalTasksFeed {
   readonly shipments: readonly ShipmentListItem[];
 }
 
+export interface CourierPickupExecutionInput {
+  readonly shipment_id: string;
+  readonly outcome: 'picked_up' | 'pickup_failed';
+  readonly exception_reason_id?: string | null;
+  readonly notes?: string | null;
+}
+
+export interface CourierPickupExecutionResult {
+  readonly shipment_id: string;
+  readonly from_status: ShipmentOperationalStatus;
+  readonly to_status: ShipmentOperationalStatus;
+  readonly outcome: 'picked_up' | 'pickup_failed';
+}
+
 export interface DeliveryFilter {
   readonly branchId?: string;
   readonly courierId?: string;

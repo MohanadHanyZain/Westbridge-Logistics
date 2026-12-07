@@ -450,14 +450,21 @@ export function ClientSettlementsPage() {
                 </div>
               )}
             </div>
-            <label className="flex items-center gap-2 text-xs text-slate-700">
-              <input
-                type="checkbox"
-                checked={includeUncollectedCod}
-                onChange={(e) => handleToggleIncludeUncollected(e.target.checked)}
-              />
-              <span>تضمين شحنات COD بانتظار توريد المندوب</span>
-            </label>
+            <div>
+              <label className="flex items-center gap-2 text-xs text-slate-700">
+                <input
+                  type="checkbox"
+                  disabled={!canApprove}
+                  checked={includeUncollectedCod}
+                  onChange={(e) => handleToggleIncludeUncollected(e.target.checked)}
+                />
+                <span>تضمين شحنات COD بانتظار توريد المندوب</span>
+              </label>
+              <p className="mt-1 text-[11px] font-semibold text-rose-700">
+                تحذير: تفعيل هذا الخيار يدفع مستحقات التاجر قبل استلام النقد من المندوب، ويحمّل الشركة مخاطر عجز في العهدة.
+                مقصور على المدير المالي الأعلى.
+              </p>
+            </div>
           </div>
 
           <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200">

@@ -19,10 +19,12 @@ import {Skeleton} from '@/components/ui/Skeleton';
 import {DistributionDonut, type DonutSlice} from '@/components/ui/DistributionDonut';
 
 const SLICE_COLORS = {
+  pickup: '#F2B44B',
   warehouse: '#2876D2',
   outForDelivery: '#20B9B0',
   delivered: '#174A9C',
   returns: '#8EA6C0',
+  other: '#CBD5E1',
 } as const;
 
 export function TenantOverviewPage() {
@@ -110,6 +112,13 @@ function StaffTenantOverviewInner() {
       tone: 'text-[var(--tenant-brand)]',
     },
     {
+      id: 'pickup',
+      label: 'قيد الالتقاط',
+      value: shipmentCounts?.pickupCount ?? (dashboardError ? null : 0),
+      icon: Package,
+      tone: 'text-[#B7791F]',
+    },
+    {
       id: 'warehouse',
       label: 'في المخزون',
       value: shipmentCounts?.inWarehouseCount ?? (dashboardError ? null : 0),
@@ -173,6 +182,7 @@ function StaffTenantOverviewInner() {
   }, [selectedCard, tenant.id]);
 
   const slices: DonutSlice[] = [
+    {key: 'pickup', label: t('قيد الالتقاط'), value: shipmentCounts?.pickupCount ?? 0, color: SLICE_COLORS.pickup},
     {key: 'warehouse', label: t('في المخزون'), value: shipmentCounts?.inWarehouseCount ?? 0, color: SLICE_COLORS.warehouse},
     {
       key: 'outForDelivery',
@@ -182,6 +192,7 @@ function StaffTenantOverviewInner() {
     },
     {key: 'delivered', label: t('تم التسليم'), value: shipmentCounts?.deliveredCount ?? 0, color: SLICE_COLORS.delivered},
     {key: 'returns', label: t('المرتجعات'), value: shipmentCounts?.returnsCount ?? 0, color: SLICE_COLORS.returns},
+    {key: 'other', label: t('حالات أخرى'), value: shipmentCounts?.otherCount ?? 0, color: SLICE_COLORS.other},
   ];
 
   return (

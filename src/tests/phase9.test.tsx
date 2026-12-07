@@ -472,7 +472,7 @@ describe('Phase 9: Finance, Cashboxes, Collections, Client & Courier Settlements
     expect(screen.getByText('CTX-000001')).toBeInTheDocument();
 
     // Update ADR-018 policy
-    fireEvent.click(screen.getByRole('button', {name: /ضبط سياسة العينين الأربع/}));
+    fireEvent.click(screen.getByRole('button', {name: /ضبط سياسة المراجعة والاعتماد الثنائي/}));
     fireEvent.change(screen.getByLabelText(/حد المبلغ الذي يتطلب اعتماد المالك/), {
       target: {value: '7500'},
     });

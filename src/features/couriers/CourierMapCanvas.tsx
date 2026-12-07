@@ -296,8 +296,7 @@ export function CourierMapCanvas({
         ) : null}
         {drawRouteLine && validMarkers.length > 1 && !osrmBaseUrl ? (
           <p className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">
-            يعرض الخط المتقطع نقاط GPS المسجلة. لإظهار الطريق المتوقع عبر OSRM، أضف عنوان خدمة OSRM الخاصة بكم في
-            <span dir="ltr" className="mx-1 font-mono">VITE_OSRM_BASE_URL</span>.
+            يعرض الخط النقاط الفعلية التي سجلها المندوب أثناء الوردية.
           </p>
         ) : null}
       </section>

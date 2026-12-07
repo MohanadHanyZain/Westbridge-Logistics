@@ -6,9 +6,10 @@ import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
 import {LoadingOverlay, LoadingState} from '@/components/ui/LoadingState';
 import {listExceptionReasons} from '@/features/definitions/definitionsService';
 import {DeliveryExecutionModal} from '@/features/delivery/DeliveryExecutionModal';
-import {getTenantDeliveryPolicy, listCourierMyTasks} from '@/features/delivery/deliveryService';
+import {getTenantDeliveryPolicy, listCourierMyTasks, recordCourierPickupResult} from '@/features/delivery/deliveryService';
 import {
   getCourierCustodyOverview,
+  getCourierLedger,
   listCourierCollectionVouchers,
   listCourierCommissionPayouts,
   listCourierPayableCommissions,
@@ -33,6 +34,7 @@ import type {
   CourierCollectionVoucherRecord,
   CourierCommissionPayoutRecord,
   CourierCustodyOverviewRecord,
+  CourierLedgerResult,
   PayableCommissionShipmentItem,
   UncollectedCashShipmentItem,
 } from '@/types/finance';
@@ -50,8 +52,11 @@ import {
   ClipboardList,
   FileSpreadsheet,
   MapPin,
+  MessageCircle,
   MessageSquare,
+  Navigation,
   Package,
+  Phone,
   Printer,
   RotateCcw,
   Search,
@@ -61,7 +66,8 @@ import {
   XCircle,
 } from 'lucide-react';
 
-type StatKey = 'all' | 'pickup' | 'out' | 'failed' | 'returns';
+type StatKey = 'all' | 'pickup' | 'out' | 'failed' | 'returns' | 'delivered';
+type PartyMode = 'pickup' | 'delivery' | 'return';
 type PortalView = 'shipments' | 'map' | 'settlement' | 'statement';
 
 const STAT_META: ReadonlyArray<{key: StatKey; label: string; statuses: readonly ShipmentOperationalStatus[]}> = [
@@ -69,8 +75,26 @@ const STAT_META: ReadonlyArray<{key: StatKey; label: string; statuses: readonly 
   {key: 'pickup', label: 'قيد الالتقاط', statuses: ['created', 'pickup_scheduled', 'picked_up']},
   {key: 'out', label: 'قيد التوصيل', statuses: ['out_for_delivery']},
   {key: 'failed', label: 'لم يتم التوصيل', statuses: ['delivery_failed', 'rescheduled']},
-  {key: 'returns', label: 'قيد الارتجاع', statuses: ['return_to_sender', 'partially_delivered']},
+  {key: 'returns', label: 'قيد الارتجاع', statuses: ['return_to_sender', 'out_for_return']},
+  {key: 'delivered', label: 'شحنات مسلمة', statuses: ['delivered', 'partially_delivered']},
 ];
+
+function partyModeFor(status: ShipmentOperationalStatus): PartyMode {
+  if (status === 'pickup_scheduled' || status === 'created') return 'pickup';
+  if (status === 'return_to_sender' || status === 'out_for_return' || status === 'return_in_warehouse' || status === 'returned') return 'return';
+  return 'delivery';
+}
+
+function distanceKm(a: {lat: number; lng: number}, b: {lat: number; lng: number}): number {
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * 111.32;
+  const dLng = (b.lng - a.lng) * 111.32 * Math.cos(a.lat * rad);
+  return Math.sqrt(dLat * dLat + dLng * dLng);
+}
+
+function mapsUrl(label: string | null | undefined): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label ?? '')}`;
+}
 
 export function CourierPortalPage() {
   const {tenant, membership, boundCourierId} = useTenantWorkspace();
@@ -102,7 +126,7 @@ export function CourierPortalPage() {
   const [mapsPolicy, setMapsPolicy] = useState<TenantMapsSettingsRecord>({
     tenant_id: tenant.id,
     location_retention_days: 90,
-    gps_ping_interval_seconds: 5,
+    gps_ping_interval_seconds: 30,
     require_gps_on_delivery: false,
   });
   const [custody, setCustody] = useState<CourierCustodyOverviewRecord | null>(null);
@@ -121,6 +145,13 @@ export function CourierPortalPage() {
   const [execOutcome, setExecOutcome] = useState<Exclude<DeliveryExecutionOutcome, 'pending'>>('delivered');
   const [execShipment, setExecShipment] = useState<ShipmentListItem | null>(null);
   const [scanOpen, setScanOpen] = useState(false);
+  const [ledger, setLedger] = useState<CourierLedgerResult | null>(null);
+  const [ledgerLoading, setLedgerLoading] = useState(false);
+  const [pickupShipment, setPickupShipment] = useState<ShipmentListItem | null>(null);
+  const [pickupOutcome, setPickupOutcome] = useState<'picked_up' | 'pickup_failed'>('picked_up');
+  const [pickupReasonId, setPickupReasonId] = useState('');
+  const [pickupNotes, setPickupNotes] = useState('');
+  const [pickupBusy, setPickupBusy] = useState(false);
   const [dateFrom, setDateFrom] = useState(() => {
     const date = new Date();
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-01`;
@@ -132,6 +163,7 @@ export function CourierPortalPage() {
   const gpsCaptureBusyRef = useRef(false);
   const firstGpsPointRef = useRef(true);
   const gpsMountedRef = useRef(true);
+  const lastSentGpsRef = useRef<{lat: number; lng: number} | null>(null);
 
   const courierId = boundCourierId ?? feed?.courier?.id ?? null;
 
@@ -152,7 +184,15 @@ export function CourierPortalPage() {
       setFeed(tasks);
       setExceptionReasons(reasons.filter((reason) => reason.is_active));
       if (deliveryPolicy) setPolicy(deliveryPolicy);
-      if (mapSettings) setMapsPolicy(mapSettings);
+      if (mapSettings) {
+        setMapsPolicy({
+          ...mapSettings,
+          gps_ping_interval_seconds:
+            mapSettings.gps_ping_interval_seconds >= 15 && mapSettings.gps_ping_interval_seconds <= 600
+              ? mapSettings.gps_ping_interval_seconds
+              : 30,
+        });
+      }
 
       const resolvedCourierId = boundCourierId ?? tasks.courier?.id ?? null;
       if (resolvedCourierId) {
@@ -191,6 +231,7 @@ export function CourierPortalPage() {
       out: byStatus(STAT_META.find((row) => row.key === 'out')!.statuses),
       failed: byStatus(STAT_META.find((row) => row.key === 'failed')!.statuses),
       returns: byStatus(STAT_META.find((row) => row.key === 'returns')!.statuses),
+      delivered: byStatus(STAT_META.find((row) => row.key === 'delivered')!.statuses),
     } as Record<StatKey, number>;
   }, [shipments]);
 
@@ -200,7 +241,16 @@ export function CourierPortalPage() {
     return shipments.filter((row) => {
       if (statuses.length > 0 && !statuses.includes(row.operational_status)) return false;
       if (!term) return true;
-      return [row.shipment_number, row.barcode_token, row.recipient_name ?? '', row.recipient_mobile ?? '', row.recipient_address ?? '']
+      return [
+        row.shipment_number,
+        row.barcode_token,
+        row.recipient_name ?? '',
+        row.recipient_mobile ?? '',
+        row.recipient_address ?? '',
+        row.sender_name ?? '',
+        row.sender_mobile ?? '',
+        row.sender_address ?? '',
+      ]
         .join(' ')
         .toLowerCase()
         .includes(term);
@@ -259,11 +309,25 @@ export function CourierPortalPage() {
         );
       });
       const eventType = firstGpsPointRef.current ? 'shift_start' : 'ping';
+      const nextPoint = {
+        lat: Number(coords.latitude.toFixed(6)),
+        lng: Number(coords.longitude.toFixed(6)),
+      };
+
+      // Do not create thousands of identical rows while the courier is standing still.
+      if (
+        eventType === 'ping' &&
+        lastSentGpsRef.current &&
+        distanceKm(lastSentGpsRef.current, nextPoint) < 0.02
+      ) {
+        return;
+      }
+
       const record = await recordCourierLocationEvent(tenant.id, {
         courier_id: boundCourierId,
         event_type: eventType,
-        lat: Number(coords.latitude.toFixed(6)),
-        lng: Number(coords.longitude.toFixed(6)),
+        lat: nextPoint.lat,
+        lng: nextPoint.lng,
         accuracy_meters: Number.isFinite(coords.accuracy) ? Number(coords.accuracy.toFixed(1)) : null,
         speed_mps: coords.speed !== null && Number.isFinite(coords.speed) ? Number(coords.speed.toFixed(2)) : null,
         heading_deg: coords.heading !== null && Number.isFinite(coords.heading) ? Number(coords.heading.toFixed(1)) : null,
@@ -273,6 +337,7 @@ export function CourierPortalPage() {
       });
       if (!gpsMountedRef.current) return;
       firstGpsPointRef.current = false;
+      lastSentGpsRef.current = {lat: nextPoint.lat, lng: nextPoint.lng};
       setCurrentGpsMarker({lat: record.lat, lng: record.lng, recordedAt: record.recorded_at});
       setMapTimeline((previous) =>
         previous
@@ -280,7 +345,7 @@ export function CourierPortalPage() {
           : previous,
       );
       if (eventType === 'shift_start') {
-        setFeedback('بدأت مشاركة موقعك؛ يتم تسجيله كل 5 ثوانٍ أثناء بقاء البوابة مفتوحة.');
+        setFeedback(`بدأت مشاركة موقعك؛ يتم تسجيله كل ${mapsPolicy.gps_ping_interval_seconds} ثانية أثناء بقاء البوابة مفتوحة، وعند تحركك أكثر من 20 مترًا.`);
       }
       setError(null);
     } catch (err) {
@@ -290,7 +355,7 @@ export function CourierPortalPage() {
     } finally {
       gpsCaptureBusyRef.current = false;
     }
-  }, [tenant.id, boundCourierId]);
+  }, [tenant.id, boundCourierId, mapsPolicy.gps_ping_interval_seconds]);
 
   const stopShiftGps = () => {
     if (gpsTimerRef.current !== null) {
@@ -315,12 +380,13 @@ export function CourierPortalPage() {
     setError(null);
     setFeedback(null);
     firstGpsPointRef.current = true;
+    lastSentGpsRef.current = null;
     setGpsSharing(true);
     await captureCourierLocation();
     if (!gpsMountedRef.current) return;
     gpsTimerRef.current = window.setInterval(() => {
       void captureCourierLocation();
-    }, 5000);
+    }, Math.max(15, mapsPolicy.gps_ping_interval_seconds) * 1000);
     setShiftBusy(false);
   };
 
@@ -354,6 +420,59 @@ export function CourierPortalPage() {
   useEffect(() => {
     if (view === 'map') void loadMapTimeline();
   }, [view, loadMapTimeline]);
+
+  const loadLedger = useCallback(async () => {
+    if (!courierId) {
+      setLedger(null);
+      return;
+    }
+    setLedgerLoading(true);
+    try {
+      setLedger(await getCourierLedger(tenant.id, courierId, dateFrom, dateTo));
+    } catch {
+      setLedger(null);
+    } finally {
+      setLedgerLoading(false);
+    }
+  }, [tenant.id, courierId, dateFrom, dateTo]);
+
+  useEffect(() => {
+    if (view === 'statement') void loadLedger();
+  }, [view, loadLedger]);
+
+  const openPickup = (shipment: ShipmentListItem, outcome: 'picked_up' | 'pickup_failed') => {
+    setSelected(null);
+    setPickupShipment(shipment);
+    setPickupOutcome(outcome);
+    setPickupReasonId(exceptionReasons[0]?.id ?? '');
+    setPickupNotes('');
+    setError(null);
+  };
+
+  const submitPickup = async () => {
+    if (!pickupShipment) return;
+    setPickupBusy(true);
+    setError(null);
+    try {
+      await recordCourierPickupResult(tenant.id, {
+        shipment_id: pickupShipment.id,
+        outcome: pickupOutcome,
+        exception_reason_id: pickupOutcome === 'pickup_failed' ? pickupReasonId || null : null,
+        notes: pickupNotes.trim() || null,
+      });
+      setPickupShipment(null);
+      await load();
+      setFeedback(
+        pickupOutcome === 'picked_up'
+          ? `تم تأكيد التقاط الشحنة ${pickupShipment.shipment_number} من التاجر.`
+          : `تم تسجيل تعذر التقاط الشحنة ${pickupShipment.shipment_number}.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذر حفظ نتيجة الالتقاط.');
+    } finally {
+      setPickupBusy(false);
+    }
+  };
 
   const courierMapMarkers = useMemo<readonly CourierMapMarkerItem[]>(() => {
     const events = mapTimeline?.events ?? [];
@@ -450,7 +569,7 @@ export function CourierPortalPage() {
       {error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div> : null}
       {feedback ? <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{feedback}</div> : null}
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="إحصائيات المندوب">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-6" aria-label="إحصائيات المندوب">
         {STAT_META.map((card) => {
           const active = stat === card.key;
           return (
@@ -480,7 +599,7 @@ export function CourierPortalPage() {
                 )}
               </div>
               <p className="mt-1.5 font-mono-tabular text-2xl font-extrabold text-slate-900">
-                {loading ? '—' : counts[card.key].toLocaleString('ar-EG')}
+                {loading ? '—' : counts[card.key].toLocaleString('en-US')}
               </p>
             </button>
           );
@@ -532,7 +651,11 @@ export function CourierPortalPage() {
                 className="mt-1 block"
               />
             </label>
-            <p className="text-xs text-slate-500">آخر تحديث للموقع {gpsSharing ? 'كل 5 ثوانٍ' : 'عند تشغيل مشاركة الموقع'}</p>
+            <p className="text-xs text-slate-500">
+              {gpsSharing
+                ? `يتم تسجيل الموقع كل ${mapsPolicy.gps_ping_interval_seconds} ثانية عند تحركك أكثر من 20 مترًا`
+                : 'اضغط بدء الوردية لتسجيل موقعك أثناء العمل'}
+            </p>
             {mapLoading ? (
               <div className="ms-auto"><LoadingState label="جارٍ تحميل المسار" /></div>
             ) : null}
@@ -571,64 +694,158 @@ export function CourierPortalPage() {
             </div>
           ) : (
             <div className="grid gap-2.5">
-              {visibleShipments.map((shipment) => (
-                <article key={shipment.id} className="rounded-xl border border-slate-200 bg-white p-3.5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="font-mono-tabular text-[13px] font-bold text-slate-900">{shipment.shipment_number}</p>
-                      <p className="mt-0.5 text-[12.5px] font-semibold text-slate-800">{shipment.recipient_name ?? '—'}</p>
-                      <p className="mt-0.5 flex items-start gap-1 text-[11px] text-slate-500">
-                        <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
-                        <span>{shipment.recipient_geo_label ?? shipment.recipient_address ?? '—'}</span>
-                      </p>
-                      <p className="mt-1 font-mono-tabular text-[11px] text-slate-500" dir="ltr">{shipment.recipient_mobile ?? ''}</p>
+              {visibleShipments.map((shipment) => {
+                const mode = partyModeFor(shipment.operational_status);
+                const isPickup = mode === 'pickup';
+                const isReturn = mode === 'return';
+                const partyName = isPickup || isReturn ? shipment.sender_name : shipment.recipient_name;
+                const partyMobile = isPickup || isReturn ? shipment.sender_mobile : shipment.recipient_mobile;
+                const partyAddress = isPickup || isReturn
+                  ? [shipment.sender_governorate_name, shipment.sender_region_name, shipment.sender_address]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : [shipment.recipient_governorate_name, shipment.recipient_region_name, shipment.recipient_address]
+                      .filter(Boolean)
+                      .join(' · ');
+                const canDeliver = ['out_for_delivery', 'rescheduled', 'delivery_failed'].includes(shipment.operational_status);
+                const canPickup = ['created', 'pickup_scheduled'].includes(shipment.operational_status);
+                const showCollect = !isPickup && !isReturn && shipment.payment_term_code === 'COD';
+                const messageText = encodeURIComponent(
+                  `مرحبًا، بخصوص شحنة ${shipment.shipment_number}` +
+                    (showCollect ? ` — مبلغ التحصيل ${Number(shipment.recipient_collect_amount).toFixed(2)} ج.م` : ''),
+                );
+
+                return (
+                  <article key={shipment.id} className="rounded-xl border border-slate-200 bg-white p-3.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-mono-tabular text-[13px] font-bold text-slate-900">{shipment.shipment_number}</p>
+                        <p className="mt-0.5 text-[10.5px] font-semibold text-slate-400">
+                          {isPickup ? 'الاستلام من التاجر' : isReturn ? 'تسليم المرتجع للتاجر' : 'التسليم للمستلم'}
+                        </p>
+                        <p className="mt-0.5 text-[12.5px] font-semibold text-slate-800">{partyName ?? '—'}</p>
+                        <p className="mt-0.5 flex items-start gap-1 text-[11px] text-slate-500">
+                          <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+                          <span>{partyAddress || '—'}</span>
+                        </p>
+                        <p className="mt-1 font-mono-tabular text-[11px] text-slate-500" dir="ltr">{partyMobile ?? ''}</p>
+                        {shipment.package_description ? (
+                          <p className="mt-0.5 text-[11px] text-slate-500">المحتوى: {shipment.package_description}</p>
+                        ) : null}
+                        <p className={`mt-0.5 text-[11px] font-semibold ${shipment.allow_package_opening ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          فتح الطرد: {shipment.allow_package_opening ? 'مسموح' : 'غير مسموح'}
+                        </p>
+                      </div>
+                      <div className="text-left">
+                        <span className="inline-flex rounded-full border border-slate-200 px-2 py-0.5 text-[10.5px] font-bold text-slate-700">
+                          {SHIPMENT_STATUS_LABELS[shipment.operational_status]}
+                        </span>
+                        {showCollect ? (
+                          <>
+                            <p className="mt-1.5 font-mono-tabular text-sm font-bold text-slate-900">
+                              {Number(shipment.recipient_collect_amount).toFixed(2)}
+                            </p>
+                            <p className="text-[10px] text-slate-400">مبلغ التحصيل</p>
+                          </>
+                        ) : null}
+                      </div>
                     </div>
-                    <div className="text-left">
-                      <span className="inline-flex rounded-full border border-slate-200 px-2 py-0.5 text-[10.5px] font-bold text-slate-700">
-                        {SHIPMENT_STATUS_LABELS[shipment.operational_status]}
-                      </span>
-                      <p className="mt-1.5 font-mono-tabular text-sm font-bold text-slate-900">
-                        {Number(shipment.recipient_collect_amount).toFixed(2)}
-                      </p>
-                      <p className="text-[10px] text-slate-400">مبلغ التحصيل</p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setSelected(shipment)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <ArrowLeft className="h-3 w-3" />
+                        التفاصيل
+                      </button>
+                      {canPickup ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openPickup(shipment, 'picked_up')}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700"
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            تأكيد الالتقاط من التاجر
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openPickup(shipment, 'pickup_failed')}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                          >
+                            <XCircle className="h-3 w-3" />
+                            تعذر الالتقاط
+                          </button>
+                        </>
+                      ) : null}
+                      {canDeliver ? (
+                        <>
+                          <button
+                            type="button"
+                            aria-label="تسجيل التسليم / التعذر"
+                            onClick={() => openExecution(shipment, 'delivered')}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700"
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            تم التسليم
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openExecution(shipment, 'delivery_failed')}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                          >
+                            <XCircle className="h-3 w-3" />
+                            لم يتم التسليم
+                          </button>
+                        </>
+                      ) : null}
+                      {shipment.operational_status === 'return_to_sender' ? (
+                        <span className="text-[11px] font-semibold text-amber-700">بانتظار استلام المخزن للمرتجع — لا يوجد مبلغ تحصيل</span>
+                      ) : null}
+                      {shipment.operational_status === 'out_for_return' ? (
+                        <span className="text-[11px] font-semibold text-amber-700">طرد مرتجع للتسليم للتاجر — لا يوجد مبلغ تحصيل</span>
+                      ) : null}
+                      {partyMobile ? (
+                        <>
+                          <a
+                            href={`tel:${partyMobile}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            <Phone className="h-3 w-3" />
+                            اتصال
+                          </a>
+                          <a
+                            href={`https://wa.me/${partyMobile.replace(/\D/g, '')}?text=${messageText}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100"
+                          >
+                            <MessageCircle className="h-3 w-3" />
+                            واتساب
+                          </a>
+                          <a
+                            href={mapsUrl(partyAddress)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            <Navigation className="h-3 w-3" />
+                            الخريطة
+                          </a>
+                        </>
+                      ) : null}
+                      <Link
+                        to={`${basePath}/messaging?shipment=${shipment.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                        رسالة
+                      </Link>
                     </div>
-                  </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setSelected(shipment)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <ArrowLeft className="h-3 w-3" />
-                      التفاصيل
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="تسجيل التسليم / التعذر"
-                      onClick={() => openExecution(shipment, 'delivered')}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700"
-                    >
-                      <CheckCircle2 className="h-3 w-3" />
-                      تم التسليم
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openExecution(shipment, 'delivery_failed')}
-                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
-                    >
-                      <XCircle className="h-3 w-3" />
-                      لم يتم التسليم
-                    </button>
-                    <Link
-                      to={`${basePath}/messaging?shipment=${shipment.id}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <MessageSquare className="h-3 w-3" />
-                      رسالة
-                    </Link>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
@@ -712,19 +929,18 @@ export function CourierPortalPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {[
-              {label: 'الرصيد الافتتاحي', value: totals.opening, tone: 'text-slate-800'},
-              {label: 'الرصيد الختامي', value: totals.closing, tone: 'text-[var(--tenant-brand)]'},
-              {label: 'مدفوعات نقدية', value: totals.cashVouchers, tone: 'text-red-600'},
-              {label: 'مدفوعات نقدية - agent', value: totals.agentPayouts, tone: 'text-red-600'},
-              {label: 'عمولتي', value: totals.commission, tone: 'text-emerald-700'},
-              {label: 'الشركة دفعتلي', value: totals.agentPayouts, tone: 'text-emerald-700'},
+              {label: 'الرصيد الافتتاحي', value: ledger?.opening_balance ?? 0, tone: 'text-slate-800'},
+              {label: 'إجمالي المبالغ المقبوضة (عهدة)', value: ledger?.total_debit ?? 0, tone: 'text-red-600'},
+              {label: 'إجمالي المورد للخزينة', value: ledger?.total_credit ?? 0, tone: 'text-emerald-700'},
+              {label: 'العمولات المصروفة', value: ledger?.commissions_paid ?? 0, tone: 'text-emerald-700'},
+              {label: 'رصيد العهدة الختامي', value: ledger?.closing_balance ?? 0, tone: 'text-[var(--tenant-brand)]'},
             ].map((card) => (
               <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-3">
                 <p className="text-[10.5px] font-semibold text-slate-500">{card.label}</p>
                 <p className={`mt-1 font-mono-tabular text-base font-extrabold ${card.tone}`}>
-                  {Number(card.value).toFixed(2)}
+                  {ledgerLoading ? '—' : Number(card.value).toFixed(2)}
                 </p>
               </div>
             ))}
@@ -742,44 +958,31 @@ export function CourierPortalPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {unsettled.length === 0 && vouchers.length === 0 && payouts.length === 0 ? (
+                {ledgerLoading ? (
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">جارٍ تحميل كشف الحساب...</td></tr>
+                ) : (ledger?.entries.length ?? 0) === 0 ? (
                   <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500">لا توجد حركات في الفترة المحددة.</td></tr>
                 ) : (
-                  <>
-                    {unsettled.map((row) => (
-                      <tr key={`c-${row.shipment_id}-${row.cash_source_type}`}>
-                        <td className="px-4 py-2.5 font-mono-tabular text-slate-500">{(row.delivered_at ?? '').slice(0, 10) || '—'}</td>
-                        <td className="px-4 py-2.5 font-mono-tabular text-slate-700">{row.shipment_number}</td>
-                        <td className="px-4 py-2.5 text-slate-700">تحصيل من المستلم — {row.cash_source_type === 'cod_delivery' ? 'COD' : 'رسوم مرتجع'}</td>
-                        <td className="px-4 py-2.5 font-mono-tabular font-semibold text-red-600">- {Number(row.expected_amount).toFixed(2)}</td>
-                        <td className="px-4 py-2.5 text-slate-400">—</td>
-                      </tr>
-                    ))}
-                    {vouchers.filter((row) => row.status === 'approved').map((row) => (
-                      <tr key={`v-${row.id}`}>
-                        <td className="px-4 py-2.5 font-mono-tabular text-slate-500">{row.voucher_date}</td>
-                        <td className="px-4 py-2.5 font-mono-tabular text-slate-700">{row.voucher_code}</td>
-                        <td className="px-4 py-2.5 text-slate-700">توريد نقدية للشركة</td>
-                        <td className="px-4 py-2.5 text-slate-400">—</td>
-                        <td className="px-4 py-2.5 font-mono-tabular font-semibold text-emerald-700">+ {Number(row.total_collected_amount).toFixed(2)}</td>
-                      </tr>
-                    ))}
-                    {payouts.filter((row) => row.status === 'approved').map((row) => (
-                      <tr key={`p-${row.id}`}>
-                        <td className="px-4 py-2.5 font-mono-tabular text-slate-500">{row.payout_date}</td>
-                        <td className="px-4 py-2.5 font-mono-tabular text-slate-700">{row.payout_code}</td>
-                        <td className="px-4 py-2.5 text-slate-700">عمولة مدفوعة من الشركة</td>
-                        <td className="px-4 py-2.5 text-slate-400">—</td>
-                        <td className="px-4 py-2.5 font-mono-tabular font-semibold text-emerald-700">+ {Number(row.net_payout_amount).toFixed(2)}</td>
-                      </tr>
-                    ))}
-                  </>
+                  ledger!.entries.map((row, index) => (
+                    <tr key={`${row.kind}-${row.reference_code}-${index}`}>
+                      <td className="px-4 py-2.5 font-mono-tabular text-slate-500">{row.entry_date}</td>
+                      <td className="px-4 py-2.5 font-mono-tabular text-slate-700">{row.reference_code}</td>
+                      <td className="px-4 py-2.5 text-slate-700">{row.description}</td>
+                      <td className="px-4 py-2.5 font-mono-tabular font-semibold text-red-600">
+                        {Number(row.debit) > 0 ? `+ ${Number(row.debit).toFixed(2)}` : '—'}
+                      </td>
+                      <td className="px-4 py-2.5 font-mono-tabular font-semibold text-emerald-700">
+                        {Number(row.credit) > 0 ? `- ${Number(row.credit).toFixed(2)}` : '—'}
+                      </td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
           </div>
           <p className="text-[11px] text-slate-500">
-            الأخضر يعني مبلغًا لصالحك أو دفعه لك، الأحمر يعني مبلغًا في عهدتك يجب توريده للشركة.
+            المدين (الأحمر) هو مبلغ قبضته من العملاء وأصبح عهدة في ذمتك، والدائن (الأخضر) هو مبلغ وردته للخزينة أو عمولة صُرفت لك.
+            رصيد العهدة الختامي يجب أن يصل إلى 0.00 بعد توريد كامل المبالغ.
           </p>
         </section>
       ) : null}
@@ -797,45 +1000,128 @@ export function CourierPortalPage() {
               </button>
             </div>
             <div className="space-y-3 p-4">
-              <div className="rounded-xl border border-slate-200 p-3">
-                <p className="text-[11px] font-semibold text-slate-500">المرسل إليه</p>
-                <p className="mt-0.5 text-sm font-bold text-slate-900">{selected.recipient_name ?? '—'}</p>
-                <p className="font-mono-tabular text-[11px] text-slate-600" dir="ltr">{selected.recipient_mobile ?? '—'}</p>
-                <p className="mt-1 text-[11.5px] text-slate-600">{selected.recipient_geo_label ?? ''} · {selected.recipient_address ?? '—'}</p>
-              </div>
+              {(() => {
+                const mode = partyModeFor(selected.operational_status);
+                const isPickup = mode === 'pickup';
+                const isReturn = mode === 'return';
+                const name = isPickup || isReturn ? selected.sender_name : selected.recipient_name;
+                const mobile = isPickup || isReturn ? selected.sender_mobile : selected.recipient_mobile;
+                const address = isPickup || isReturn
+                  ? [selected.sender_governorate_name, selected.sender_region_name, selected.sender_address].filter(Boolean).join(' · ')
+                  : [selected.recipient_governorate_name, selected.recipient_region_name, selected.recipient_address].filter(Boolean).join(' · ');
+                return (
+                  <div className="rounded-xl border border-slate-200 p-3">
+                    <p className="text-[11px] font-semibold text-slate-500">
+                      {isPickup ? 'الراسل / التاجر (مكان الالتقاط)' : isReturn ? 'الراسل / التاجر (مكان إرجاع الطرد)' : 'المرسل إليه'}
+                    </p>
+                    <p className="mt-0.5 text-sm font-bold text-slate-900">{name ?? '—'}</p>
+                    <p className="font-mono-tabular text-[11px] text-slate-600" dir="ltr">{mobile ?? '—'}</p>
+                    <p className="mt-1 text-[11.5px] text-slate-600">{address || '—'}</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {mobile ? (
+                        <a href={`tel:${mobile}`} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                          <Phone className="h-3 w-3" /> اتصال
+                        </a>
+                      ) : null}
+                      {mobile ? (
+                        <a href={`https://wa.me/${mobile.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800">
+                          <MessageCircle className="h-3 w-3" /> واتساب
+                        </a>
+                      ) : null}
+                      {address ? (
+                        <a href={mapsUrl(address)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
+                          <Navigation className="h-3 w-3" /> الخريطة
+                        </a>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })()}
               <div className="grid grid-cols-2 gap-2 text-[11.5px]">
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <span className="block text-[10px] text-slate-500">الحالة</span>
                   <strong>{SHIPMENT_STATUS_LABELS[selected.operational_status]}</strong>
                 </div>
-                <div className="rounded-lg bg-slate-50 px-3 py-2">
-                  <span className="block text-[10px] text-slate-500">مبلغ التحصيل</span>
-                  <strong className="font-mono-tabular">{Number(selected.recipient_collect_amount).toFixed(2)}</strong>
-                </div>
+                {partyModeFor(selected.operational_status) === 'delivery' && selected.payment_term_code === 'COD' ? (
+                  <div className="rounded-lg bg-slate-50 px-3 py-2">
+                    <span className="block text-[10px] text-slate-500">مبلغ التحصيل</span>
+                    <strong className="font-mono-tabular">{Number(selected.recipient_collect_amount).toFixed(2)}</strong>
+                  </div>
+                ) : (
+                  <div className="rounded-lg bg-slate-50 px-3 py-2">
+                    <span className="block text-[10px] text-slate-500">نوع الحركة</span>
+                    <strong>{partyModeFor(selected.operational_status) === 'pickup' ? 'التقاط من التاجر' : partyModeFor(selected.operational_status) === 'return' ? 'مرتجع — بدون تحصيل' : 'تسليم'}</strong>
+                  </div>
+                )}
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <span className="block text-[10px] text-slate-500">القطع / الوزن</span>
                   <strong className="font-mono-tabular">{selected.pieces_count} · {selected.chargeable_weight_kg} كجم</strong>
                 </div>
+                <div className="rounded-lg bg-slate-50 px-3 py-2">
+                  <span className="block text-[10px] text-slate-500">فتح الطرد</span>
+                  <strong>{selected.allow_package_opening ? 'مسموح' : 'غير مسموح'}</strong>
+                </div>
+                {selected.package_description ? (
+                  <div className="col-span-2 rounded-lg bg-slate-50 px-3 py-2">
+                    <span className="block text-[10px] text-slate-500">وصف المحتوى</span>
+                    <strong>{selected.package_description}</strong>
+                  </div>
+                ) : null}
+                {selected.notes ? (
+                  <div className="col-span-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+                    <span className="block text-[10px] text-amber-700">ملاحظات التوصيل</span>
+                    <strong>{selected.notes}</strong>
+                  </div>
+                ) : null}
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <span className="block text-[10px] text-slate-500">الباركود</span>
                   <strong className="font-mono-tabular text-[10.5px]">{selected.barcode_token}</strong>
                 </div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => openExecution(selected, 'delivered')}
-                  className="flex-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
-                >
-                  تم التسليم
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openExecution(selected, 'delivery_failed')}
-                  className="flex-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
-                >
-                  لم يتم التسليم
-                </button>
+                {['created', 'pickup_scheduled'].includes(selected.operational_status) ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openPickup(selected, 'picked_up')}
+                      className="flex-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+                    >
+                      تأكيد الالتقاط من التاجر
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openPickup(selected, 'pickup_failed')}
+                      className="flex-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                    >
+                      تعذر الالتقاط
+                    </button>
+                  </>
+                ) : ['out_for_delivery', 'rescheduled', 'delivery_failed'].includes(selected.operational_status) ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openExecution(selected, 'delivered')}
+                      className="flex-1 rounded-lg bg-emerald-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+                    >
+                      تم التسليم
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openExecution(selected, 'delivery_failed')}
+                      className="flex-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                    >
+                      لم يتم التسليم
+                    </button>
+                  </>
+                ) : (
+                  <p className="w-full rounded-lg bg-slate-50 px-3 py-2.5 text-center text-[11.5px] font-semibold text-slate-600">
+                    {selected.operational_status === 'return_to_sender'
+                      ? 'الشحنة في طريقها للمخزن كمرتجع — لا يوجد إجراء تحصيل على المندوب.'
+                      : selected.operational_status === 'out_for_return'
+                        ? 'مرتجع بعهدتك لتسليمه للتاجر — لا يوجد مبلغ تحصيل.'
+                        : 'لا توجد إجراءات ميدانية مطلوبة لهذه الشحنة حاليًا.'}
+                  </p>
+                )}
               </div>
               <Link
                 to={`${basePath}/messaging?shipment=${selected.id}`}
@@ -844,6 +1130,68 @@ export function CourierPortalPage() {
                 <MessageSquare className="h-3.5 w-3.5" />
                 مراسلة العميل / التاجر بخصوص الشحنة
               </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {pickupShipment ? (
+        <div role="dialog" aria-modal="true" aria-label="تسجيل نتيجة الالتقاط" className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4">
+          <div className="w-full max-w-md rounded-t-2xl border border-slate-200 bg-white p-4 sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <p className="text-[10.5px] font-semibold text-slate-500">نتيجة الالتقاط من التاجر</p>
+                <p className="font-mono-tabular text-sm font-bold text-slate-900">{pickupShipment.shipment_number}</p>
+              </div>
+              <button type="button" onClick={() => setPickupShipment(null)} aria-label="إغلاق" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="mt-3 space-y-3">
+              <div className="rounded-lg border border-slate-200 p-3 text-[11.5px]">
+                <p className="font-semibold text-slate-800">{pickupShipment.sender_name ?? '—'}</p>
+                <p className="font-mono-tabular text-slate-600" dir="ltr">{pickupShipment.sender_mobile ?? ''}</p>
+                <p className="mt-1 text-slate-600">
+                  {[pickupShipment.sender_governorate_name, pickupShipment.sender_region_name, pickupShipment.sender_address].filter(Boolean).join(' · ') || '—'}
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPickupOutcome('picked_up')}
+                  className={`rounded-lg border px-3 py-2 text-xs font-bold ${pickupOutcome === 'picked_up' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 text-slate-700'}`}
+                >
+                  تم الالتقاط
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickupOutcome('pickup_failed')}
+                  className={`rounded-lg border px-3 py-2 text-xs font-bold ${pickupOutcome === 'pickup_failed' ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-200 text-slate-700'}`}
+                >
+                  تعذر الالتقاط
+                </button>
+              </div>
+              {pickupOutcome === 'pickup_failed' ? (
+                <label className="block">
+                  <span className="text-[11px] font-semibold text-slate-600">سبب تعذر الالتقاط *</span>
+                  <select value={pickupReasonId} onChange={(event) => setPickupReasonId(event.target.value)} className="mt-1 w-full">
+                    <option value="">اختر السبب...</option>
+                    {exceptionReasons.map((reason) => (
+                      <option key={reason.id} value={reason.id}>{reason.name}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              <label className="block">
+                <span className="text-[11px] font-semibold text-slate-600">ملاحظات</span>
+                <textarea rows={2} value={pickupNotes} onChange={(event) => setPickupNotes(event.target.value)} className="mt-1 w-full" placeholder="ملاحظات اختيارية..." />
+              </label>
+              <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+                <button type="button" onClick={() => setPickupShipment(null)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">إلغاء</button>
+                <button type="button" disabled={pickupBusy} onClick={() => void submitPickup()} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-60">
+                  {pickupBusy ? 'جارٍ الحفظ...' : 'حفظ نتيجة الالتقاط'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

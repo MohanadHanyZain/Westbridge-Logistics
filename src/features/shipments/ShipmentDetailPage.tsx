@@ -81,6 +81,8 @@ const WORKFLOW_OPTIONS: Record<ShipmentOperationalStatus, readonly ShipmentOpera
   rescheduled: ['out_for_delivery', 'in_warehouse', 'delivered', 'partially_delivered', 'delivery_failed', 'return_to_sender'],
   partially_delivered: ['return_to_sender', 'returned'],
   return_to_sender: ['in_warehouse', 'returned'],
+  return_in_warehouse: [],
+  out_for_return: [],
   delivered: [],
   returned: [],
   cancelled: [],
@@ -542,7 +544,7 @@ export function ShipmentDetailPage() {
           {label: 'طلب شحن', done: shp.is_created_confirmed},
           {label: 'تم التحصيل من المندوب', done: shp.is_collected_from_courier},
           {label: 'تم السداد للعميل', done: shp.is_settled_to_client},
-          {label: 'تم السداد للمندوب', done: shp.is_courier_commission_paid},
+          {label: 'صرف عمولة المندوب', done: shp.is_courier_commission_paid},
         ].map((flag) => (
           <div
             key={flag.label}
@@ -555,7 +557,14 @@ export function ShipmentDetailPage() {
             <span>{flag.label}</span>
             <span className="inline-flex items-center gap-1">
               {flag.done ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Circle className="h-4 w-4 text-slate-300" />}
-              <span>{flag.done ? 'مكتمل' : 'قيد الانتظار'}</span>
+              <span>
+                {flag.done
+                  ? 'مكتمل'
+                  : flag.label === 'صرف عمولة المندوب' &&
+                      !['delivered', 'partially_delivered'].includes(shp.operational_status)
+                    ? 'لا يوجد مستحق'
+                    : 'قيد الانتظار'}
+              </span>
             </span>
           </div>
         ))}
@@ -604,7 +613,10 @@ export function ShipmentDetailPage() {
             <form onSubmit={handleTransitionSubmit} className="rounded-xl border border-slate-200 bg-white p-5">
               <div className="flex items-center gap-2">
                 <RefreshCw className="h-4 w-4 text-slate-700" />
-                <h2 className="text-sm font-semibold text-slate-900">تحديث الحالة عبر الخادم</h2>
+                <h2 className="text-sm font-semibold text-slate-900">تغيير حالة الشحنة إداريًا</h2>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  التغيير اليدوي يُحدّث قوائم التوصيل والمخزن تلقائيًا، ويُسجَّل باسمك في سجل الحركات.
+                </p>
               </div>
 
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -904,7 +916,9 @@ export function ShipmentDetailPage() {
             <h2 className="text-sm font-semibold text-slate-900">ملخص الشحنة التشغيلي</h2>
             <dl className="mt-3 space-y-2 text-xs">
               <div className="flex justify-between">
-                <dt className="text-slate-500">تاريخ الالتقاط</dt>
+                <dt className="text-slate-500">
+                  {['created', 'pickup_scheduled'].includes(shp.operational_status) ? 'تاريخ الالتقاط المجدول' : 'تاريخ الالتقاط'}
+                </dt>
                 <dd className="font-mono-tabular text-slate-900">{shp.pickup_date}</dd>
               </div>
               <div className="flex justify-between">

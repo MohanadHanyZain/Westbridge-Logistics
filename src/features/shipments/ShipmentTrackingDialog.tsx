@@ -35,7 +35,38 @@ const STAGES: ReadonlyArray<{
     statuses: ['out_for_delivery', 'delivered', 'partially_delivered', 'delivery_failed', 'rescheduled'],
   },
   {key: 'delivered', label: 'تم التسليم', statuses: ['delivered', 'partially_delivered']},
+  {
+    key: 'return',
+    label: 'المرتجع للتاجر',
+    statuses: ['return_to_sender', 'return_in_warehouse', 'out_for_return', 'returned'],
+  },
 ];
+
+const EVENT_LABELS: Record<string, string> = {
+  'shipment.created': 'تم إنشاء الشحنة',
+  'shipment.status_changed': 'تحديث حالة الشحنة',
+  'pickup.list_approved': 'تم تسليم الشحنة للمندوب للالتقاط',
+  'pickup.courier_collected': 'تم الالتقاط من التاجر',
+  'pickup.courier_failed': 'تعذر الالتقاط من التاجر',
+  'pickup.completed': 'تم استلام الشحنة في المخزن',
+  'delivery.list_approved': 'الشحنة مع المندوب للتوصيل',
+  'redelivery.list_approved': 'الشحنة مع المندوب لإعادة التوصيل',
+  'delivery.delivered': 'تم التسليم بنجاح',
+  'delivery.partially_delivered': 'تم تسليم جزء من الشحنة',
+  'delivery.delivery_failed': 'تعذر التسليم',
+  'delivery.rescheduled': 'تم تأجيل التوصيل',
+  'delivery.return_to_sender': 'رفض المستلم — الشحنة في طريقها للمرتجع',
+  'return.courier_inbound_received': 'تم استلام المرتجع في المخزن',
+  'return.client_dispatch_assigned': 'المرتجع خارج لتسليمه للتاجر',
+  'return.handed_over_to_client': 'تم تسليم المرتجع للتاجر',
+};
+
+function eventDescription(eventCode: string, status: ShipmentOperationalStatus): string {
+  if (EVENT_LABELS[eventCode]) return EVENT_LABELS[eventCode];
+  if (eventCode.startsWith('finance.')) return 'تحديث مالي على الشحنة';
+  if (eventCode.startsWith('return.')) return 'حركة مرتجع';
+  return SHIPMENT_STATUS_LABELS[status] ?? 'تحديث حالة الشحنة';
+}
 
 export function ShipmentTrackingDialog({
   open,
@@ -82,6 +113,13 @@ export function ShipmentTrackingDialog({
   const recipient = detail?.parties.find((party) => party.party_type === 'recipient');
   const sender = detail?.parties.find((party) => party.party_type === 'sender');
   const status = shipment?.operational_status;
+  const visibleEvents = (detail?.events ?? []).filter(
+    (event) => !['finance.courier_cash_collected', 'finance.client_settled'].includes(event.event_code),
+  );
+  const failureEvent = [...visibleEvents].reverse().find((event) =>
+    ['delivery_failed', 'return_to_sender', 'rescheduled'].includes(event.to_status),
+  );
+  const isProblem = status ? ['delivery_failed', 'return_to_sender', 'return_in_warehouse', 'out_for_return'].includes(status) : false;
   const trackingUrl = shipment?.barcode_token
     ? `${window.location.origin}${buildTenantBasePath(tenant.slug)}/track/${shipment.barcode_token}`
     : '';
@@ -153,6 +191,13 @@ export function ShipmentTrackingDialog({
                 </div>
               </div>
 
+              {isProblem ? (
+                <div role="alert" className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11.5px] text-amber-900">
+                  <strong>سبب تعذر التسليم / المرتجع: </strong>
+                  {failureEvent?.notes ?? shipment.notes ?? 'لم تُسجل ملاحظة من المندوب.'}
+                </div>
+              ) : null}
+
               <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <span className="block text-[10px] text-slate-500">الحالة</span>
@@ -172,7 +217,7 @@ export function ShipmentTrackingDialog({
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-5 gap-1.5">
+              <div className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                 {STAGES.map((stage) => {
                   const done = status ? stage.statuses.includes(status) : false;
                   return (
@@ -192,19 +237,21 @@ export function ShipmentTrackingDialog({
                   <thead className="bg-white text-slate-500">
                     <tr>
                       <th className="px-3 py-2 font-semibold">التاريخ</th>
-                      <th className="px-3 py-2 font-semibold">الكود</th>
+                      <th className="px-3 py-2 font-semibold">البيان</th>
                       <th className="px-3 py-2 font-semibold">الحالة</th>
                       <th className="px-3 py-2 font-semibold">ملاحظات</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {detail.events.length === 0 ? (
+                    {visibleEvents.length === 0 ? (
                       <tr><td colSpan={4} className="px-3 py-5 text-center text-slate-500">لا توجد حركات مسجلة بعد.</td></tr>
                     ) : (
-                      detail.events.map((event) => (
+                      visibleEvents.map((event) => (
                         <tr key={event.id}>
                           <td className="px-3 py-2 font-mono-tabular text-slate-600 whitespace-nowrap">{formatDateTime(event.created_at)}</td>
-                          <td className="px-3 py-2 font-mono-tabular text-slate-700">{event.event_code}</td>
+                          <td className="px-3 py-2 text-slate-700">
+                            {eventDescription(event.event_code, event.to_status as ShipmentOperationalStatus)}
+                          </td>
                           <td className="px-3 py-2 font-semibold text-slate-800">
                             {SHIPMENT_STATUS_LABELS[event.to_status as ShipmentOperationalStatus] ?? event.to_status}
                           </td>

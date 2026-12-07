@@ -276,7 +276,7 @@ export function PriceListDetailPage() {
           to={`${basePath}/pricing/calculator`}
           className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap"
         >
-          اختبار الحاسبة الخادمية
+          اختبار حاسبة الأسعار
         </Link>
       </div>
 
@@ -550,46 +550,44 @@ export function PriceListDetailPage() {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600">عمولة التحصيل / حتى مبلغ</label>
-                <div className="mt-1 flex gap-1">
-                  <input
-                    type="number"
-                    min={0}
-                    value={collBaseFee}
-                    onChange={(e) => setCollBaseFee(Number(e.target.value))}
-                    title="عمولة التحصيل الأساسية"
-                    className="w-1/2 rounded border border-slate-200 bg-white px-1.5 py-1.5 font-mono-tabular text-xs"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    value={collThreshold}
-                    onChange={(e) => setCollThreshold(Number(e.target.value))}
-                    title="حتى مبلغ"
-                    className="w-1/2 rounded border border-slate-200 bg-white px-1.5 py-1.5 font-mono-tabular text-xs"
-                  />
-                </div>
+                <label className="block text-[11px] font-medium text-slate-600">عمولة التحصيل الأساسية (ج.م)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={collBaseFee}
+                  onChange={(e) => setCollBaseFee(Number(e.target.value))}
+                  className="mt-1 w-full min-w-0 rounded border border-slate-200 bg-white px-2 py-1.5 font-mono-tabular text-xs"
+                />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600">المبلغ / العمولة الإضافية</label>
-                <div className="mt-1 flex gap-1">
-                  <input
-                    type="number"
-                    min={1}
-                    value={collExtraStep}
-                    onChange={(e) => setCollExtraStep(Number(e.target.value))}
-                    title="لكل مبلغ إضافي"
-                    className="w-1/2 rounded border border-slate-200 bg-white px-1.5 py-1.5 font-mono-tabular text-xs"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    value={collExtraFee}
-                    onChange={(e) => setCollExtraFee(Number(e.target.value))}
-                    title="العمولة الإضافية"
-                    className="w-1/2 rounded border border-slate-200 bg-white px-1.5 py-1.5 font-mono-tabular text-xs"
-                  />
-                </div>
+                <label className="block text-[11px] font-medium text-slate-600">حتى مبلغ (ج.م)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={collThreshold}
+                  onChange={(e) => setCollThreshold(Number(e.target.value))}
+                  className="mt-1 w-full min-w-0 rounded border border-slate-200 bg-white px-2 py-1.5 font-mono-tabular text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600">لكل شريحة مبلغ إضافي (ج.م)</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={collExtraStep}
+                  onChange={(e) => setCollExtraStep(Number(e.target.value))}
+                  className="mt-1 w-full min-w-0 rounded border border-slate-200 bg-white px-2 py-1.5 font-mono-tabular text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600">رسم الشريحة الإضافية (ج.م)</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={collExtraFee}
+                  onChange={(e) => setCollExtraFee(Number(e.target.value))}
+                  className="mt-1 w-full min-w-0 rounded border border-slate-200 bg-white px-2 py-1.5 font-mono-tabular text-xs"
+                />
               </div>
               <div className="flex items-end">
                 <button

@@ -75,7 +75,7 @@ export function DeliveryExecutionModal({
     setRescheduledDate(tomorrow);
     setReturnTypeCode('waived');
     setAppliedReturnFee(String(Number(shipment.return_fee ?? 0)));
-    setReturnCollectedAmount(String(Number(shipment.total_shipping_fee ?? 0)));
+    setReturnCollectedAmount(String(Number(shipment.return_fee ?? 0)));
     setPodMethod(requirePod ? 'signature' : 'signature');
     setPodRecipientName(shipment.recipient_name ?? '');
     setPodOtpCode('');
@@ -103,7 +103,11 @@ export function DeliveryExecutionModal({
   const isCourierSettlement = returnTypeCode === 'courier_settlement';
   const nextAttemptNumber = Number(shipment.delivery_attempts_count ?? 0) + 1;
   const willExceedAttempts = isFailureOrReschedule && nextAttemptNumber >= maxAttempts;
-  const canPartialDeliver = Number(shipment.pieces_count ?? 1) >= 2;
+  const hasMultiplePieces = Number(shipment.pieces_count ?? 1) >= 2;
+  const isPartialEligibleType = shipment.shipment_type_code === 'PDP';
+  const canPartialDeliver = hasMultiplePieces && isPartialEligibleType;
+  const isCourierContext = Boolean(courierId);
+  const canForceReturn = !isCourierContext || nextAttemptNumber >= maxAttempts;
 
   const getCanvasCoords = (e: PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -336,7 +340,9 @@ export function DeliveryExecutionModal({
                   'return_to_sender',
                 ] as const
               ).map((opt) => {
-                const disabled = opt === 'partially_delivered' && !canPartialDeliver;
+                const disabled =
+                  (opt === 'partially_delivered' && !canPartialDeliver) ||
+                  (opt === 'return_to_sender' && !canForceReturn);
                 return (
                   <button
                     key={opt}
@@ -356,7 +362,12 @@ export function DeliveryExecutionModal({
             </div>
             {!canPartialDeliver && (
               <p className="mt-1.5 text-[11px] text-slate-500">
-                التسليم الجزئي (PDP) يتطلب شحنة تحتوي على قطعتين فأكثر (القطع الحالية: {shipment.pieces_count}).
+                التسليم الجزئي متاح فقط لشحنات نوع (PDP) وبعدد قطع أكبر من قطعة. نوع الشحنة الحالي: {shipment.shipment_type_code} · القطع: {shipment.pieces_count}.
+              </p>
+            )}
+            {!canForceReturn && (
+              <p className="mt-1.5 text-[11px] text-amber-700">
+                تحويل الشحنة إلى مرتجع متاح بعد استنفاد محاولات التوصيل ({nextAttemptNumber - 1} / {maxAttempts}). سجّل تعذر التسليم أولًا.
               </p>
             )}
           </div>
@@ -544,11 +555,13 @@ export function DeliveryExecutionModal({
                       onChange={(e) => setReturnTypeCode(e.target.value as ReturnCostChoice)}
                       className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                     >
-                      {Object.entries(RETURN_TYPE_LABELS).map(([k, label]) => (
-                        <option key={k} value={k}>
-                          {label}
-                        </option>
-                      ))}
+                      {Object.entries(RETURN_TYPE_LABELS)
+                        .filter(([k]) => k !== 'recipient_paid_fee' || Number(shipment.return_fee ?? 0) > 0)
+                        .map(([k, label]) => (
+                          <option key={k} value={k}>
+                            {label}
+                          </option>
+                        ))}
                     </select>
                   </div>
 
@@ -576,20 +589,24 @@ export function DeliveryExecutionModal({
                   )}
 
                   {(returnTypeCode === 'recipient_paid_fee' || isCourierSettlement) && (
-                    <div>
-                      <label htmlFor="exec-return-collected" className="block text-xs font-medium text-slate-700">
-                        المبلغ المحصل من المستلم عند الباب — عهدة على المندوب (ج.م) *
-                      </label>
-                      <input
-                        id="exec-return-collected"
-                        type="number"
-                        min="0.01"
-                        step="0.01"
-                        value={returnCollectedAmount}
-                        onChange={(e) => setReturnCollectedAmount(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
-                      />
-                    </div>
+                                          <div>
+                        <label htmlFor="exec-return-collected" className="block text-xs font-medium text-slate-700">
+                          المبلغ المحصل من المستلم عند الباب (رسوم الإرجاع) — عهدة على المندوب (ج.م) *
+                        </label>
+                        <input
+                          id="exec-return-collected"
+                          type="number"
+                          min="0.01"
+                          max={Number(shipment.return_fee ?? 0)}
+                          step="0.01"
+                          value={returnCollectedAmount}
+                          onChange={(e) => setReturnCollectedAmount(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
+                        />
+                        <p className="mt-1 text-[10.5px] text-slate-500">
+                          الحد الأقصى المسموح هو رسوم الإرجاع المحددة في الشحنة ({Number(shipment.return_fee ?? 0).toFixed(2)} ج.م) وليس قيمة الشحن الكاملة.
+                        </p>
+                      </div>
                   )}
                 </div>
               )}

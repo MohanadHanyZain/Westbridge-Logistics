@@ -212,6 +212,7 @@ export interface CashboxVoucherRecord {
   readonly branch_id: string;
   readonly cashbox_id: string;
   readonly client_id: string | null;
+  readonly contra_account_id?: string | null;
   readonly amount: number;
   readonly party_name: string | null;
   readonly status: FinanceDocumentStatus;
@@ -220,6 +221,25 @@ export interface CashboxVoucherRecord {
   readonly approved_by: string | null;
   readonly created_at: string;
   readonly created_by: string | null;
+}
+
+export interface CourierLedgerEntryRecord {
+  readonly entry_date: string;
+  readonly reference_code: string;
+  readonly description: string;
+  readonly debit: number;
+  readonly credit: number;
+  readonly kind: 'shipment' | 'voucher' | 'commission_payout';
+}
+
+export interface CourierLedgerResult {
+  readonly courier_id: string;
+  readonly opening_balance: number;
+  readonly total_debit: number;
+  readonly total_credit: number;
+  readonly commissions_paid: number;
+  readonly closing_balance: number;
+  readonly entries: readonly CourierLedgerEntryRecord[];
 }
 
 export const FINANCE_DOC_STATUS_LABELS: Record<FinanceDocumentStatus, string> = {

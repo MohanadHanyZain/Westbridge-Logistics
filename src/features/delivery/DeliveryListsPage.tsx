@@ -934,8 +934,9 @@ export function DeliveryListsPage({listType = 'delivery'}: DeliveryListsPageProp
                             </button>
                           ) : (
                             shp &&
-                            (activeDetail.list.status === 'approved' || activeDetail.list.status === 'closed') &&
-                            item.execution_outcome === 'pending' && (
+                            activeDetail.list.status === 'approved' &&
+                            item.execution_outcome === 'pending' &&
+                            ['out_for_delivery', 'rescheduled', 'delivery_failed'].includes(shp.operational_status) && (
                               <button
                                 type="button"
                                 onClick={() => setExecShipment(shp)}

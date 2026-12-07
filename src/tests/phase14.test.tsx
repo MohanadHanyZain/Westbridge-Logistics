@@ -680,7 +680,7 @@ describe('Phase 14 - Leaflet, Live Courier Movements & GPS Retention', () => {
     await waitFor(() => {
       expect(mockUpdateTenantMapsSettings).toHaveBeenCalledWith('ten-alpha', {
         location_retention_days: 45,
-        gps_ping_interval_seconds: 5,
+        gps_ping_interval_seconds: 30,
         require_gps_on_delivery: true,
       });
     });

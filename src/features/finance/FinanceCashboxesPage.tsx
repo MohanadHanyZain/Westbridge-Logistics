@@ -1,6 +1,7 @@
 import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {listClients} from '@/features/clients/clientsService';
+import {listChartOfAccounts} from '@/features/definitions/definitionsService';
 import {
   approveCashboxTransfer,
   approveCashboxVoucher,
@@ -26,6 +27,7 @@ import {
   type TenantFinancePolicyRecord,
 } from '@/types/finance';
 import type {ClientRecord} from '@/types/pricing';
+import type {ChartOfAccountRecord} from '@/types/definitions';
 import {ArrowLeftRight, CheckCircle2, FileText, ShieldCheck, Wallet} from 'lucide-react';
 
 interface FinanceCashboxesPageProps {
@@ -42,6 +44,7 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
   const [transfers, setTransfers] = useState<readonly CashboxTransferRecord[]>([]);
   const [vouchers, setVouchers] = useState<readonly CashboxVoucherRecord[]>([]);
   const [clients, setClients] = useState<readonly ClientRecord[]>([]);
+  const [accounts, setAccounts] = useState<readonly ChartOfAccountRecord[]>([]);
   const [policy, setPolicy] = useState<TenantFinancePolicyRecord>({
     tenant_id: tenant.id,
     enforce_four_eyes: true,
@@ -73,6 +76,7 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
   const [voucherClientId, setVoucherClientId] = useState('');
   const [voucherAmount, setVoucherAmount] = useState('');
   const [voucherParty, setVoucherParty] = useState('');
+  const [voucherAccountId, setVoucherAccountId] = useState('');
   const [voucherNotes, setVoucherNotes] = useState('');
 
   const [loading, setLoading] = useState(true);
@@ -87,13 +91,14 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [boxes, tx, tr, vc, pol, cl] = await Promise.all([
+      const [boxes, tx, tr, vc, pol, cl, accts] = await Promise.all([
         getCashboxesWithBalances(tenant.id),
         listCashboxTransactions(tenant.id, selectedCashboxId || undefined),
         listCashboxTransfers(tenant.id),
         listCashboxVouchers(tenant.id),
         getTenantFinancePolicy(tenant.id),
         listClients(tenant.id).catch(() => []),
+        listChartOfAccounts(tenant.id).catch(() => []),
       ]);
       setCashboxes(boxes);
       setTransactions(tx);
@@ -104,6 +109,7 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
       setAllowOwnerSelf(pol.allow_owner_self_approve);
       setThresholdInput(String(pol.high_value_approval_threshold));
       setClients(cl);
+      setAccounts(accts);
 
       if (!fromBoxId && boxes[0]) setFromBoxId(boxes[0].id);
       if (!toBoxId && boxes[1]) setToBoxId(boxes[1].id);
@@ -196,6 +202,7 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
         voucher_type: voucherType,
         cashbox_id: voucherBoxId,
         client_id: voucherType === 'prepaid_deposit' ? voucherClientId || null : null,
+        contra_account_id: voucherAccountId || null,
         amount: Number(voucherAmount),
         party_name: voucherParty.trim() || undefined,
         notes: voucherNotes.trim() || undefined,
@@ -248,7 +255,7 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50"
             >
               <ShieldCheck className="h-4 w-4 text-slate-600" />
-              ضبط سياسة العينين الأربع ({policy.enforce_four_eyes ? 'مفعّلة' : 'معطّلة'})
+              ضبط سياسة المراجعة والاعتماد الثنائي ({policy.enforce_four_eyes ? 'مفعّلة' : 'معطّلة'})
             </button>
           )}
         </div>
@@ -618,6 +625,23 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
                   />
                 </div>
               )}
+              <div>
+                <label htmlFor="vch-account" className="block text-xs font-medium text-slate-700">الحساب المقابل (إيراد / مصروف)</label>
+                <select
+                  id="vch-account"
+                  value={voucherAccountId}
+                  onChange={(e) => setVoucherAccountId(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                >
+                  <option value="">بدون ربط محاسبي</option>
+                  {accounts.filter((account) => !account.is_group).map((account) => (
+                    <option key={account.id} value={account.id}>{account.code} — {account.name}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[10.5px] text-slate-500">
+                  اختيار الحساب يُنشئ قيد يومية متوازنًا تلقائيًا عند اعتماد السند.
+                </p>
+              </div>
               <div>
                 <label htmlFor="vch-amt" className="block text-xs font-medium text-slate-700">المبلغ</label>
                 <input

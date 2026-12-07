@@ -69,6 +69,7 @@ export function TenantSettingsPage() {
   const [notifySettlement, setNotifySettlement] = useState(true);
 
   const [locationRetentionDays, setLocationRetentionDays] = useState(90);
+  const [gpsIntervalSeconds, setGpsIntervalSeconds] = useState(30);
   const [requireGpsOnDelivery, setRequireGpsOnDelivery] = useState(false);
 
   const [subOverview, setSubOverview] = useState<TenantSubscriptionOverview | null>(null);
@@ -99,7 +100,7 @@ export function TenantSettingsPage() {
         getTenantMapsSettings(tenant.id).catch(() => ({
           tenant_id: tenant.id,
           location_retention_days: 90,
-          gps_ping_interval_seconds: 5,
+          gps_ping_interval_seconds: 30,
           require_gps_on_delivery: false,
         })),
         hasSubOverview
@@ -113,6 +114,11 @@ export function TenantSettingsPage() {
       setNotifySettlement(s.notify_on_settlement);
 
       setLocationRetentionDays(m.location_retention_days);
+      setGpsIntervalSeconds(
+        m.gps_ping_interval_seconds >= 15 && m.gps_ping_interval_seconds <= 600
+          ? m.gps_ping_interval_seconds
+          : 30,
+      );
       setRequireGpsOnDelivery(m.require_gps_on_delivery);
       setSubOverview(overview);
     } catch (err) {
@@ -162,10 +168,11 @@ export function TenantSettingsPage() {
     try {
       const updated = await updateTenantMapsSettings(tenant.id, {
         location_retention_days: locationRetentionDays,
-        gps_ping_interval_seconds: 5,
+        gps_ping_interval_seconds: gpsIntervalSeconds,
         require_gps_on_delivery: requireGpsOnDelivery,
       });
       setLocationRetentionDays(updated.location_retention_days);
+      setGpsIntervalSeconds(updated.gps_ping_interval_seconds);
       setRequireGpsOnDelivery(updated.require_gps_on_delivery);
       setFeedback({type: 'success', text: 'تم حفظ سياسة الخرائط وتحديد المواقع بنجاح.'});
     } catch (err) {
@@ -644,9 +651,24 @@ export function TenantSettingsPage() {
                   </p>
                 </div>
 
-                <p className="self-center text-xs leading-6 text-slate-600">
-                  يسجل النظام موقع المندوب تلقائيًا كل 5 ثوانٍ خلال الوردية النشطة، بعد موافقته على مشاركة موقع الجهاز.
-                </p>
+                <div>
+                  <label htmlFor="set-gps-interval" className="block text-xs font-medium text-slate-700">
+                    فاصل تسجيل موقع المندوب (بالثواني)
+                  </label>
+                  <input
+                    id="set-gps-interval"
+                    type="number"
+                    min={15}
+                    max={600}
+                    disabled={!isAdmin}
+                    value={gpsIntervalSeconds}
+                    onChange={(e) => setGpsIntervalSeconds(Number(e.target.value))}
+                    className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono-tabular text-xs disabled:bg-slate-50"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    من 15 إلى 600 ثانية (الافتراضي 30). لا يُسجَّل نقطة جديدة إذا لم يتحرك المندوب أكثر من 20 مترًا.
+                  </p>
+                </div>
               </div>
 
               <label className="flex items-start gap-2.5 rounded-lg border border-slate-200 p-3 text-xs">

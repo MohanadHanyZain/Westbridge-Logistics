@@ -81,10 +81,11 @@ export function DistributionDonut({
   centerLabel = 'الإجمالي',
   title,
   emptyLabel = 'لا توجد بيانات للعرض',
-  formatValue = (value) => value.toLocaleString('ar-EG'),
+  formatValue = (value) => value.toLocaleString('en-US'),
 }: DistributionDonutProps) {
   const sum = slices.reduce((acc, slice) => acc + Math.max(0, slice.value), 0);
-  const pct = (value: number) => (sum > 0 ? Math.round((value / sum) * 100) : 0);
+  const base = total > 0 ? total : sum;
+  const pct = (value: number) => (base > 0 ? Math.round((value / base) * 100) : 0);
 
   const big = {cx: 380, cy: 168, outer: 118};
   const {arcs, mids} = buildArcs(slices, sum, big.cx, big.cy, big.outer, GAP_PX);

@@ -82,9 +82,17 @@ export function ClientPortalDashboardPage() {
       key: 'waiting',
       label: 'انتظار الشحن',
       value: summary?.in_progress_count ?? 0,
-      icon: Truck,
+      icon: PackagePlus,
       tone: 'text-[#2876D2]',
-      to: `${basePath}/portal/search`,
+      to: `${basePath}/portal/shipments`,
+    },
+    {
+      key: 'out',
+      label: 'قيد التوصيل',
+      value: summary?.out_for_delivery_count ?? 0,
+      icon: Truck,
+      tone: 'text-[#20B9B0]',
+      to: `${basePath}/portal/shipments`,
     },
     {
       key: 'delivered',
@@ -92,6 +100,14 @@ export function ClientPortalDashboardPage() {
       value: summary?.delivered_count ?? 0,
       icon: PackageCheck,
       tone: 'text-emerald-600',
+      to: `${basePath}/portal/shipments`,
+    },
+    {
+      key: 'returns',
+      label: 'المرتجعات',
+      value: summary?.returned_count ?? 0,
+      icon: Truck,
+      tone: 'text-amber-600',
       to: `${basePath}/portal/shipments`,
     },
     {
@@ -164,7 +180,7 @@ export function ClientPortalDashboardPage() {
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">{error}</div>
       ) : null}
 
-      <section aria-label="إحصائيات التاجر" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label="إحصائيات التاجر" className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
@@ -179,7 +195,7 @@ export function ClientPortalDashboardPage() {
               </div>
               <p className="mt-2.5 text-[11px] font-semibold text-slate-500">{stat.label}</p>
               <p className="mt-0.5 font-mono-tabular text-xl font-extrabold text-slate-900">
-                {loading ? '—' : 'currency' in stat && stat.currency ? Number(stat.value).toFixed(2) : Number(stat.value).toLocaleString('ar-EG')}
+                {loading ? '—' : 'currency' in stat && stat.currency ? Number(stat.value).toFixed(2) : Number(stat.value).toLocaleString('en-US')}
               </p>
             </Link>
           );

@@ -669,7 +669,7 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
     });
 
     const collectedInput = screen.getByLabelText(/المبلغ المحصل من المستلم عند الباب/);
-    fireEvent.change(collectedInput, {target: {value: '45'}});
+    fireEvent.change(collectedInput, {target: {value: '30'}});
     fireEvent.click(screen.getByRole('button', {name: 'حفظ نتيجة التوصيل'}));
 
     await waitFor(() => {
@@ -679,7 +679,7 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
           shipment_id: sampleOutShipment.id,
           outcome: 'return_to_sender',
           return_type_code: 'recipient_paid_fee',
-          return_collected_amount: 45,
+          return_collected_amount: 30,
         }),
       );
     });

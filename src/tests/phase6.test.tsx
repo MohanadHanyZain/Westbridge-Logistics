@@ -742,7 +742,7 @@ describe('Phase 6: Shipments, Barcode, Lifecycle (ADR-013 & ADR-014) & Public Tr
     expect(within(flagsSection).getByText('طلب شحن')).toBeInTheDocument();
     expect(within(flagsSection).getByText('تم التحصيل من المندوب')).toBeInTheDocument();
     expect(within(flagsSection).getByText('تم السداد للعميل')).toBeInTheDocument();
-    expect(within(flagsSection).getByText('تم السداد للمندوب')).toBeInTheDocument();
+    expect(within(flagsSection).getByText('صرف عمولة المندوب')).toBeInTheDocument();
 
     // 4-step visual milestone track
     const stagesSection = screen.getByLabelText('مراحل مسار الشحنة');

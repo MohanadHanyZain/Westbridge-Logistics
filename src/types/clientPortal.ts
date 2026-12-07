@@ -46,6 +46,7 @@ export interface ClientPortalSummary {
   readonly period: ClientPortalPeriod;
   readonly total_shipments: number;
   readonly in_progress_count: number;
+  readonly out_for_delivery_count?: number;
   readonly delivered_count: number;
   readonly returned_count: number;
   readonly total_shipping_fees: number;

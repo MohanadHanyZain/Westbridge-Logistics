@@ -382,7 +382,7 @@ export async function fetchShipmentDashboardCounts(
 ): Promise<ShipmentDashboardCounts> {
   const client = requireClient();
 
-  const [totalRes, whRes, ofdRes, delRes, retRes] = await Promise.all([
+  const [totalRes, whRes, ofdRes, delRes, retRes, pickupRes] = await Promise.all([
     client.from('shipments').select('id', {count: 'exact', head: true}).eq('tenant_id', tenantId),
     client
       .from('shipments')
@@ -403,14 +403,28 @@ export async function fetchShipmentDashboardCounts(
       .from('shipments')
       .select('id', {count: 'exact', head: true})
       .eq('tenant_id', tenantId)
-      .in('operational_status', ['return_to_sender', 'returned']),
+      .in('operational_status', ['return_to_sender', 'return_in_warehouse', 'out_for_return', 'returned']),
+    client
+      .from('shipments')
+      .select('id', {count: 'exact', head: true})
+      .eq('tenant_id', tenantId)
+      .in('operational_status', ['created', 'pickup_scheduled', 'picked_up']),
   ]);
 
+  const totalCount = totalRes.count ?? 0;
+  const inWarehouseCount = whRes.count ?? 0;
+  const outForDeliveryCount = ofdRes.count ?? 0;
+  const deliveredCount = delRes.count ?? 0;
+  const returnsCount = retRes.count ?? 0;
+  const pickupCount = pickupRes.count ?? 0;
+
   return {
-    totalCount: totalRes.count ?? 0,
-    inWarehouseCount: whRes.count ?? 0,
-    outForDeliveryCount: ofdRes.count ?? 0,
-    deliveredCount: delRes.count ?? 0,
-    returnsCount: retRes.count ?? 0,
+    totalCount,
+    inWarehouseCount,
+    outForDeliveryCount,
+    deliveredCount,
+    returnsCount,
+    pickupCount,
+    otherCount: Math.max(0, totalCount - inWarehouseCount - outForDeliveryCount - deliveredCount - returnsCount - pickupCount),
   };
 }

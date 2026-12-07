@@ -557,7 +557,7 @@ export async function getTenantMapsSettings(tenantId: string): Promise<TenantMap
     return {
       tenant_id: tenantId,
       location_retention_days: 90,
-      gps_ping_interval_seconds: 5,
+      gps_ping_interval_seconds: 30,
       require_gps_on_delivery: false,
     };
   }
@@ -565,7 +565,7 @@ export async function getTenantMapsSettings(tenantId: string): Promise<TenantMap
   return {
     tenant_id: tenantId,
     location_retention_days: Number(row.location_retention_days ?? 90),
-    gps_ping_interval_seconds: Number(row.gps_ping_interval_seconds ?? 5),
+    gps_ping_interval_seconds: Number(row.gps_ping_interval_seconds ?? 30),
     require_gps_on_delivery: Boolean(row.require_gps_on_delivery),
   };
 }

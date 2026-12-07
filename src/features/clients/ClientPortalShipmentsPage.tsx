@@ -281,7 +281,7 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <h2 className="text-sm font-bold text-slate-900">إجمالي عدد الشحنات</h2>
           <span className="font-mono-tabular text-sm font-extrabold text-[var(--tenant-brand)]">
-            {loading ? '—' : items.length.toLocaleString('ar-EG')}
+            {loading ? '—' : items.length.toLocaleString('en-US')}
           </span>
         </div>
 
