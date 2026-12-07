@@ -1650,14 +1650,21 @@ GRANT EXECUTE ON FUNCTION app_private.shipment_status_label(text) TO authenticat
 
 -- Schedule the daily GPS retention purge when pg_cron is available (safe no-op otherwise).
 DO $$
+DECLARE
+  v_should_schedule boolean := false;
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron')
-     AND NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'purge-expired-courier-locations') THEN
-    PERFORM cron.schedule(
-      'purge-expired-courier-locations',
-      '15 3 * * *',
-      'SELECT public.purge_expired_courier_location_events();'
-    );
+  -- to_regclass avoids a parse-time failure when the cron schema is absent.
+  IF to_regclass('cron.job') IS NOT NULL THEN
+    SELECT NOT EXISTS (
+      SELECT 1 FROM cron.job WHERE jobname = 'purge-expired-courier-locations'
+    ) INTO v_should_schedule;
+
+    IF v_should_schedule THEN
+      EXECUTE 'SELECT cron.schedule($1, $2, $3)'
+        USING 'purge-expired-courier-locations',
+              '15 3 * * *',
+              'SELECT public.purge_expired_courier_location_events();';
+    END IF;
   END IF;
 END;
 $$;
