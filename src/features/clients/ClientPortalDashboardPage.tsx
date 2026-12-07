@@ -111,6 +111,15 @@ export function ClientPortalDashboardPage() {
       to: `${basePath}/portal/shipments`,
     },
     {
+      key: 'prepaid-wallet',
+      label: 'الرصيد المتاح بالمحفظة',
+      value: summary?.prepaid_wallet_balance ?? 0,
+      icon: Wallet,
+      tone: 'text-emerald-600',
+      to: `${basePath}/portal/finance`,
+      currency: true,
+    },
+    {
       key: 'collecting',
       label: 'قيد التحصيل',
       value: summary?.in_flight_cod_amount ?? 0,
@@ -180,7 +189,7 @@ export function ClientPortalDashboardPage() {
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800">{error}</div>
       ) : null}
 
-      <section aria-label="إحصائيات التاجر" className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
+      <section aria-label="إحصائيات التاجر" className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (

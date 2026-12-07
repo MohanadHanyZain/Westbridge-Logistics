@@ -5,7 +5,7 @@ import {BarcodeScanDialog} from '@/components/ui/BarcodeScanDialog';
 import {LoadingState} from '@/components/ui/LoadingState';
 import {listGovernorates, listRegions} from '@/features/definitions/definitionsService';
 import {ShipmentTrackingDialog} from '@/features/shipments/ShipmentTrackingDialog';
-import {listShipments} from '@/features/shipments/shipmentsService';
+import {cancelClientShipment, listShipments} from '@/features/shipments/shipmentsService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {WaybillPrintModal} from '@/features/reports/WaybillPrintModal';
 import {formatDateTime} from '@/lib/formatters';
@@ -26,6 +26,7 @@ import {
   Printer,
   Search,
   Share2,
+  XCircle,
 } from 'lucide-react';
 
 export type ClientShipmentsMode = 'list' | 'track' | 'search';
@@ -58,6 +59,7 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
   const [trackQuery, setTrackQuery] = useState('');
   const [printItem, setPrintItem] = useState<ShipmentListItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!boundClientId) {
@@ -119,6 +121,21 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
     }
   };
 
+  const handleCancel = async (shipment: ShipmentListItem) => {
+    if (!window.confirm(`تأكيد إلغاء الشحنة ${shipment.shipment_number}؟ لا يمكن التراجع بعد الإلغاء.`)) return;
+    setCancellingId(shipment.id);
+    setMenuId(null);
+    setError(null);
+    try {
+      await cancelClientShipment(tenant.id, shipment.id, 'إلغاء من بوابة التاجر قبل الالتقاط');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذر إلغاء الشحنة.');
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   const findAndOpen = async (value: string) => {
     const term = value.trim();
     if (!term) return;
@@ -146,6 +163,8 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
         barcode_token: printItem.barcode_token,
         pickup_date: printItem.pickup_date,
         sender_name: printItem.sender_name ?? '—',
+        sender_mobile: printItem.sender_mobile ?? null,
+        sender_geo_label: printItem.sender_geo_label ?? null,
         client_name: printItem.client_name ?? 'حسابي',
         recipient_name: printItem.recipient_name ?? '—',
         recipient_mobile: printItem.recipient_mobile ?? '—',
@@ -161,6 +180,7 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
         total_shipping_fee: Number(printItem.total_shipping_fee),
         allow_package_opening: printItem.allow_package_opening,
         package_description: printItem.package_description,
+        notes: printItem.notes,
         external_reference: printItem.external_reference,
       }
     : null;
@@ -386,8 +406,19 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
                                   className="flex w-full items-center gap-2 px-3 py-1.5 text-right text-[11.5px] text-slate-700 hover:bg-slate-50"
                                 >
                                   <Edit3 className="h-3.5 w-3.5" />
-                                  تعديل / تفاصيل
+                                  {shipment.operational_status === 'created' ? 'تعديل الشحنة' : 'عرض التفاصيل'}
                                 </button>
+                                {shipment.operational_status === 'created' && (
+                                  <button
+                                    type="button"
+                                    disabled={cancellingId === shipment.id}
+                                    onClick={() => void handleCancel(shipment)}
+                                    className="flex w-full items-center gap-2 px-3 py-1.5 text-right text-[11.5px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                  >
+                                    <XCircle className="h-3.5 w-3.5" />
+                                    {cancellingId === shipment.id ? 'جارٍ الإلغاء...' : 'إلغاء الشحنة'}
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => { void share(shipment); setMenuId(null); }}

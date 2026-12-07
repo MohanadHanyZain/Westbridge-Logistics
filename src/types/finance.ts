@@ -128,6 +128,7 @@ export interface ClientUnsettledShipmentItem {
   readonly return_liability: string;
   readonly cod_collected_amount: number;
   readonly shipping_fee_deducted: number;
+  readonly prepaid_wallet_covered_amount?: number;
   readonly return_fee_deducted: number;
   readonly net_client_amount: number;
   readonly awaiting_courier_cash: boolean;

@@ -56,6 +56,17 @@ export interface ClientPortalSummary {
   readonly ready_net_settlement_amount: number;
   readonly total_settled_payout_amount: number;
   readonly pending_pickup_requests_count: number;
+  readonly prepaid_wallet_balance?: number;
+  readonly prepaid_wallet_deposits?: number;
+  readonly prepaid_wallet_used?: number;
+}
+
+export interface PrepaidWalletBalance {
+  readonly client_id: string;
+  readonly currency: string;
+  readonly deposits_total: number;
+  readonly used_total: number;
+  readonly available_balance: number;
 }
 
 export interface ClientStatementEntry {

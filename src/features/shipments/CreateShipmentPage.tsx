@@ -12,6 +12,7 @@ import {
   listShipmentTypes,
   listShippingServices,
 } from '@/features/definitions/definitionsService';
+import {getClientPrepaidWalletBalance} from '@/features/clients/clientPortalService';
 import {calculateShipmentPrice} from '@/features/pricing/pricingService';
 import {createShipment} from '@/features/shipments/shipmentsService';
 import {WaybillPrintModal} from '@/features/reports/WaybillPrintModal';
@@ -120,7 +121,26 @@ export function CreateShipmentPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [idempotencyKey] = useState<string>(() => newIdempotencyKey());
+  const [prepaidWalletBalance, setPrepaidWalletBalance] = useState(0);
   const serviceWasManuallySelected = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!clientId) {
+      setPrepaidWalletBalance(0);
+      return;
+    }
+    getClientPrepaidWalletBalance(tenant.id, clientId)
+      .then((wallet) => {
+        if (active) setPrepaidWalletBalance(Number(wallet.available_balance ?? 0));
+      })
+      .catch(() => {
+        if (active) setPrepaidWalletBalance(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tenant.id, clientId]);
 
   const applyClientDefaults = useCallback(
     (selected: ClientRecord, fallbackBranchId: string) => {
@@ -250,7 +270,7 @@ export function CreateShipmentPage() {
     [paymentTerms, paymentTermId],
   );
   const paymentTermCode = (selectedPaymentTerm?.code ?? 'COD') as PaymentTermCode;
-  const showBalanceField = paymentTermCode === 'COD' || paymentTermCode === 'PREPAID';
+  const showBalanceField = paymentTermCode === 'COD';
 
   const selectedShipmentType = useMemo(
     () => shipmentTypes.find((t) => t.id === shipmentTypeId),
@@ -434,6 +454,8 @@ export function CreateShipmentPage() {
       barcode_token: createdResult.barcode_token,
       pickup_date: pickupDate,
       sender_name: senderName.trim() || clients.find((c) => c.id === clientId)?.name || '',
+      sender_mobile: senderMobile.trim() || null,
+      sender_geo_label: `${governorates.find((g) => g.id === senderGovId)?.name ?? ''}${senderRegionId ? ` · ${regions.find((r) => r.id === senderRegionId)?.name ?? ''}` : ''}` || null,
       client_name: clients.find((c) => c.id === clientId)?.name ?? '',
       recipient_name: recipientName.trim(),
       recipient_mobile: recipientMobile.trim(),
@@ -449,6 +471,7 @@ export function CreateShipmentPage() {
       total_shipping_fee: Number(pricingBreakdown?.total_shipping_fee ?? 0),
       allow_package_opening: allowPackageOpening,
       package_description: packageDescription.trim() || null,
+      notes: notes.trim() || null,
       external_reference: externalReference.trim() || null,
     };
   }, [
@@ -505,12 +528,15 @@ export function CreateShipmentPage() {
     }
 
     if (paymentTermCode === 'PREPAID') {
-      const paid = Math.max(0, Number(prepaidBalanceAmount) || 0);
       const shippingFee = Number(pricingBreakdown?.total_shipping_fee ?? 0);
-      if (paid + 0.009 < shippingFee) {
+      if (shippingFee <= 0) {
+        setSubmitError(t('تعذر إنشاء شحنة PREPAID برسوم شحن 0.00. راجع إعدادات التسعير والخدمة أولاً.'));
+        return;
+      }
+      if (prepaidWalletBalance + 0.009 < shippingFee) {
         setSubmitError(
           t(
-            `شحنة PREPAID تتطلب رصيداً مدفوعاً مقدماً يغطي رسوم الشحن (${shippingFee.toFixed(2)} ج.م). الرصيد المسجل: ${paid.toFixed(2)} ج.م.`,
+            `الرصيد المتاح بالمحفظة (${prepaidWalletBalance.toFixed(2)} ج.م) لا يكفي لرسوم الشحن (${shippingFee.toFixed(2)} ج.م). أضف إيداعاً مسبقاً من شاشة مالية التاجر أولاً.`,
           ),
         );
         return;
@@ -530,7 +556,7 @@ export function CreateShipmentPage() {
         width_cm: Math.max(0, Number(widthCm) || 0),
         height_cm: Math.max(0, Number(heightCm) || 0),
         pieces_count: Math.max(1, Math.trunc(Number(piecesCount) || 1)),
-        prepaid_balance_amount: showBalanceField ? Math.max(0, Number(prepaidBalanceAmount) || 0) : 0,
+        prepaid_balance_amount: paymentTermCode === 'PREPAID' ? Math.max(0, Number(pricingBreakdown?.total_shipping_fee ?? 0)) : showBalanceField ? Math.max(0, Number(prepaidBalanceAmount) || 0) : 0,
         package_description: packageDescription.trim() || null,
         external_reference: externalReference.trim() || null,
         allow_package_opening: allowPackageOpening,
@@ -838,6 +864,17 @@ export function CreateShipmentPage() {
                     onChange={(e) => setPrepaidBalanceAmount(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono-tabular text-xs"
                   />
+                </div>
+              )}
+
+              {paymentTermCode === 'PREPAID' && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                  <p className="text-[11px] font-semibold text-emerald-900">
+                    الرصيد المتاح بالمحفظة: {prepaidWalletBalance.toFixed(2)} ج.م
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] text-emerald-800">
+                    تُخصم رسوم الشحن تلقائياً من الرصيد المسبق عند الحفظ، وتُعاد تلقائياً عند إلغاء الشحنة.
+                  </p>
                 </div>
               )}
 

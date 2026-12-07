@@ -290,6 +290,20 @@ export interface TransitionShipmentStatusInput {
   readonly deliveredAmount?: number | null;
 }
 
+export async function cancelClientShipment(
+  tenantId: string,
+  shipmentId: string,
+  reason?: string,
+): Promise<void> {
+  const client = requireClient();
+  const {error} = await client.rpc('cancel_client_shipment', {
+    p_tenant_id: tenantId,
+    p_shipment_id: shipmentId,
+    p_reason: reason ?? null,
+  });
+  if (error) throw new Error(error.message || 'تعذر إلغاء الشحنة.');
+}
+
 export async function transitionShipmentStatus(
   input: TransitionShipmentStatusInput,
 ): Promise<{
@@ -421,7 +435,7 @@ export async function fetchShipmentDashboardCounts(
       .from('shipments')
       .select('id', {count: 'exact', head: true})
       .eq('tenant_id', tenantId)
-      .eq('operational_status', 'out_for_delivery')),
+      .in('operational_status', ['out_for_delivery', 'rescheduled', 'delivery_failed'])),
     withRange(client
       .from('shipments')
       .select('id', {count: 'exact', head: true})

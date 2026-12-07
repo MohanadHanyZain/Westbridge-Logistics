@@ -118,6 +118,8 @@ export interface PrintableWaybillItem {
   readonly barcode_token: string;
   readonly pickup_date: string;
   readonly sender_name: string;
+  readonly sender_mobile?: string | null;
+  readonly sender_geo_label?: string | null;
   readonly client_name: string;
   readonly recipient_name: string;
   readonly recipient_mobile: string;
@@ -133,6 +135,7 @@ export interface PrintableWaybillItem {
   readonly total_shipping_fee: number;
   readonly allow_package_opening?: boolean;
   readonly package_description?: string | null;
+  readonly notes?: string | null;
   readonly external_reference?: string | null;
 }
 

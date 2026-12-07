@@ -532,6 +532,15 @@ export function ClientSettlementsPage() {
                           {s.return_fee_deducted > 0 && (
                             <span className="block text-[10px] text-slate-500">رسوم المرتجع</span>
                           )}
+                          {Number(s.prepaid_wallet_covered_amount ?? 0) > 0 ? (
+                            <span className="block text-[10px] font-semibold text-emerald-700">
+                              مخصوم من الرصيد المسبق: {formatCurrency(Number(s.prepaid_wallet_covered_amount), tenant.default_currency)}
+                            </span>
+                          ) : s.payment_term_code === 'PREPAID' ? (
+                            <span className="block text-[10px] font-semibold text-amber-700">
+                              غير ممول — يُخصم من التسوية
+                            </span>
+                          ) : null}
                         </td>
                         <td className="px-3 py-2 font-mono-tabular font-bold text-slate-900">
                           {formatCurrency(s.net_client_amount, tenant.default_currency)}

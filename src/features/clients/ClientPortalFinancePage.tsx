@@ -2,12 +2,12 @@ import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {CompanyLetterhead, CompanyLetterheadFooter} from '@/components/common/CompanyLetterhead';
-import {getClientAccountStatement} from '@/features/clients/clientPortalService';
+import {getClientAccountStatement, getClientPrepaidWalletBalance} from '@/features/clients/clientPortalService';
 import {listClients} from '@/features/clients/clientsService';
 import {listClientUnsettledShipments} from '@/features/finance/financeService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {formatCurrency} from '@/lib/formatters';
-import type {ClientAccountStatement} from '@/types/clientPortal';
+import type {ClientAccountStatement, PrepaidWalletBalance} from '@/types/clientPortal';
 import type {ClientUnsettledShipmentItem} from '@/types/finance';
 import type {ClientRecord} from '@/types/pricing';
 import {PAYMENT_TERM_LABELS, SHIPMENT_STATUS_LABELS, type ShipmentOperationalStatus} from '@/types/shipments';
@@ -25,6 +25,7 @@ export function ClientPortalFinancePage() {
 
   const [unsettled, setUnsettled] = useState<readonly ClientUnsettledShipmentItem[]>([]);
   const [statement, setStatement] = useState<ClientAccountStatement | null>(null);
+  const [wallet, setWallet] = useState<PrepaidWalletBalance | null>(null);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [loading, setLoading] = useState(true);
@@ -61,12 +62,14 @@ export function ClientPortalFinancePage() {
     setLoading(true);
     setError(null);
     try {
-      const [unsettledRows, stmt] = await Promise.all([
+      const [unsettledRows, stmt, walletBalance] = await Promise.all([
         listClientUnsettledShipments(tenant.id, targetClientId),
         getClientAccountStatement(tenant.id, targetClientId, dateFrom || null, dateTo || null),
+        getClientPrepaidWalletBalance(tenant.id, targetClientId).catch(() => null),
       ]);
       setUnsettled(unsettledRows);
       setStatement(stmt);
+      setWallet(walletBalance);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر تحميل البيانات المالية للتاجر.');
     } finally {
@@ -152,7 +155,7 @@ export function ClientPortalFinancePage() {
       )}
 
       {/* Key Financial Strip */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <p className="text-xs text-slate-500">صافي جاهز للتسوية الآن</p>
           <p className="mt-1 font-mono-tabular text-xl font-bold text-slate-900">
@@ -163,6 +166,16 @@ export function ClientPortalFinancePage() {
           <p className="text-xs text-slate-500">COD قيد التوريد من المناديب</p>
           <p className="mt-1 font-mono-tabular text-xl font-bold text-amber-700">
             {formatCurrency(Number(statement?.in_flight_cod_amount ?? 0), tenant.default_currency)}
+          </p>
+        </div>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+          <p className="text-xs text-emerald-800">الرصيد المتاح بالمحفظة (Prepaid)</p>
+          <p className="mt-1 font-mono-tabular text-xl font-bold text-emerald-800">
+            {formatCurrency(Number(wallet?.available_balance ?? 0), tenant.default_currency)}
+          </p>
+          <p className="mt-1 text-[10.5px] text-emerald-700">
+            إيداعات {formatCurrency(Number(wallet?.deposits_total ?? 0), tenant.default_currency)} · مستخدم{' '}
+            {formatCurrency(Number(wallet?.used_total ?? 0), tenant.default_currency)}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -217,6 +230,15 @@ export function ClientPortalFinancePage() {
                     </td>
                     <td className="px-4 py-3 font-mono-tabular text-slate-700">
                       {Number(item.shipping_fee_deducted).toFixed(2)}
+                      {Number(item.prepaid_wallet_covered_amount ?? 0) > 0 ? (
+                        <span className="block text-[10px] font-semibold text-emerald-700">
+                          مخصوم من الرصيد المسبق: {Number(item.prepaid_wallet_covered_amount).toFixed(2)}
+                        </span>
+                      ) : item.payment_term_code === 'PREPAID' ? (
+                        <span className="block text-[10px] font-semibold text-red-700">
+                          غير ممول — يُخصم من التسوية
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3 font-mono-tabular text-slate-700">
                       {Number(item.return_fee_deducted).toFixed(2)}

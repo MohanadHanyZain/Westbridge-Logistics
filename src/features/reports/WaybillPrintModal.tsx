@@ -29,7 +29,7 @@ interface RenderSlot {
   readonly item: PrintableWaybillItem;
 }
 
-function SvgBarcode({token, compact = false}: {readonly token: string; readonly compact?: boolean}) {
+function SvgBarcode({token, label, compact = false}: {readonly token: string; readonly label?: string; readonly compact?: boolean}) {
   const {bars, totalWidth} = useMemo(() => buildBarcodeBars(token), [token]);
   const height = compact ? 36 : 48;
 
@@ -50,6 +50,9 @@ function SvgBarcode({token, compact = false}: {readonly token: string; readonly 
       <span className="mt-1 font-mono-tabular text-[11px] font-semibold tracking-wider text-slate-900">
         {token}
       </span>
+      {label && label !== token ? (
+        <span className="font-mono-tabular text-[10px] font-semibold text-slate-600">{label}</span>
+      ) : null}
     </div>
   );
 }
@@ -100,7 +103,7 @@ function WaybillCard({
         </div>
 
         <div className="my-2.5 flex justify-center border-b border-slate-200 pb-2.5">
-          <SvgBarcode token={item.barcode_token} compact />
+          <SvgBarcode token={item.barcode_token} label={item.shipment_number} compact />
         </div>
 
         <div className="space-y-1.5 text-xs">
@@ -109,6 +112,12 @@ function WaybillCard({
             <p className="font-semibold">
               {item.client_name} ({item.sender_name})
             </p>
+            {item.sender_mobile ? (
+              <p className="font-mono-tabular text-[11px]">{item.sender_mobile}</p>
+            ) : null}
+            {item.sender_geo_label ? (
+              <p className="text-[11px] text-slate-700">{item.sender_geo_label}</p>
+            ) : null}
           </div>
           <div className="border-t border-slate-200 pt-1.5">
             <p className="text-[10px] font-medium text-slate-500">المستلم والوجهة</p>
@@ -119,6 +128,12 @@ function WaybillCard({
             </p>
             <p className="text-[11px] text-slate-700">{item.recipient_address}</p>
           </div>
+          {item.notes ? (
+            <div className="border-t border-slate-200 pt-1.5">
+              <p className="text-[10px] font-medium text-slate-500">ملاحظات</p>
+              <p className="text-[11px] text-slate-700">{item.notes}</p>
+            </div>
+          ) : null}
         </div>
 
         <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-slate-900 pt-2 text-center font-mono-tabular text-[11px]">
@@ -130,12 +145,27 @@ function WaybillCard({
           </div>
           <div>
             <span className="block text-[10px] text-slate-500">الدفع</span>
-            <strong>{item.payment_term_code}</strong>
+            <strong>{item.payment_term_code === 'PREPAID' ? 'مدفوع مسبقاً' : paymentLabel}</strong>
           </div>
           <div>
             <span className="block text-[10px] text-slate-500">التحصيل</span>
-            <strong>{Number(item.recipient_collect_amount).toFixed(2)}</strong>
+            <strong>
+              {Number(item.recipient_collect_amount).toFixed(2)}
+              {item.payment_term_code === 'PREPAID' || Number(item.recipient_collect_amount) <= 0
+                ? ' · مدفوع مسبقاً'
+                : ' ج.م'}
+            </strong>
           </div>
+        </div>
+
+        <div
+          className={`mt-2 rounded border-2 px-2 py-1.5 text-center text-[11px] font-extrabold tracking-wide ${
+            item.allow_package_opening
+              ? 'border-emerald-700 text-emerald-800'
+              : 'border-red-700 text-red-800'
+          }`}
+        >
+          {item.allow_package_opening ? 'مسموح فتح الطرد قبل الدفع' : 'ممنوع فتح الطرد'}
         </div>
       </article>
     );
@@ -177,7 +207,7 @@ function WaybillCard({
               </p>
             )}
           </div>
-          <SvgBarcode token={item.barcode_token} compact={isDense} />
+          <SvgBarcode token={item.barcode_token} label={item.shipment_number} compact={isDense} />
         </div>
       </div>
 
@@ -186,6 +216,12 @@ function WaybillCard({
           <p className="text-[10px] font-semibold text-slate-500">بيانات التاجر / الراسل</p>
           <p className="mt-1 font-semibold text-slate-900">{item.client_name}</p>
           <p className="mt-0.5 text-slate-600">الراسل: {item.sender_name}</p>
+          {item.sender_mobile ? (
+            <p className="mt-0.5 font-mono-tabular text-slate-600">{item.sender_mobile}</p>
+          ) : null}
+          {item.sender_geo_label ? (
+            <p className="mt-0.5 text-slate-600">{item.sender_geo_label}</p>
+          ) : null}
           {item.package_description && (
             <p className="mt-1 text-slate-600">المحتوى: {item.package_description}</p>
           )}
@@ -202,6 +238,9 @@ function WaybillCard({
             {item.destination_gov_name} · {item.destination_reg_name}
           </p>
           <p className="mt-0.5 text-slate-600">{item.recipient_address}</p>
+          {item.notes ? (
+            <p className="mt-1 border-t border-slate-200 pt-1 text-slate-600">ملاحظات: {item.notes}</p>
+          ) : null}
         </div>
       </div>
 
@@ -228,8 +267,21 @@ function WaybillCard({
           <span className="block text-[10px] text-slate-500">المطلوب تحصيله</span>
           <span className="font-bold text-slate-900">
             {Number(item.recipient_collect_amount).toFixed(2)} ج.م
+            {item.payment_term_code === 'PREPAID' || Number(item.recipient_collect_amount) <= 0
+              ? ' — مدفوع مسبقاً'
+              : ''}
           </span>
         </div>
+      </div>
+
+      <div
+        className={`mt-2 rounded border-2 px-2 py-1.5 text-center text-[11px] font-extrabold tracking-wide ${
+          item.allow_package_opening
+            ? 'border-emerald-700 text-emerald-800'
+            : 'border-red-700 text-red-800'
+        }`}
+      >
+        {item.allow_package_opening ? 'مسموح فتح الطرد قبل الدفع' : 'ممنوع فتح الطرد'}
       </div>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-1.5 text-[9.5px] text-slate-500">

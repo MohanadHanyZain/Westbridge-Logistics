@@ -236,6 +236,17 @@ export function CourierSettlementsPage() {
     });
   };
 
+  const commissionBuckets = useMemo(() => {
+    const ready = commissions.filter((c) => c.eligible_for_payout);
+    const pending = commissions.filter((c) => !c.eligible_for_payout);
+    return {
+      readyCount: ready.length,
+      readyAmount: ready.reduce((sum, c) => sum + Number(c.accrued_courier_commission || 0), 0),
+      pendingCount: pending.length,
+      pendingAmount: pending.reduce((sum, c) => sum + Number(c.accrued_courier_commission || 0), 0),
+    };
+  }, [commissions]);
+
   const payoutCalc = useMemo(() => {
     const selected = commissions.filter((c) => selectedIds.has(c.shipment_id));
     const commSum = selected.reduce((sum, c) => sum + Number(c.accrued_courier_commission || 0), 0);
@@ -497,6 +508,27 @@ export function CourierSettlementsPage() {
             <span className="font-mono-tabular text-xs font-bold text-slate-900">
               الصافي للصرف: {formatCurrency(payoutCalc.net, tenant.default_currency)}
             </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+              <p className="text-[11px] font-semibold text-emerald-900">عمولات جاهزة للصرف</p>
+              <p className="mt-1 font-mono-tabular text-base font-bold text-emerald-800">
+                {formatCurrency(commissionBuckets.readyAmount, tenant.default_currency)}
+              </p>
+              <p className="mt-0.5 text-[10.5px] text-emerald-700">
+                {commissionBuckets.readyCount} شحنة موردة أو مدفوعة مسبقاً
+              </p>
+            </div>
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+              <p className="text-[11px] font-semibold text-amber-900">عمولات معلقة</p>
+              <p className="mt-1 font-mono-tabular text-base font-bold text-amber-800">
+                {formatCurrency(commissionBuckets.pendingAmount, tenant.default_currency)}
+              </p>
+              <p className="mt-0.5 text-[10.5px] text-amber-700">
+                {commissionBuckets.pendingCount} شحنة تفتح بعد توريد نقدية COD
+              </p>
+            </div>
           </div>
 
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">

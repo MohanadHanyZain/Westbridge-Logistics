@@ -285,42 +285,54 @@ export interface BarcodeBar {
  * Generates deterministic high-contrast SVG vector bar geometry for any barcode token
  * so thermal labels & A4 waybills print cleanly without relying on canvas or third-party fonts.
  */
-// Code 39 patterns: 9 elements per character, 1 = wide element.
-const CODE39_PATTERNS: Record<string, string> = {
-  '0': '000110100', '1': '100100001', '2': '001100001', '3': '101100000',
-  '4': '000110001', '5': '100110000', '6': '001110000', '7': '000100101',
-  '8': '100100100', '9': '001100100', A: '100001001', B: '001001001',
-  C: '101001000', D: '000011001', E: '100011000', F: '001011000',
-  G: '000001101', H: '100001100', I: '001001100', J: '000011100',
-  K: '100000011', L: '001000011', M: '101000010', N: '000010011',
-  O: '100010010', P: '001010010', Q: '000000111', R: '100000110',
-  S: '001000110', T: '000010110', U: '110000001', V: '011000001',
-  W: '111000000', X: '010010001', Y: '110010000', Z: '011010000',
-  '-': '010000101', '.': '110000100', ' ': '011000100', '$': '010101000',
-  '/': '010100010', '+': '010001010', '%': '000101010', '*': '010010100',
-};
+// Code 128 module widths (bars/spaces alternating). Index = symbol value.
+const CODE128_PATTERNS: readonly string[] = [
+  '212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312', '132212', '221213',
+  '221312', '231212', '112232', '122132', '122231', '113222', '123122', '123221', '223211', '221132',
+  '221231', '213212', '223112', '312131', '311222', '321122', '321221', '312212', '322112', '322211',
+  '212123', '212321', '232121', '111323', '131123', '131321', '112313', '132113', '132311', '211313',
+  '231113', '231311', '112133', '112331', '132131', '113123', '113321', '133121', '313121', '211331',
+  '231131', '213113', '213311', '213131', '311123', '311321', '331121', '312113', '312311', '332111',
+  '314111', '221411', '431111', '111224', '111422', '121124', '121421', '141122', '141221', '112214',
+  '112412', '122114', '122411', '142112', '142211', '241211', '221114', '413111', '241112', '134111',
+  '111242', '121142', '121241', '114212', '124112', '124211', '411212', '421112', '421211', '212141',
+  '214121', '412121', '111143', '111341', '131141', '114113', '114311', '411113', '411311', '113141',
+  '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
+];
 
-/** Builds a real, scanner-readable Code 39 barcode from a token. */
+/**
+ * Builds a real Code 128B barcode. Code 128 is the default symbology for
+ * shipping labels, supports the full alphanumeric token and is compact enough
+ * for 100x150mm thermal labels.
+ */
 export function buildBarcodeBars(token: string): {bars: readonly BarcodeBar[]; totalWidth: number} {
-  const cleaned = token.trim().toUpperCase().replace(/[^0-9A-Z\-. $/+%]/g, '');
-  const safe = cleaned || 'SFB-0000000000';
-  const sequence = `*${safe}*`;
-  const narrow = 1;
-  const wide = 3;
+  const cleaned = token.trim().replace(/[^\x20-\x7E]/g, '');
+  const safe = cleaned || 'SHP-0000000000';
+  const startB = 104;
+  const stop = 106;
+  const values: number[] = [startB];
+  let checksum = startB;
+
+  for (let i = 0; i < safe.length; i++) {
+    const code = safe.charCodeAt(i) - 32;
+    values.push(code);
+    checksum += code * (i + 1);
+  }
+  values.push(checksum % 103, stop);
+
   const bars: BarcodeBar[] = [];
-  const quietZone = narrow * 10;
+  const quietZone = 10;
   let cursor = quietZone;
 
-  for (const char of sequence) {
-    const pattern = CODE39_PATTERNS[char] ?? CODE39_PATTERNS['-'];
+  for (const value of values) {
+    const pattern = CODE128_PATTERNS[value] ?? CODE128_PATTERNS[0];
     for (let i = 0; i < pattern.length; i++) {
-      const width = pattern[i] === '1' ? wide : narrow;
+      const width = Number(pattern[i]);
       if (i % 2 === 0) {
         bars.push({x: cursor, width});
       }
       cursor += width;
     }
-    cursor += narrow; // inter-character gap
   }
 
   return {bars, totalWidth: cursor + quietZone};

@@ -468,7 +468,7 @@ export function DeliveryListsPage({listType = 'delivery'}: DeliveryListsPageProp
                   onChange={(e) => setPolicyRequirePod(e.target.checked)}
                   className="h-4 w-4 rounded border-slate-300"
                 />
-                إلزام التوقيع أو رمز OTP عند التسليم (POD)
+                إلزام التوقيع أو اسم المستلم عند التسليم (POD)
               </label>
             </div>
           </div>

@@ -5,6 +5,7 @@ import type {
   ClientPickupRequestStatus,
   ClientPortalPeriod,
   ClientPortalSummary,
+  PrepaidWalletBalance,
 } from '@/types/clientPortal';
 
 function requireClient() {
@@ -30,6 +31,21 @@ export async function getClientPortalSummary(
     throw new Error(error?.message ?? 'تعذر تحميل ملخص بوابة العميل.');
   }
   return data as ClientPortalSummary;
+}
+
+export async function getClientPrepaidWalletBalance(
+  tenantId: string,
+  clientId: string,
+): Promise<PrepaidWalletBalance> {
+  const client = requireClient();
+  const {data, error} = await client.rpc('get_client_prepaid_wallet_balance', {
+    p_tenant_id: tenantId,
+    p_client_id: clientId,
+  });
+  if (error || !data) {
+    throw new Error(error?.message ?? 'تعذر تحميل رصيد المحفظة المدفوعة مقدماً.');
+  }
+  return data as PrepaidWalletBalance;
 }
 
 export async function getClientAccountStatement(

@@ -606,11 +606,12 @@ describe('Phase 6: Shipments, Barcode, Lifecycle (ADR-013 & ADR-014) & Public Tr
     expect(screen.getByLabelText('اسم الراسل')).toHaveValue('متجر النيل');
     expect(screen.getByLabelText('موبايل الراسل')).toHaveValue('01010002000');
 
-    // ADR-013: Balance input is visible under default COD and PREPAID, hidden under POSTPAID and CASH_PAID
+    // ADR-013: COD keeps the entered amount, PREPAID uses the funded wallet.
     expect(screen.getByLabelText('قيمة الرصيد / المبلغ (ج.م)')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('نوع الدفع'), {target: {value: 'pt-prepaid'}});
-    expect(screen.getByLabelText('قيمة الرصيد / المبلغ (ج.م)')).toBeInTheDocument();
+    expect(screen.getByText(/الرصيد المتاح بالمحفظة/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('قيمة الرصيد / المبلغ (ج.م)')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('نوع الدفع'), {target: {value: 'pt-postpaid'}});
     expect(screen.queryByLabelText('قيمة الرصيد / المبلغ (ج.م)')).not.toBeInTheDocument();

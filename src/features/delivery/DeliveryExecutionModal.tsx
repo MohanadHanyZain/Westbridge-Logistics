@@ -12,7 +12,7 @@ import {
 } from '@/types/delivery';
 import type {DeliveryExceptionReasonRecord} from '@/types/definitions';
 import type {ShipmentListItem} from '@/types/shipments';
-import {CheckCircle2, Eraser, LocateFixed, PenTool, ShieldCheck, X} from 'lucide-react';
+import {CheckCircle2, Eraser, LocateFixed, PenTool, X} from 'lucide-react';
 
 interface DeliveryExecutionModalProps {
   readonly open: boolean;
@@ -53,8 +53,7 @@ export function DeliveryExecutionModal({
   const [returnCollectedAmount, setReturnCollectedAmount] = useState('0');
   const [podMethod, setPodMethod] = useState<ProofOfDeliveryMethod>('signature');
   const [podRecipientName, setPodRecipientName] = useState('');
-  const [podOtpCode, setPodOtpCode] = useState('');
-  const [podOtpVerified, setPodOtpVerified] = useState(false);
+
   const [hasSignatureStroke, setHasSignatureStroke] = useState(false);
   const [notes, setNotes] = useState('');
   const [capturedGps, setCapturedGps] = useState<{lat: number; lng: number; accuracy?: number} | null>(null);
@@ -76,10 +75,8 @@ export function DeliveryExecutionModal({
     setReturnTypeCode('waived');
     setAppliedReturnFee(String(Number(shipment.return_fee ?? 0)));
     setReturnCollectedAmount(String(Number(shipment.return_fee ?? 0)));
-    setPodMethod(requirePod ? 'signature' : 'signature');
+    setPodMethod('signature');
     setPodRecipientName(shipment.recipient_name ?? '');
-    setPodOtpCode('');
-    setPodOtpVerified(false);
     setHasSignatureStroke(false);
     setNotes('');
     setCapturedGps(null);
@@ -211,10 +208,9 @@ export function DeliveryExecutionModal({
     if (requirePod && isDeliverySuccess) {
       const hasAnyPod =
         podRecipientName.trim().length > 0 ||
-        (podMethod === 'signature' && hasSignatureStroke) ||
-        (podMethod === 'otp' && podOtpVerified);
+        (podMethod === 'signature' && hasSignatureStroke);
       if (!hasAnyPod) {
-        setError('سياسة الشركة تتطلب إدخال اسم المستلم أو التوقيع الإلكتروني أو تأكيد OTP قبل التسليم.');
+        setError('سياسة الشركة تتطلب إدخال اسم المستلم أو التوقيع الإلكتروني قبل التسليم.');
         return;
       }
     }
@@ -259,7 +255,7 @@ export function DeliveryExecutionModal({
         pod_method: isDeliverySuccess ? podMethod : null,
         pod_recipient_name: isDeliverySuccess ? podRecipientName.trim() || null : null,
         pod_signature_data: isDeliverySuccess ? extractSignatureDataUrl() : null,
-        pod_otp_verified: isDeliverySuccess && podMethod === 'otp' ? podOtpVerified : false,
+        pod_otp_verified: false,
         notes: notes.trim() || null,
       });
 
@@ -443,8 +439,7 @@ export function DeliveryExecutionModal({
                     className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                   >
                     <option value="signature">توقيع إلكتروني على الشاشة</option>
-                    <option value="otp">تأكيد رمز تحقق المستلم (OTP)</option>
-                    <option value="none">بدون توقيع رقمي</option>
+                    <option value="none">اسم المستلم فقط (بدون توقيع رقمي)</option>
                   </select>
                 </div>
               </div>
@@ -479,28 +474,6 @@ export function DeliveryExecutionModal({
                 </div>
               )}
 
-              {podMethod === 'otp' && (
-                <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
-                  <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
-                  <input
-                    type="text"
-                    value={podOtpCode}
-                    onChange={(e) => setPodOtpCode(e.target.value)}
-                    placeholder="أدخل رمز التسليم من المستلم"
-                    aria-label="رمز OTP"
-                    className="w-40 rounded-lg border border-slate-200 px-3 py-1.5 font-mono-tabular text-xs"
-                  />
-                  <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800">
-                    <input
-                      type="checkbox"
-                      checked={podOtpVerified}
-                      onChange={(e) => setPodOtpVerified(e.target.checked)}
-                      className="h-4 w-4 rounded border-slate-300"
-                    />
-                    تأكيد مطابقة الرمز مع المستلم
-                  </label>
-                </div>
-              )}
             </div>
           )}
 

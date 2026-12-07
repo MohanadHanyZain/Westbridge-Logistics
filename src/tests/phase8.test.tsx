@@ -604,7 +604,7 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
     fireEvent.click(screen.getByRole('button', {name: /سياسة المحاولات/}));
     const maxAttemptsInput = screen.getByLabelText('الحد الأقصى لمحاولات التوصيل');
     fireEvent.change(maxAttemptsInput, {target: {value: '2'}});
-    fireEvent.click(screen.getByLabelText('إلزام التوقيع أو رمز OTP عند التسليم (POD)'));
+    fireEvent.click(screen.getByLabelText('إلزام التوقيع أو اسم المستلم عند التسليم (POD)'));
     fireEvent.click(screen.getByRole('button', {name: 'حفظ السياسة'}));
 
     await waitFor(() => {
@@ -716,7 +716,7 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
     });
   });
 
-  it('binds Courier Portal strictly to bound courier account and submits OTP POD delivery', async () => {
+  it('binds Courier Portal strictly to bound courier account and submits recipient-name POD delivery', async () => {
     mockUseAuth.mockReturnValue({
       loading: false,
       user: {id: 'user-courier-1', email: 'mandob_one@internal.test'},
@@ -766,9 +766,8 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
     });
 
     fireEvent.change(screen.getByLabelText('وسيلة إثبات التسليم (POD)'), {
-      target: {value: 'otp'},
+      target: {value: 'none'},
     });
-    fireEvent.click(screen.getByLabelText('تأكيد مطابقة الرمز مع المستلم'));
     fireEvent.click(screen.getByRole('button', {name: 'حفظ نتيجة التوصيل'}));
 
     await waitFor(() => {
@@ -777,8 +776,8 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
         expect.objectContaining({
           shipment_id: sampleOutShipment.id,
           outcome: 'delivered',
-          pod_method: 'otp',
-          pod_otp_verified: true,
+          pod_method: 'none',
+          pod_otp_verified: false,
         }),
       );
     });
