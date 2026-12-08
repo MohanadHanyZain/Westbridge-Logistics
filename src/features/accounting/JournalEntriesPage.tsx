@@ -3,6 +3,7 @@ import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {FilterBar} from '@/components/ui/FilterBar';
 import {
   listAuxiliaryJournals,
+  listCashboxes,
   listChartOfAccounts,
   listJournalEntryTypes,
 } from '@/features/definitions/definitionsService';
@@ -30,6 +31,7 @@ export function JournalEntriesPage() {
   const [journals, setJournals] = useState<readonly AuxiliaryJournalRecord[]>([]);
   const [entryTypes, setEntryTypes] = useState<readonly JournalEntryTypeRecord[]>([]);
   const [accounts, setAccounts] = useState<readonly ChartOfAccountRecord[]>([]);
+  const [cashboxAccountIds, setCashboxAccountIds] = useState<readonly string[]>([]);
   const [search, setSearch] = useState('');
 
   // New manual entry form
@@ -54,23 +56,29 @@ export function JournalEntriesPage() {
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [eRows, bRows, jRows, tRows, aRows] = await Promise.all([
+      const [eRows, bRows, jRows, tRows, aRows, boxRows] = await Promise.all([
         listJournalEntries(tenant.id),
         listBranches(tenant.id),
         listAuxiliaryJournals(tenant.id),
         listJournalEntryTypes(tenant.id),
         listChartOfAccounts(tenant.id),
+        listCashboxes(tenant.id).catch(() => []),
       ]);
       setEntries(eRows);
       setBranches(bRows);
       setJournals(jRows);
       setEntryTypes(tRows);
       setAccounts(aRows);
+      setCashboxAccountIds(
+        boxRows.map((box) => box.ledger_account_id).filter((id): id is string => Boolean(id)),
+      );
 
       if (!branchId && bRows[0]) setBranchId(bRows[0].id);
       if (!journalId && jRows[0]) setJournalId(jRows[0].id);
       if (!entryTypeId && tRows[0]) setEntryTypeId(tRows[0].id);
-      const leafAccounts = aRows.filter((a) => !a.is_group);
+      const leafAccounts = aRows.filter(
+        (a) => !a.is_group && !boxRows.some((box) => box.ledger_account_id === a.id),
+      );
       if (!debitAcctId && leafAccounts[0]) setDebitAcctId(leafAccounts[0].id);
       if (!creditAcctId && leafAccounts[1]) setCreditAcctId(leafAccounts[1].id);
     } catch (err) {
@@ -85,6 +93,13 @@ export function JournalEntriesPage() {
   }, [loadData]);
 
   const branchMap = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
+
+  // Cashbox ledger accounts are excluded: cash is only received or paid through
+  // RCV / PAY vouchers from the cashboxes screen, which post cash + GL together.
+  const journalAccounts = useMemo(
+    () => accounts.filter((a) => !a.is_group && !cashboxAccountIds.includes(a.id)),
+    [accounts, cashboxAccountIds],
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -188,7 +203,12 @@ export function JournalEntriesPage() {
       {showForm && canCreate && (
         <form onSubmit={handleCreateEntry} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-sm font-semibold text-slate-900">إنشاء قيد محاسبي يدوي مزدوج</h2>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">إنشاء قيد محاسبي يدوي مزدوج</h2>
+              <p className="mt-1 text-[11px] text-slate-500">
+                حسابات الخزائن غير متاحة في القيود اليدوية؛ القبض والصرف النقدي يتم حصراً عبر سندات القبض والصرف (RCV / PAY) من شاشة إدارة الخزائن.
+              </p>
+            </div>
             <button type="button" onClick={() => setShowForm(false)} className="text-xs text-slate-500 hover:text-slate-900">
               إغلاق
             </button>
@@ -242,7 +262,7 @@ export function JournalEntriesPage() {
                 onChange={(e) => setDebitAcctId(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
               >
-                {accounts.filter((a) => !a.is_group).map((a) => (
+                {journalAccounts.map((a) => (
                   <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
                 ))}
               </select>
@@ -255,7 +275,7 @@ export function JournalEntriesPage() {
                 onChange={(e) => setCreditAcctId(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
               >
-                {accounts.filter((a) => !a.is_group).map((a) => (
+                {journalAccounts.map((a) => (
                   <option key={a.id} value={a.id}>{a.code} — {a.name}</option>
                 ))}
               </select>

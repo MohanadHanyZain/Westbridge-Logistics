@@ -96,6 +96,7 @@ export interface ClientAccountStatement {
   readonly total_credits: number;
   readonly total_debits: number;
   readonly closing_balance: number;
+  readonly prepaid_wallet_balance?: number;
   readonly ready_unsettled_net: number;
   readonly in_flight_cod_amount: number;
   readonly entries: readonly ClientStatementEntry[];

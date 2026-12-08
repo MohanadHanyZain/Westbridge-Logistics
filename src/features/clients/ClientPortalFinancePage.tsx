@@ -189,6 +189,10 @@ export function ClientPortalFinancePage() {
           <p className="mt-1 font-mono-tabular text-xl font-bold text-emerald-700">
             {formatCurrency(Number(statement?.closing_balance ?? 0), tenant.default_currency)}
           </p>
+          <p className="mt-1 text-[10.5px] text-slate-500">
+            بعد خصم شحنات PREPAID المستخدمة من الرصيد المقدم · المتاح بالمحفظة{' '}
+            {formatCurrency(Number(wallet?.available_balance ?? 0), tenant.default_currency)}
+          </p>
         </div>
       </section>
 

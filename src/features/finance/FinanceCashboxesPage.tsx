@@ -88,6 +88,13 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
   const canApproveCollection = can('finance.collections.approve') || canManagePolicy;
   const canApprovePayout = can('finance.payouts.approve') || canManagePolicy;
 
+  // Voucher contra accounts must never be a cashbox ledger account: cash moves
+  // between cashboxes only through a cashbox transfer (CTR).
+  const cashboxAccountIds = useMemo(
+    () => new Set(cashboxes.map((box) => box.ledger_account_id).filter(Boolean)),
+    [cashboxes],
+  );
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -202,7 +209,8 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
         voucher_type: voucherType,
         cashbox_id: voucherBoxId,
         client_id: voucherType === 'prepaid_deposit' ? voucherClientId || null : null,
-        contra_account_id: voucherAccountId || null,
+        // Prepaid deposits are always posted to 2103 by the server.
+        contra_account_id: voucherType === 'prepaid_deposit' ? null : voucherAccountId || null,
         amount: Number(voucherAmount),
         party_name: voucherParty.trim() || undefined,
         notes: voucherNotes.trim() || undefined,
@@ -625,23 +633,39 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
                   />
                 </div>
               )}
-              <div>
-                <label htmlFor="vch-account" className="block text-xs font-medium text-slate-700">الحساب المقابل (إيراد / مصروف)</label>
-                <select
-                  id="vch-account"
-                  value={voucherAccountId}
-                  onChange={(e) => setVoucherAccountId(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
-                >
-                  <option value="">بدون ربط محاسبي</option>
-                  {accounts.filter((account) => !account.is_group).map((account) => (
-                    <option key={account.id} value={account.id}>{account.code} — {account.name}</option>
-                  ))}
-                </select>
-                <p className="mt-1 text-[10.5px] text-slate-500">
-                  اختيار الحساب يُنشئ قيد يومية متوازنًا تلقائيًا عند اعتماد السند.
-                </p>
-              </div>
+              {voucherType === 'prepaid_deposit' ? (
+                <div>
+                  <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-800">
+                    الحساب المقابل التلقائي: 2103 — أرصدة العملاء المدفوعة مقدماً
+                  </p>
+                  <p className="mt-1 text-[10.5px] text-slate-500">
+                    يُرحّل القيد آلياً عند الاعتماد: مدين الخزينة / دائن أرصدة العملاء المدفوعة مقدماً.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <label htmlFor="vch-account" className="block text-xs font-medium text-slate-700">
+                    الحساب المقابل (إيراد / مصروف) <span className="text-rose-600">*</span>
+                  </label>
+                  <select
+                    id="vch-account"
+                    required
+                    value={voucherAccountId}
+                    onChange={(e) => setVoucherAccountId(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                  >
+                    <option value="">اختر الحساب المقابل</option>
+                    {accounts
+                      .filter((account) => !account.is_group && !cashboxAccountIds.has(account.id))
+                      .map((account) => (
+                        <option key={account.id} value={account.id}>{account.code} — {account.name}</option>
+                      ))}
+                  </select>
+                  <p className="mt-1 text-[10.5px] text-slate-500">
+                    الحساب المقابل إلزامي حتى يُرحّل السند للخزينة والأستاذ العام في نفس اللحظة. تحويل النقدية بين الخزائن يتم عبر CTR.
+                  </p>
+                </div>
+              )}
               <div>
                 <label htmlFor="vch-amt" className="block text-xs font-medium text-slate-700">المبلغ</label>
                 <input

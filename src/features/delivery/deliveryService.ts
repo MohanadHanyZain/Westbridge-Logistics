@@ -539,6 +539,8 @@ export async function listEligibleShipmentsForReturns(
     .eq('tenant_id', tenantId)
     .in('operational_status', [
       'return_to_sender',
+      'return_in_warehouse',
+      'out_for_return',
       'delivery_failed',
       'partially_delivered',
       'delivered',
@@ -556,27 +558,64 @@ export async function listEligibleShipmentsForReturns(
     throw new Error('تعذر تحميل الشحنات المؤهلة للمرتجعات.');
   }
 
+  // A shipment already attached to an active manifest of the same type is not
+  // offered again (matching the server-side eligibility rules of 0035).
+  let alreadyInManifest = new Set<string>();
+  if (manifestType !== 'courier_return_inbound') {
+    const {data: manifests} = await client
+      .from('return_manifests')
+      .select('id')
+      .eq('tenant_id', tenantId)
+      .eq('manifest_type', manifestType)
+      .in('status', ['draft', 'approved']);
+    const manifestIds = ((manifests ?? []) as {id: string}[]).map((m) => m.id);
+    if (manifestIds.length > 0) {
+      const {data: links} = await client
+        .from('return_manifest_items')
+        .select('shipment_id')
+        .eq('tenant_id', tenantId)
+        .in('return_manifest_id', manifestIds);
+      alreadyInManifest = new Set(
+        ((links ?? []) as {shipment_id: string}[]).map((l) => l.shipment_id),
+      );
+    }
+  }
+
   const rows = ((data ?? []) as ShipmentRecord[]).filter((s) => {
+    const status = s.operational_status;
+    const partialInWarehouse =
+      s.partial_return_custody === 'in_warehouse' || s.exchange_status === 'in_warehouse';
+
     if (manifestType === 'courier_return_inbound') {
       return (
-        s.operational_status === 'return_to_sender' ||
-        s.operational_status === 'delivery_failed' ||
-        (s.operational_status === 'partially_delivered' && s.partial_return_custody === 'with_courier') ||
-        (s.operational_status === 'delivered' &&
-          s.shipment_type_code === 'PTP' &&
-          s.exchange_status === 'with_courier')
+        status === 'return_to_sender' ||
+        status === 'delivery_failed' ||
+        (status === 'partially_delivered' && s.partial_return_custody === 'with_courier') ||
+        (status === 'delivered' && s.shipment_type_code === 'PTP' && s.exchange_status === 'with_courier')
       );
     }
 
+    if (alreadyInManifest.has(s.id)) return false;
+
+    if (manifestType === 'client_return_dispatch') {
+      // Warehouse returns ready to be delivered back to the merchant, plus the
+      // returned part of PDP / PTP shipments already received in the warehouse.
+      return (
+        status === 'return_in_warehouse' ||
+        status === 'return_to_sender' ||
+        ((status === 'partially_delivered' || status === 'delivered') && partialInWarehouse)
+      );
+    }
+
+    // client_return_handover (RTN): returns dispatched by an approved RTD or
+    // already waiting in the warehouse, plus PDP / PTP partial custody.
     return (
-      s.operational_status === 'return_to_sender' ||
-      s.operational_status === 'delivery_failed' ||
-      s.operational_status === 'in_warehouse' ||
-      (s.operational_status === 'partially_delivered' &&
-        (s.partial_return_custody === 'with_courier' || s.partial_return_custody === 'in_warehouse')) ||
-      (s.operational_status === 'delivered' &&
-        s.shipment_type_code === 'PTP' &&
-        (s.exchange_status === 'with_courier' || s.exchange_status === 'in_warehouse'))
+      status === 'out_for_return' ||
+      status === 'return_in_warehouse' ||
+      status === 'return_to_sender' ||
+      status === 'in_warehouse' ||
+      status === 'delivery_failed' ||
+      ((status === 'partially_delivered' || status === 'delivered') && partialInWarehouse)
     );
   });
 

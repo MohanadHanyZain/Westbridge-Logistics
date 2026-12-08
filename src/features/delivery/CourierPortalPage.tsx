@@ -742,7 +742,7 @@ export function CourierPortalPage() {
                         </span>
                         {shipment.payment_term_code === 'PREPAID' ? (
                           <span className="ms-1 inline-flex rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[10.5px] font-bold text-sky-700">
-                            مدفوعة مسبقاً
+                            مدفوعة مسبقاً · التحصيل: 0.00 ج.م
                           </span>
                         ) : null}
                         {showCollect ? (
@@ -1058,6 +1058,12 @@ export function CourierPortalPage() {
                     <strong>{partyModeFor(selected.operational_status) === 'pickup' ? 'التقاط من التاجر' : partyModeFor(selected.operational_status) === 'return' ? 'مرتجع — بدون تحصيل' : 'تسليم'}</strong>
                   </div>
                 )}
+                {selected.payment_term_code === 'PREPAID' ? (
+                  <div className="col-span-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sky-900">
+                    <span className="block text-[10px] text-sky-700">طريقة الدفع</span>
+                    <strong>مدفوعة مسبقاً · التحصيل: 0.00 ج.م</strong>
+                  </div>
+                ) : null}
                 <div className="rounded-lg bg-slate-50 px-3 py-2">
                   <span className="block text-[10px] text-slate-500">القطع / الوزن</span>
                   <strong className="font-mono-tabular">{selected.pieces_count} · {selected.chargeable_weight_kg} كجم</strong>

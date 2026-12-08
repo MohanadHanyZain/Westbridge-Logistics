@@ -41,6 +41,7 @@ import {
   type ShipmentOperationalStatus,
 } from '@/types/shipments';
 import {AttachmentPreviewList, AttachmentUploader} from '@/components/ui/AttachmentUploader';
+import {ShipmentTrackingDialog} from '@/features/shipments/ShipmentTrackingDialog';
 import {ConversationThreadPanel} from '@/features/messaging/ConversationThreadPanel';
 import {
   deleteShipmentAttachment,
@@ -117,6 +118,7 @@ export function ShipmentDetailPage() {
   const [actionMessage, setActionMessage] = useState<{type: 'error' | 'success'; text: string} | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>('description');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showTracking, setShowTracking] = useState(false);
 
   // Transition Form State
   const [targetStatus, setTargetStatus] = useState<ShipmentOperationalStatus | ''>('');
@@ -376,7 +378,10 @@ export function ShipmentDetailPage() {
     : `${buildTenantBasePath(tenant.slug)}/track`;
 
   const allowedTransitions = WORKFLOW_OPTIONS[shp.operational_status];
+  // A merchant (client) account only gets the tracking view: no server status
+  // transitions, no weight re-pricing and no courier commission screens.
   const canTransition =
+    !isClientUser &&
     allowedTransitions.length > 0 &&
     (can('operations.pickup.approve', shp.current_branch_id) ||
       can('operations.delivery.execute', shp.current_branch_id) ||
@@ -384,6 +389,7 @@ export function ShipmentDetailPage() {
       can('shipments.cancel', shp.current_branch_id));
 
   const canReprice =
+    !isClientUser &&
     !REPRICE_LOCKED_STATUSES.includes(shp.operational_status) &&
     (can('shipments.update_draft', shp.current_branch_id) ||
       can('operations.pickup.approve', shp.current_branch_id) ||
@@ -501,6 +507,16 @@ export function ShipmentDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isClientUser && (
+            <button
+              type="button"
+              onClick={() => setShowTracking(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              نافذة التتبع
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void handleCopy('barcode', shp.barcode_token)}
@@ -893,7 +909,11 @@ export function ShipmentDetailPage() {
             {key: 'messages', label: 'الرسائل والمحادثة'},
             {key: 'tracking', label: 'الباركود والعلاقات'},
           ] as const
-        ).map((tab) => (
+        )
+          .filter(
+            (tab) => !isClientUser || (tab.key !== 'finance' && tab.key !== 'movements'),
+          )
+          .map((tab) => (
           <button
             key={tab.key}
             type="button"
@@ -1346,6 +1366,14 @@ export function ShipmentDetailPage() {
           entityId={shp.id}
           defaultSubject={`محادثة الشحنة ${shp.shipment_number}`}
           maxAttachmentSizeMb={maxAttachmentMb}
+        />
+      )}
+
+      {isClientUser && (
+        <ShipmentTrackingDialog
+          open={showTracking}
+          shipmentId={shp.id}
+          onClose={() => setShowTracking(false)}
         />
       )}
     </div>
