@@ -247,7 +247,6 @@ export function TenantBrandingPanel({tenantId, tenantName, canEdit}: TenantBrand
             <div className="mt-4 flex flex-wrap gap-4 text-[11px] text-slate-700">
               {([
                 ['features_visible', 'قسم المميزات'],
-                ['pricing_visible', 'قسم الأسعار'],
                 ['footer_visible', 'الفوتر'],
                 ['testimonials_visible', 'آراء العملاء'],
                 ['faq_visible', 'الأسئلة الشائعة'],
@@ -262,6 +261,25 @@ export function TenantBrandingPanel({tenantId, tenantName, canEdit}: TenantBrand
                   {label}
                 </label>
               ))}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+              <div>
+                <p className="text-xs font-semibold text-slate-900">إظهار قسم أسعار الشحن حسب المحافظة</p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  عند الإخفاء يختفي القسم من الموقع العام بالكامل، بما فيه قائمة «يرجى التواصل للاستفسار عن السعر».
+                </p>
+              </div>
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+                <input
+                  id="pricing-visible-toggle"
+                  type="checkbox"
+                  checked={config.pricing_visible}
+                  disabled={!canEdit}
+                  onChange={(event) => updateConfig({pricing_visible: event.target.checked})}
+                  className="h-4 w-4"
+                />
+                <span>{config.pricing_visible ? 'ظاهر على الموقع' : 'مخفي من الموقع'}</span>
+              </label>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Field label="شكل الكروت">
