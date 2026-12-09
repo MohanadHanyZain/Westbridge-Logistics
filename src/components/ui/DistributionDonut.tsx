@@ -12,6 +12,8 @@ interface DistributionDonutProps {
   readonly title?: string;
   readonly emptyLabel?: string;
   readonly formatValue?: (value: number) => string;
+  readonly onSliceSelect?: (key: string) => void;
+  readonly activeKey?: string | null;
 }
 
 const INNER_RATIO = 0.65;
@@ -82,6 +84,8 @@ export function DistributionDonut({
   title,
   emptyLabel = 'لا توجد بيانات للعرض',
   formatValue = (value) => value.toLocaleString('en-US'),
+  onSliceSelect,
+  activeKey = null,
 }: DistributionDonutProps) {
   const sum = slices.reduce((acc, slice) => acc + Math.max(0, slice.value), 0);
   const base = total > 0 ? total : sum;
@@ -118,7 +122,17 @@ export function DistributionDonut({
               strokeWidth={ringWidth}
             />
           ) : (
-            arcs.map((arc) => <path key={arc.key} d={arc.d} fill={arc.color} shapeRendering="geometricPrecision" />)
+            arcs.map((arc) => (
+              <path
+                key={arc.key}
+                d={arc.d}
+                fill={arc.color}
+                shapeRendering="geometricPrecision"
+                onClick={() => onSliceSelect?.(arc.key)}
+                opacity={activeKey && activeKey !== arc.key ? 0.35 : 1}
+                className={onSliceSelect ? 'cursor-pointer transition-opacity hover:opacity-80' : undefined}
+              />
+            ))
           )}
 
           <text x={big.cx} y={big.cy - 2} textAnchor="middle" fontSize="40" fontWeight="800" fill="#0f172a">
@@ -174,7 +188,16 @@ export function DistributionDonut({
               strokeWidth={compactRingWidth}
             />
           ) : (
-            compact.arcs.map((arc) => <path key={arc.key} d={arc.d} fill={arc.color} />)
+            compact.arcs.map((arc) => (
+              <path
+                key={arc.key}
+                d={arc.d}
+                fill={arc.color}
+                onClick={() => onSliceSelect?.(arc.key)}
+                opacity={activeKey && activeKey !== arc.key ? 0.35 : 1}
+                className={onSliceSelect ? 'cursor-pointer transition-opacity hover:opacity-80' : undefined}
+              />
+            ))
           )}
           <text x={small.cx} y={small.cy + 2} textAnchor="middle" fontSize="30" fontWeight="800" fill="#0f172a">
             {formatValue(total)}
@@ -187,12 +210,25 @@ export function DistributionDonut({
 
       <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
         {slices.map((slice) => (
-          <li key={slice.key} className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-[2px]" style={{backgroundColor: slice.color}} aria-hidden="true" />
-            <span className="text-xs font-semibold text-slate-600">{slice.label}</span>
-            <span className="text-[11px] font-bold tabular-nums text-slate-400">
-              {formatValue(slice.value)} · {pct(slice.value)}%
-            </span>
+          <li key={slice.key}>
+            <button
+              type="button"
+              onClick={() => onSliceSelect?.(slice.key)}
+              aria-pressed={activeKey === slice.key}
+              className={`flex items-center gap-2 rounded-lg px-2 py-1 transition-colors ${
+                activeKey === slice.key
+                  ? 'bg-slate-100 ring-1 ring-slate-200'
+                  : onSliceSelect
+                    ? 'hover:bg-slate-50'
+                    : 'cursor-default'
+              }`}
+            >
+              <span className="h-2.5 w-2.5 rounded-[2px]" style={{backgroundColor: slice.color}} aria-hidden="true" />
+              <span className="text-xs font-semibold text-slate-600">{slice.label}</span>
+              <span className="text-[11px] font-bold tabular-nums text-slate-400">
+                {formatValue(slice.value)} · {pct(slice.value)}%
+              </span>
+            </button>
           </li>
         ))}
       </ul>

@@ -27,7 +27,16 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
 
   useEffect(() => {
     setInstalled(isStandaloneApp());
-    return subscribeToInstallAvailability(setInstallable);
+    const onInstalled = () => {
+      setInstalled(true);
+      setMessage('تم تثبيت التطبيق على جهازك.');
+    };
+    window.addEventListener('appinstalled', onInstalled);
+    const unsubscribe = subscribeToInstallAvailability(setInstallable);
+    return () => {
+      window.removeEventListener('appinstalled', onInstalled);
+      unsubscribe();
+    };
   }, []);
 
   const handleInstall = async () => {
@@ -37,7 +46,7 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
       const result = await promptInstall();
       if (result === 'accepted') {
         setInstalled(true);
-        setMessage('تم تثبيت التطبيق على جهازك.');
+        setMessage('تم تثبيت التطبيق. افتحه من شاشة الهاتف أو قائمة التطبيقات.');
       } else if (result === 'unavailable') {
         setMessage(
           ios

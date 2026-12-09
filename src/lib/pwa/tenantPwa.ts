@@ -1,6 +1,9 @@
 /**
- * Per-tenant PWA support.
- * Each tenant gets its own manifest: its name, icon and a login start URL.
+ * PWA support.
+ *
+ * The manifest must be a real file on the same origin. A blob: manifest makes
+ * the browser show a fake install and leave a plain web shortcut, so we always
+ * point at /manifest.webmanifest and keep the old icon definitions there.
  */
 
 export interface TenantManifestInput {
@@ -12,22 +15,22 @@ export interface TenantManifestInput {
   readonly backgroundColor: string;
 }
 
-let manifestLink: HTMLLinkElement | null = null;
-let manifestObjectUrl: string | null = null;
+const MANIFEST_PATH = '/manifest.webmanifest';
+
+function ensureMeta(name: string, content: string): void {
+  let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = name;
+    document.head.appendChild(meta);
+  }
+  meta.content = content;
+}
 
 export function buildTenantManifest(input: TenantManifestInput): Record<string, unknown> {
-  const icons = input.logoUrl
-    ? [
-        {src: input.logoUrl, sizes: '192x192', type: 'image/png', purpose: 'any'},
-        {src: input.logoUrl, sizes: '512x512', type: 'image/png', purpose: 'any'},
-        {src: input.logoUrl, sizes: '512x512', type: 'image/png', purpose: 'maskable'},
-      ]
-    : [{src: '/favicon.ico', sizes: '64x64', type: 'image/x-icon', purpose: 'any'}];
-
   return {
     name: input.name,
     short_name: input.shortName,
-    description: `${input.name} — تطبيق التتبع والعمليات`,
     start_url: input.startUrl,
     scope: '/',
     display: 'standalone',
@@ -36,35 +39,50 @@ export function buildTenantManifest(input: TenantManifestInput): Record<string, 
     theme_color: input.themeColor,
     lang: 'ar',
     dir: 'rtl',
-    icons,
+    icons: [
+      {src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any'},
+      {src: '/assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any'},
+      {src: '/assets/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'},
+    ],
   };
 }
 
-/** Inject the tenant manifest and register the service worker. */
+/** Apply tenant branding and register the service worker. */
 export function applyTenantPwa(input: TenantManifestInput): void {
   if (typeof document === 'undefined') return;
 
+  let manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
   if (!manifestLink) {
     manifestLink = document.createElement('link');
     manifestLink.rel = 'manifest';
     document.head.appendChild(manifestLink);
   }
-  if (manifestObjectUrl) URL.revokeObjectURL(manifestObjectUrl);
-  const blob = new Blob([JSON.stringify(buildTenantManifest(input))], {type: 'application/manifest+json'});
-  manifestObjectUrl = URL.createObjectURL(blob);
-  manifestLink.href = manifestObjectUrl;
+  manifestLink.href = MANIFEST_PATH;
 
-  const themeMeta =
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]') ??
-    document.head.appendChild(Object.assign(document.createElement('meta'), {name: 'theme-color'}));
-  themeMeta.content = input.themeColor;
+  ensureMeta('theme-color', input.themeColor);
+  ensureMeta('apple-mobile-web-app-capable', 'yes');
+  ensureMeta('apple-mobile-web-app-title', input.name);
+  ensureMeta('application-name', input.name);
+
+  let appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+  if (!appleIcon) {
+    appleIcon = document.createElement('link');
+    appleIcon.rel = 'apple-touch-icon';
+    document.head.appendChild(appleIcon);
+  }
+  appleIcon.href = '/assets/icon-192.png';
 
   document.title = input.name;
 
-  if ('serviceWorker' in navigator && !window.location.pathname.startsWith('/platform')) {
-    window.setTimeout(() => {
-      void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
-    }, 1200);
+  if ('serviceWorker' in navigator) {
+    const register = () => {
+      void navigator.serviceWorker.register('/sw.js', {scope: '/'}).catch(() => undefined);
+    };
+    if (document.readyState === 'complete') {
+      register();
+    } else {
+      window.addEventListener('load', register, {once: true});
+    }
   }
 }
 
@@ -109,9 +127,12 @@ export function subscribeToInstallAvailability(listener: (available: boolean) =>
 
 export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
   if (!deferredPrompt) return 'unavailable';
-  await deferredPrompt.prompt();
-  const choice = await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  listeners.forEach((listener) => listener(false));
+  const prompt = deferredPrompt;
+  await prompt.prompt();
+  const choice = await prompt.userChoice;
+  if (choice.outcome === 'accepted') {
+    deferredPrompt = null;
+    listeners.forEach((listener) => listener(false));
+  }
   return choice.outcome;
 }

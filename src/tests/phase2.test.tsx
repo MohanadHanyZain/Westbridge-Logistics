@@ -213,15 +213,19 @@ describe('Phase 2: Definitions, Geography, Branches, Services & Cashboxes', () =
       </MemoryRouter>,
     );
 
-    const totalShipments = await screen.findByRole('button', {name: /إجمالي الشحنات/});
-    expect(totalShipments).toHaveTextContent('١٢٠');
-    fireEvent.click(totalShipments);
+    await waitFor(() => {
+      expect(mockListShipments).toHaveBeenCalledWith(
+        tenantAlpha.id,
+        expect.objectContaining({limit: 200}),
+      );
+    });
+
+    expect(screen.getAllByText('١٢٠').length).toBeGreaterThan(0);
+
+    const pickupSlice = await screen.findByRole('button', {name: /قيد الالتقاط/});
+    fireEvent.click(pickupSlice);
 
     expect(await screen.findByText('لا توجد شحنات ضمن هذا المؤشر.')).toBeInTheDocument();
-    expect(mockListShipments).toHaveBeenCalledWith(
-      tenantAlpha.id,
-      expect.objectContaining({limit: 200}),
-    );
     expect(screen.getByRole('heading', {name: 'نظرة عامة على العمليات'})).toBeInTheDocument();
   });
 

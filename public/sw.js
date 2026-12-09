@@ -1,6 +1,6 @@
 /* Minimal service worker for the Westbridge tenant PWA.
    Network-first for pages, cache-first for static assets. */
-const CACHE_NAME = 'westbridge-pwa-v1';
+const CACHE_NAME = 'westbridge-pwa-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
