@@ -205,6 +205,7 @@ export function TenantPublicPage() {
       startUrl: `${window.location.origin}${basePath}/login`,
       themeColor: branding.primary_color,
       backgroundColor: '#ffffff',
+      slug: tenant.slug,
     });
   }, [tenant, branding.logo_path, branding.primary_color, basePath]);
   const sectionList = useMemo(() => resolveSections(branding), [branding]);

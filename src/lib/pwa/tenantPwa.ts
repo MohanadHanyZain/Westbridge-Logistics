@@ -13,9 +13,22 @@ export interface TenantManifestInput {
   readonly startUrl: string;
   readonly themeColor: string;
   readonly backgroundColor: string;
+  readonly slug?: string;
 }
 
 const MANIFEST_PATH = '/manifest.webmanifest';
+
+/** Real per-tenant manifest served by the /api/manifest function. */
+function tenantManifestUrl(input: TenantManifestInput): string | null {
+  if (!input.slug) return null;
+  const params = new URLSearchParams({
+    slug: input.slug,
+    name: input.name,
+    short: input.shortName,
+    color: input.themeColor,
+  });
+  return `/api/manifest?${params.toString()}`;
+}
 
 function ensureMeta(name: string, content: string): void {
   let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
@@ -57,7 +70,19 @@ export function applyTenantPwa(input: TenantManifestInput): void {
     manifestLink.rel = 'manifest';
     document.head.appendChild(manifestLink);
   }
-  manifestLink.href = MANIFEST_PATH;
+  // Prefer the real per-tenant manifest. If the endpoint is missing (plain
+  // static hosting) fall back to the generic static file so install still works.
+  const apiUrl = tenantManifestUrl(input);
+  manifestLink.href = apiUrl ?? MANIFEST_PATH;
+  if (apiUrl) {
+    void fetch(apiUrl, {headers: {accept: 'application/manifest+json'}})
+      .then((response) => {
+        if (!response.ok && manifestLink) manifestLink.href = MANIFEST_PATH;
+      })
+      .catch(() => {
+        if (manifestLink) manifestLink.href = MANIFEST_PATH;
+      });
+  }
 
   ensureMeta('theme-color', input.themeColor);
   ensureMeta('apple-mobile-web-app-capable', 'yes');

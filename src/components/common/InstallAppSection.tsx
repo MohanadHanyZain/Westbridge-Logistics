@@ -43,10 +43,26 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
     setBusy(true);
     setMessage(null);
     try {
+      // Do not claim success before the browser fires appinstalled.
+      let installedNow = false;
+      const onInstalled = () => {
+        installedNow = true;
+      };
+      window.addEventListener('appinstalled', onInstalled, {once: true});
       const result = await promptInstall();
+      window.removeEventListener('appinstalled', onInstalled);
+
       if (result === 'accepted') {
-        setInstalled(true);
-        setMessage('تم تثبيت التطبيق. افتحه من شاشة الهاتف أو قائمة التطبيقات.');
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        if (installedNow || isStandaloneApp()) {
+          setInstalled(true);
+          setMessage('تم تثبيت التطبيق. افتحه من شاشة الهاتف أو قائمة التطبيقات.');
+        } else {
+          setInstalled(false);
+          setMessage(
+            'لم يكتمل التثبيت. استخدم قائمة المتصفح (⋮) ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',
+          );
+        }
       } else if (result === 'unavailable') {
         setMessage(
           ios
