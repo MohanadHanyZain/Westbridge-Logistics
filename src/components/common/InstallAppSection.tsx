@@ -1,10 +1,11 @@
 import {useEffect, useState} from 'react';
 import {
+  isInAppBrowser,
   isIosDevice,
+  isStandaloneApp,
   promptInstall,
   subscribeToInstallAvailability,
   waitForInstall,
-  wasAppInstalled,
 } from '@/lib/pwa/tenantPwa';
 import {CheckCircle2, Download, Share2, Smartphone} from 'lucide-react';
 
@@ -17,20 +18,28 @@ interface InstallAppSectionProps {
 
 /**
  * PWA install block. Generated for every tenant automatically.
- * Android shows the native install prompt; iPhone shows the share steps.
+ *
+ * The browser owns the install. It fires appinstalled when it creates the app,
+ * but the icon can land in the phone app list (not the home screen) and can
+ * take a minute. So we never say "installed" until the page itself runs as the
+ * app; we tell the user where to look for the icon instead.
  */
 export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', compact = false}: InstallAppSectionProps) {
   const [installable, setInstallable] = useState(false);
-  const [installed, setInstalled] = useState(false);
+  const [runningAsApp, setRunningAsApp] = useState(false);
+  const [created, setCreated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const ios = isIosDevice();
+  const inAppBrowser = isInAppBrowser();
+
+  const createdMessage = `أنشأ المتصفح التطبيق. ابحث عن «${appName}» في قائمة التطبيقات على جهازك أو في آخر صفحة من الشاشة الرئيسية. قد يستغرق ظهوره دقيقة.`;
 
   useEffect(() => {
-    setInstalled(wasAppInstalled());
+    setRunningAsApp(isStandaloneApp());
     const onInstalled = () => {
-      setInstalled(true);
-      setMessage('تم تثبيت التطبيق على جهازك.');
+      setCreated(true);
+      setMessage(createdMessage);
     };
     window.addEventListener('appinstalled', onInstalled);
     const unsubscribe = subscribeToInstallAvailability(setInstallable);
@@ -38,7 +47,7 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
       window.removeEventListener('appinstalled', onInstalled);
       unsubscribe();
     };
-  }, []);
+  }, [createdMessage]);
 
   const handleInstall = async () => {
     setBusy(true);
@@ -47,21 +56,18 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
       const result = await promptInstall();
 
       if (result === 'accepted') {
-        // Wait for the real appinstalled event, not for the dialog result.
         const done = await waitForInstall();
-        if (done) {
-          setInstalled(true);
-          setMessage('تم تثبيت التطبيق. افتحه من شاشة الهاتف أو قائمة التطبيقات.');
-        } else {
-          setMessage(
-            'التثبيت قيد التنفيذ في المتصفح. انتظر ثوانٍ ثم ابحث عن أيقونة التطبيق على شاشة الهاتف.',
-          );
-        }
+        setCreated(done);
+        setMessage(
+          done
+            ? createdMessage
+            : 'التثبيت قيد التنفيذ في المتصفح. انتظر دقيقة ثم ابحث عن أيقونة التطبيق في قائمة التطبيقات.',
+        );
         return;
       }
 
       if (result === 'dismissed') {
-        setMessage('لم يتم التثبيت. اضغط «تحميل التطبيق» مرة أخرى عندما تكون جاهزًا.');
+        setMessage('لم يتم الإنشاء. اضغط «تحميل التطبيق» مرة أخرى عندما تكون جاهزًا.');
         return;
       }
 
@@ -74,6 +80,18 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
       setBusy(false);
     }
   };
+
+  const steps = ios
+    ? [
+        'افتح الصفحة في Safari.',
+        'اضغط زر المشاركة في أسفل الشاشة.',
+        'اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».',
+      ]
+    : [
+        'افتح الصفحة في Chrome على أندرويد، أو في Chrome أو Edge على الكمبيوتر.',
+        'اضغط «تحميل التطبيق» ثم «تثبيت» في نافذة المتصفح.',
+        'ابحث عن أيقونة الشركة في قائمة التطبيقات، أو في آخر صفحة من الشاشة الرئيسية.',
+      ];
 
   return (
     <section
@@ -104,26 +122,49 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
           <div className="flex flex-col gap-2 sm:items-end">
             <button
               type="button"
-              disabled={busy || installed}
+              disabled={busy || runningAsApp}
               onClick={() => void handleInstall()}
               className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:brightness-95 disabled:opacity-70"
               style={{backgroundColor: primaryColor}}
             >
-              {installed ? <CheckCircle2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-              {installed ? 'التطبيق مثبت على جهازك' : busy ? 'جارٍ التثبيت...' : 'تحميل التطبيق'}
+              {runningAsApp ? <CheckCircle2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+              {runningAsApp
+                ? 'التطبيق يعمل الآن على جهازك'
+                : busy
+                  ? 'جارٍ التثبيت...'
+                  : created
+                    ? 'تحميل مرة أخرى'
+                    : 'تحميل التطبيق'}
             </button>
-            {ios && !installed ? (
+            {inAppBrowser ? (
+              <p className="max-w-xs text-[11px] leading-5 text-amber-700">
+                أنت تفتح الصفحة داخل تطبيق آخر (مثل فيسبوك أو إنستجرام). افتحها في Chrome أو Safari أولًا، لأن
+                هذه التطبيقات لا تضيف أيقونة على الهاتف.
+              </p>
+            ) : ios && !runningAsApp ? (
               <p className="max-w-xs text-[11px] leading-5 text-slate-500">
                 <Share2 className="me-1 inline h-3.5 w-3.5" />
                 على iPhone: اضغط «مشاركة» في Safari ثم «إضافة إلى الشاشة الرئيسية».
               </p>
-            ) : !installable && !installed ? (
+            ) : !installable && !runningAsApp ? (
               <p className="max-w-xs text-[11px] leading-5 text-slate-500">
                 على أندرويد: من قائمة المتصفح اختر «تثبيت التطبيق». على الكمبيوتر: أيقونة التثبيت في شريط العنوان.
               </p>
             ) : null}
           </div>
         </div>
+
+        {!runningAsApp ? (
+          <ol className="border-t border-slate-100 bg-white px-5 py-3 text-[11px] leading-6 text-slate-600 sm:px-6">
+            {steps.map((step, index) => (
+              <li key={step} className="flex gap-2">
+                <span className="font-bold text-slate-400">{index + 1}.</span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+
         {message ? (
           <p className="border-t border-slate-100 bg-slate-50 px-5 py-2.5 text-xs font-medium text-slate-700">{message}</p>
         ) : null}

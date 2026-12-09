@@ -160,6 +160,17 @@ export function isIosDevice(): boolean {
   return /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
 
+/**
+ * In-app browsers (Instagram, Facebook, WhatsApp…) show the install dialog but
+ * cannot put an app on the device home screen. Detect them and ask the user to
+ * open the page in Chrome or Safari instead.
+ */
+export function isInAppBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Twitter|Snapchat|Pinterest/i.test(ua);
+}
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{outcome: 'accepted' | 'dismissed'}>;
