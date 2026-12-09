@@ -1061,3 +1061,38 @@ html[lang="en"] .report-surface table {
     height: 18mm !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Readability and borders: dark theme + quiet card outlines           */
+/* ------------------------------------------------------------------ */
+
+.tenant-app-shell[data-app-theme="dark"] .text-black,
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#0"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#1"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#2"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#3"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#4"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#5"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#6"] {
+  color: var(--app-text) !important;
+}
+
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#7"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#8"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#9"] {
+  color: var(--app-text-muted) !important;
+}
+
+/* A quiet 1px outline on card surfaces that have no border class.
+   Inset shadow keeps the layout unchanged. */
+.tenant-app-shell main [class*="bg-white"][class*="rounded-"]:not([class*="border"]),
+.tenant-app-shell main [class*="bg-[#f"][class*="rounded-"]:not([class*="border"]) {
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+.tenant-app-shell[data-app-theme="dark"] main [class*="bg-white"][class*="rounded-"]:not([class*="border"]),
+.tenant-app-shell[data-app-theme="dark"] main [class*="bg-slate-9"][class*="rounded-"]:not([class*="border"]),
+.tenant-app-shell[data-app-theme="dark"] main [class*="bg-[#1"][class*="rounded-"]:not([class*="border"]),
+.tenant-app-shell[data-app-theme="dark"] main [class*="bg-[#2"][class*="rounded-"]:not([class*="border"]) {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}

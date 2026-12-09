@@ -20,7 +20,6 @@ import type {
 } from '@/types/tenant';
 import {LaunchReadinessPanel} from '@/features/launch/LaunchReadinessPanel';
 import {TenantBrandingPanel} from '@/features/tenants/TenantBrandingPanel';
-import {InstallAppSection} from '@/components/common/InstallAppSection';
 import {
   Activity,
   Building2,
@@ -1245,7 +1244,6 @@ export function PlatformTenantsPage() {
               if (!selected) return null;
               return (
                 <>
-                <InstallAppSection appName={selected.tenant.name} primaryColor="#2876D2" compact />
                 <TenantBrandingPanel
                   tenantId={selected.tenant.id}
                   tenantName={selected.tenant.name}

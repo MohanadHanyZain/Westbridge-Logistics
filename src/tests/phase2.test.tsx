@@ -226,7 +226,7 @@ describe('Phase 2: Definitions, Geography, Branches, Services & Cashboxes', () =
     fireEvent.click(pickupSlice);
 
     expect(await screen.findByText('لا توجد شحنات ضمن هذا المؤشر.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', {name: 'نظرة عامة على العمليات'})).toBeInTheDocument();
+    expect(screen.getByRole('heading', {name: 'إحصائيات الشحنات'})).toBeInTheDocument();
   });
 
   it('renders branches list and pre-fills next generated code on create', async () => {

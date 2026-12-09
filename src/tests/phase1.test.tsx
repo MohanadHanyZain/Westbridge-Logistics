@@ -138,7 +138,7 @@ describe('Phase 1: Multi-Tenant Route Guards & Isolation', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', {name: 'نظرة عامة على العمليات'})).toBeInTheDocument();
+    expect(screen.getByRole('heading', {name: 'إحصائيات الشحنات'})).toBeInTheDocument();
     expect(screen.queryByText(/يُرجى تعيين كلمة مرور شخصية جديدة/)).not.toBeInTheDocument();
   });
 

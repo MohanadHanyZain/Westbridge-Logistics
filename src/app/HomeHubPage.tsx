@@ -421,7 +421,7 @@ export function HomeHubPage() {
             </div>
           </div>
           <div className="flex flex-col gap-2 sm:items-end">
-            <p className="text-[11.5px] font-semibold text-[#6B7C90]">{text('تطوير ركيز Rakeez 2026', 'Developed by Rakeez · 2026')}</p>
+            <p className="text-[11.5px] font-semibold text-[#6B7C90]">{text('تطوير شركة ركيز Rakeez 2026', 'Developed by Rakeez · 2026')}</p>
             <Link to={platformTarget} className="text-[11px] font-semibold text-[#6B7C90] underline-offset-4 hover:text-[#174A9C] hover:underline">
               {text('دخول إدارة المنصة', 'Platform administration login')}
             </Link>

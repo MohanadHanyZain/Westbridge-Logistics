@@ -214,6 +214,7 @@ export function TenantPublicPage() {
   const sectionText = (id: StorefrontSectionId) =>
     sectionList.find((section) => section.id === id)?.text?.trim() ?? '';
   const themeVars = useMemo(() => brandCssVars(branding), [branding]);
+  const heroImage = branding.hero_image_path || '/assets/hero-template.jpg';
   const text = (ar: string, en: string) => locale === 'ar' ? ar : en;
 
   const changeLocale = (nextLocale: StorefrontLocale) => {
@@ -375,11 +376,6 @@ export function TenantPublicPage() {
       <main
         className={`flex flex-col storefront-spacing-${config.section_spacing} storefront-animation-${config.content_animation}`}
       >
-        <InstallAppSection
-          appName={tenant.name}
-          logoUrl={branding.logo_path}
-          primaryColor={branding.primary_color}
-        />
         {isVisible('hero') && (
           <section
             id="hero"
@@ -395,9 +391,7 @@ export function TenantPublicPage() {
                 style={{
                   backgroundColor: config.hero_overlay_color,
                   minHeight: config.hero_height === 'large' ? 520 : 420,
-                  backgroundImage: branding.hero_image_path
-                    ? `linear-gradient(rgba(11,18,32,${config.hero_overlay_opacity}),rgba(11,18,32,${config.hero_overlay_opacity})), url(${branding.hero_image_path})`
-                    : undefined,
+                  backgroundImage: `linear-gradient(rgba(11,18,32,${config.hero_overlay_opacity}),rgba(11,18,32,${config.hero_overlay_opacity})), url(${heroImage})`,
                   backgroundSize: 'cover',
                   backgroundPosition: 'center',
                 }}
@@ -437,17 +431,22 @@ export function TenantPublicPage() {
                     </a>
                   </div>
                 </div>
-                {branding.hero_image_path ? (
-                  <img src={branding.hero_image_path} alt="" className={`h-72 w-full rounded-2xl object-cover shadow-[0_24px_55px_-35px_${config.hero_shadow_color}] sm:h-96 ${config.hero_layout === 'split-left' ? 'lg:order-1' : ''}`} />
-                ) : (
-                  <div className={`flex h-72 items-center justify-center rounded-2xl border border-slate-200 bg-white sm:h-96 ${config.hero_layout === 'split-left' ? 'lg:order-1' : ''}`}>
-                    <Truck className="h-16 w-16" style={{color: branding.accent_color}} />
-                  </div>
-                )}
+                <img
+                  src={heroImage}
+                  alt=""
+                  className={`h-72 w-full rounded-2xl border border-slate-200 object-cover sm:h-96 ${config.hero_layout === 'split-left' ? 'lg:order-1' : ''}`}
+                />
               </div>
             )}
           </section>
         )}
+
+        <InstallAppSection
+          appName={tenant.name}
+          logoUrl={branding.logo_path}
+          primaryColor={branding.primary_color}
+          order={15}
+        />
 
         {config.features_visible && config.features.some((feature) => feature.visible) && (
           <section id="features" data-storefront-reveal style={{order: 40}} className="border-b border-slate-100 bg-white py-16 sm:py-20">

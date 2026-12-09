@@ -728,9 +728,6 @@ export function TenantAdminShellPage() {
         </div>
       </nav>
 
-      <div className="shrink-0 border-t border-slate-200 px-3 py-1.5">
-        <p className="text-[10px] font-bold text-slate-400">تطوير ركيز Rakeez 2026</p>
-      </div>
     </div>
   );
 
@@ -871,6 +868,10 @@ export function TenantAdminShellPage() {
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
             <Outlet />
           </main>
+
+          <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
+            <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>
+          </footer>
         </div>
       </div>
     </TenantWorkspaceProvider>

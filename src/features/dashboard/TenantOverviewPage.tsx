@@ -52,6 +52,8 @@ const SLICE_STATUSES: Record<string, readonly ShipmentOperationalStatus[]> = {
 
 const PAGE_SIZE = 7;
 
+type OverviewPeriod = 'all' | '7' | '30' | '90' | 'custom';
+
 interface OpsCounts {
   readonly pendingClients: number | null;
   readonly pendingPickups: number | null;
@@ -99,7 +101,9 @@ function StaffTenantOverviewInner() {
   const [shipmentCounts, setShipmentCounts] = useState<ShipmentDashboardCounts | null>(null);
   const [loading, setLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
-  const [period, setPeriod] = useState<'all' | '7d' | '30d'>('all');
+  const [period, setPeriod] = useState<OverviewPeriod>('30');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
 
   const [activeSlice, setActiveSlice] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -115,18 +119,25 @@ function StaffTenantOverviewInner() {
     setLoading(true);
     setDashboardError(null);
 
-    const load = (() => {
-      if (period === 'all') return fetchShipmentDashboardCounts(tenant.id);
-      const days = period === '7d' ? 7 : 30;
+    const isoDate = (value: Date) => value.toISOString().slice(0, 10);
+    let range: {from: string; to: string} | null = null;
+    if (period === 'custom') {
+      if (customFrom && customTo) range = {from: customFrom, to: customTo};
+    } else if (period !== 'all') {
       const dateTo = new Date();
       const dateFrom = new Date();
-      dateFrom.setDate(dateTo.getDate() - days);
-      return fetchShipmentDashboardCounts(
-        tenant.id,
-        dateFrom.toISOString().slice(0, 10),
-        dateTo.toISOString().slice(0, 10),
-      );
-    })();
+      dateFrom.setDate(dateTo.getDate() - Number(period));
+      range = {from: isoDate(dateFrom), to: isoDate(dateTo)};
+    }
+
+    if (period !== 'all' && !range) {
+      setLoading(false);
+      return;
+    }
+
+    const load = range
+      ? fetchShipmentDashboardCounts(tenant.id, range.from, range.to)
+      : fetchShipmentDashboardCounts(tenant.id);
 
     load
       .then((res) => {
@@ -145,7 +156,7 @@ function StaffTenantOverviewInner() {
     return () => {
       active = false;
     };
-  }, [tenant.id, period]);
+  }, [tenant.id, period, customFrom, customTo]);
 
   // Shipment list used by the "إجمالي الشحنات" table and the donut filter.
   useEffect(() => {
@@ -289,51 +300,51 @@ function StaffTenantOverviewInner() {
 
   return (
     <div className="space-y-5">
-      <section className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{t('لوحة الإدارة')}</p>
-          <h1 className="mt-1 text-xl font-extrabold text-slate-900 sm:text-2xl">{t('نظرة عامة على العمليات')}</h1>
-        </div>
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1" role="group" aria-label={t('نطاق المؤشرات الزمني')}>
-          {([
-            ['all', 'الكل'],
-            ['7d', '7 أيام'],
-            ['30d', '30 يومًا'],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setPeriod(id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                period === id
-                  ? 'bg-[var(--tenant-brand)] text-white shadow-sm'
-                  : 'text-slate-500 hover:text-[var(--tenant-brand)]'
-              }`}
-            >
-              {t(label)}
-            </button>
-          ))}
-        </div>
-      </section>
-
       {dashboardError && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {t('تعذر تحميل مؤشرات لوحة التحكم')}: {dashboardError}
         </div>
       )}
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12" aria-label="مؤشرات حركة الشحنات">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12" aria-label="إحصائيات الشحنات">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 xl:col-span-8">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-slate-900">{t('مؤشرات حركة الشحنات')}</p>
-              <p className="mt-1 text-xs text-slate-500">
-                {t('اضغط على أي قطاع أو لون لعرض شحناته بالجدول أدناه')}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-slate-900">{t('إحصائيات الشحنات')}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="overview-period" className="text-[11px] font-semibold text-slate-500">
+                {t('المدة')}
+              </label>
+              <select
+                id="overview-period"
+                value={period}
+                onChange={(event) => setPeriod(event.target.value as OverviewPeriod)}
+                className="h-9 min-h-0 w-auto rounded-lg border border-slate-200 bg-white px-2 py-0 text-xs font-semibold text-slate-700"
+              >
+                <option value="all">{t('الكل')}</option>
+                <option value="7">{t('7 أيام')}</option>
+                <option value="30">{t('30 يومًا')}</option>
+                <option value="90">{t('90 يومًا')}</option>
+                <option value="custom">{t('مدة مخصصة')}</option>
+              </select>
+              {period === 'custom' ? (
+                <span className="flex items-center gap-1">
+                  <input
+                    type="date"
+                    aria-label={t('من تاريخ')}
+                    value={customFrom}
+                    onChange={(event) => setCustomFrom(event.target.value)}
+                    className="h-9 min-h-0 w-auto rounded-lg border border-slate-200 bg-white px-2 py-0 text-xs"
+                  />
+                  <input
+                    type="date"
+                    aria-label={t('إلى تاريخ')}
+                    value={customTo}
+                    onChange={(event) => setCustomTo(event.target.value)}
+                    className="h-9 min-h-0 w-auto rounded-lg border border-slate-200 bg-white px-2 py-0 text-xs"
+                  />
+                </span>
+              ) : null}
             </div>
-            <Link to={`${basePath}/reports`} className="shrink-0 text-xs font-bold text-[var(--tenant-brand)] hover:underline">
-              {t('عرض التقرير')}
-            </Link>
           </div>
 
           <div className="mt-4">
