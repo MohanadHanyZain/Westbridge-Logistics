@@ -1,7 +1,10 @@
 // Per-tenant PWA manifest. Vercel serves this from /api/manifest.
 // A real same-origin file is required: blob: manifests cannot be installed.
+//
+// Icons come from /api/icon, which draws the company logo on a square tile, so
+// the installed app carries the shipping company logo and not the platform one.
 
-const ICONS = [
+const STATIC_ICONS = [
   {src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any'},
   {src: '/assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any'},
   {src: '/assets/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'},
@@ -20,14 +23,42 @@ function cleanColor(value) {
   return /^#[0-9a-f]{6}$/i.test(raw) ? raw : '#2876D2';
 }
 
+function cleanLogo(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+    return url.toString();
+  } catch {
+    return '';
+  }
+}
+
+function iconUrl(slug, logo, size, maskable) {
+  const params = new URLSearchParams({slug, size: String(size)});
+  if (logo) params.set('u', logo);
+  if (maskable) params.set('pad', '1');
+  return `/api/icon?${params.toString()}`;
+}
+
 export default function handler(req, res) {
   const slug = cleanSlug(req.query.slug);
   const rawName = String(req.query.name || '').trim();
   const name = (rawName || 'شركة الشحن').slice(0, 60);
   const shortName = (String(req.query.short || '').trim() || name).slice(0, 12);
   const color = cleanColor(req.query.color);
+  const logo = cleanLogo(req.query.logo);
 
   const base = slug ? `/c/${slug}` : '';
+
+  const icons = logo
+    ? [
+        {src: iconUrl(slug, logo, 192, false), sizes: '192x192', type: 'image/png', purpose: 'any'},
+        {src: iconUrl(slug, logo, 512, false), sizes: '512x512', type: 'image/png', purpose: 'any'},
+        {src: iconUrl(slug, logo, 512, true), sizes: '512x512', type: 'image/png', purpose: 'maskable'},
+      ]
+    : STATIC_ICONS;
 
   const manifest = {
     id: `${base}/login`,
@@ -43,7 +74,7 @@ export default function handler(req, res) {
     theme_color: color,
     lang: 'ar',
     dir: 'rtl',
-    icons: ICONS,
+    icons,
   };
 
   res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');

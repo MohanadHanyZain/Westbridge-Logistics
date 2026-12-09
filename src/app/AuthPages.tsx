@@ -3,6 +3,7 @@ import {Link, Navigate, useNavigate} from 'react-router-dom';
 import {useTenantSlug} from '@/lib/tenant/TenantRuntimeContext';
 import {BRAND_CONFIG, buildTenantBasePath} from '@/config/brand';
 import {applyCompanyDocumentMeta} from '@/lib/tenant/documentMeta';
+import {applyTenantPwa} from '@/lib/pwa/tenantPwa';
 import {useAuth} from '@/lib/auth';
 import {getSupabaseClient} from '@/lib/supabase/client';
 import {
@@ -206,6 +207,22 @@ export function TenantLoginPage() {
       active = false;
     };
   }, [cleanSlug]);
+
+  // The login page is the app start URL, so it must carry the company manifest.
+  // Without this the browser installs the platform name and platform logo.
+  useEffect(() => {
+    if (!tenant) return;
+    const activeBranding = branding ?? normalizePublicBranding(null);
+    applyTenantPwa({
+      name: tenant.name,
+      shortName: tenant.name.trim().slice(0, 12) || tenant.name,
+      logoUrl: activeBranding.logo_path ?? tenant.brand_logo_path,
+      startUrl: `${window.location.origin}${basePath}/login`,
+      themeColor: activeBranding.primary_color,
+      backgroundColor: '#ffffff',
+      slug: tenant.slug,
+    });
+  }, [tenant, branding, basePath]);
 
   const hasMembershipForTenant = memberships.some(
     (m) => m.tenants?.slug === cleanSlug && m.is_active,

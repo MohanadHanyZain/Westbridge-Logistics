@@ -3,6 +3,7 @@ import {Link, Navigate, NavLink, Outlet, useLocation, useNavigate} from 'react-r
 import type {LucideIcon} from 'lucide-react';
 import {useTenantSlug} from '@/lib/tenant/TenantRuntimeContext';
 import {applyCompanyDocumentMeta} from '@/lib/tenant/documentMeta';
+import {applyTenantPwa} from '@/lib/pwa/tenantPwa';
 import {buildTenantBasePath} from '@/config/brand';
 import {getMyTenantPermissions} from '@/features/security/securityService';
 import {TenantWorkspaceProvider} from '@/features/tenants/TenantWorkspaceContext';
@@ -219,6 +220,28 @@ export function TenantAdminShellPage() {
       tenantBranding?.logo_path,
     );
   }, [companyProfile?.company_name, activeMembership?.tenants?.name, tenantBranding?.logo_path]);
+
+  // Inside the app the manifest must stay the company one, so an install from
+  // the browser menu never falls back to the platform name and logo.
+  useEffect(() => {
+    const name = companyProfile?.company_name || activeMembership?.tenants?.name;
+    if (!name) return;
+    applyTenantPwa({
+      name,
+      shortName: name.trim().slice(0, 12) || name,
+      logoUrl: tenantBranding?.logo_path ?? null,
+      startUrl: `${window.location.origin}${buildTenantBasePath(companySlug)}/login`,
+      themeColor: tenantBranding?.primary_color ?? '#2876D2',
+      backgroundColor: '#ffffff',
+      slug: companySlug || undefined,
+    });
+  }, [
+    companyProfile?.company_name,
+    activeMembership?.tenants?.name,
+    tenantBranding?.logo_path,
+    tenantBranding?.primary_color,
+    companySlug,
+  ]);
 
   useEffect(() => {
     if (!tenantId) {

@@ -2,8 +2,10 @@
  * PWA support.
  *
  * The manifest must be a real file on the same origin. A blob: manifest makes
- * the browser show a fake install and leave a plain web shortcut, so we always
- * point at /manifest.webmanifest and keep the old icon definitions there.
+ * the browser show a fake install and leave a plain web shortcut, so we point
+ * at /api/manifest, which returns the company name, the company start URL and
+ * the company logo. The static /manifest.webmanifest stays as a fallback for
+ * hosts that do not run the api folder.
  */
 
 export interface TenantManifestInput {
@@ -18,6 +20,32 @@ export interface TenantManifestInput {
 
 const MANIFEST_PATH = '/manifest.webmanifest';
 
+const STATIC_ICONS = [
+  {src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any'},
+  {src: '/assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any'},
+  {src: '/assets/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'},
+];
+
+/**
+ * Square PNG icon of the company logo, built by the /api/icon function.
+ * Chrome rejects non-square icons, so the logo is always drawn on a tile.
+ */
+export function tenantIconUrl(
+  slug: string | undefined,
+  logoUrl: string | null,
+  size: 180 | 192 | 512,
+  maskable = false,
+): string {
+  if (!slug) {
+    if (size === 192) return '/assets/icon-192.png';
+    return maskable ? '/assets/icon-maskable-512.png' : '/assets/icon-512.png';
+  }
+  const params = new URLSearchParams({slug, size: String(size)});
+  if (logoUrl) params.set('u', logoUrl);
+  if (maskable) params.set('pad', '1');
+  return `/api/icon?${params.toString()}`;
+}
+
 /** Real per-tenant manifest served by the /api/manifest function. */
 function tenantManifestUrl(input: TenantManifestInput): string | null {
   if (!input.slug) return null;
@@ -27,6 +55,7 @@ function tenantManifestUrl(input: TenantManifestInput): string | null {
     short: input.shortName,
     color: input.themeColor,
   });
+  if (input.logoUrl) params.set('logo', input.logoUrl);
   return `/api/manifest?${params.toString()}`;
 }
 
@@ -52,11 +81,18 @@ export function buildTenantManifest(input: TenantManifestInput): Record<string, 
     theme_color: input.themeColor,
     lang: 'ar',
     dir: 'rtl',
-    icons: [
-      {src: '/assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any'},
-      {src: '/assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any'},
-      {src: '/assets/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'},
-    ],
+    icons: input.slug
+      ? [
+          {src: tenantIconUrl(input.slug, input.logoUrl, 192), sizes: '192x192', type: 'image/png', purpose: 'any'},
+          {src: tenantIconUrl(input.slug, input.logoUrl, 512), sizes: '512x512', type: 'image/png', purpose: 'any'},
+          {
+            src: tenantIconUrl(input.slug, input.logoUrl, 512, true),
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ]
+      : STATIC_ICONS,
   };
 }
 
@@ -95,7 +131,7 @@ export function applyTenantPwa(input: TenantManifestInput): void {
     appleIcon.rel = 'apple-touch-icon';
     document.head.appendChild(appleIcon);
   }
-  appleIcon.href = '/assets/icon-192.png';
+  appleIcon.href = tenantIconUrl(input.slug, input.logoUrl, 180);
 
   document.title = input.name;
 
@@ -130,6 +166,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let installedFlag = false;
 const listeners = new Set<(available: boolean) => void>();
 
 if (typeof window !== 'undefined') {
@@ -139,9 +176,15 @@ if (typeof window !== 'undefined') {
     listeners.forEach((listener) => listener(true));
   });
   window.addEventListener('appinstalled', () => {
+    installedFlag = true;
     deferredPrompt = null;
     listeners.forEach((listener) => listener(false));
   });
+}
+
+/** True after the browser confirmed that the app was installed. */
+export function wasAppInstalled(): boolean {
+  return installedFlag || isStandaloneApp();
 }
 
 export function subscribeToInstallAvailability(listener: (available: boolean) => void): () => void {
@@ -160,4 +203,18 @@ export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unava
     listeners.forEach((listener) => listener(false));
   }
   return choice.outcome;
+}
+
+/**
+ * The browser fires appinstalled a few seconds after the user accepts, and on
+ * some devices it never fires at all. Wait for the event instead of guessing.
+ */
+export async function waitForInstall(timeoutMs = 20000): Promise<boolean> {
+  if (wasAppInstalled()) return true;
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    if (wasAppInstalled()) return true;
+  }
+  return wasAppInstalled();
 }

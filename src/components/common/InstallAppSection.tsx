@@ -1,9 +1,10 @@
 import {useEffect, useState} from 'react';
 import {
   isIosDevice,
-  isStandaloneApp,
   promptInstall,
   subscribeToInstallAvailability,
+  waitForInstall,
+  wasAppInstalled,
 } from '@/lib/pwa/tenantPwa';
 import {CheckCircle2, Download, Share2, Smartphone} from 'lucide-react';
 
@@ -26,7 +27,7 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
   const ios = isIosDevice();
 
   useEffect(() => {
-    setInstalled(isStandaloneApp());
+    setInstalled(wasAppInstalled());
     const onInstalled = () => {
       setInstalled(true);
       setMessage('تم تثبيت التطبيق على جهازك.');
@@ -43,33 +44,32 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
     setBusy(true);
     setMessage(null);
     try {
-      // Do not claim success before the browser fires appinstalled.
-      let installedNow = false;
-      const onInstalled = () => {
-        installedNow = true;
-      };
-      window.addEventListener('appinstalled', onInstalled, {once: true});
       const result = await promptInstall();
-      window.removeEventListener('appinstalled', onInstalled);
 
       if (result === 'accepted') {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
-        if (installedNow || isStandaloneApp()) {
+        // Wait for the real appinstalled event, not for the dialog result.
+        const done = await waitForInstall();
+        if (done) {
           setInstalled(true);
           setMessage('تم تثبيت التطبيق. افتحه من شاشة الهاتف أو قائمة التطبيقات.');
         } else {
-          setInstalled(false);
           setMessage(
-            'لم يكتمل التثبيت. استخدم قائمة المتصفح (⋮) ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',
+            'التثبيت قيد التنفيذ في المتصفح. انتظر ثوانٍ ثم ابحث عن أيقونة التطبيق على شاشة الهاتف.',
           );
         }
-      } else if (result === 'unavailable') {
-        setMessage(
-          ios
-            ? 'افتح الصفحة في Safari ثم اضغط زر المشاركة واختر «إضافة إلى الشاشة الرئيسية».'
-            : 'افتح الصفحة في Chrome أو Edge ثم اختر «تثبيت التطبيق» من قائمة المتصفح.',
-        );
+        return;
       }
+
+      if (result === 'dismissed') {
+        setMessage('لم يتم التثبيت. اضغط «تحميل التطبيق» مرة أخرى عندما تكون جاهزًا.');
+        return;
+      }
+
+      setMessage(
+        ios
+          ? 'افتح الصفحة في Safari ثم اضغط زر المشاركة واختر «إضافة إلى الشاشة الرئيسية».'
+          : 'المتصفح لا يعرض نافذة التثبيت الآن. من قائمة المتصفح (⋮) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».',
+      );
     } finally {
       setBusy(false);
     }
@@ -110,7 +110,7 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', c
               style={{backgroundColor: primaryColor}}
             >
               {installed ? <CheckCircle2 className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-              {installed ? 'التطبيق مثبت على جهازك' : busy ? 'جارٍ التجهيز...' : 'تحميل التطبيق'}
+              {installed ? 'التطبيق مثبت على جهازك' : busy ? 'جارٍ التثبيت...' : 'تحميل التطبيق'}
             </button>
             {ios && !installed ? (
               <p className="max-w-xs text-[11px] leading-5 text-slate-500">
