@@ -1,4 +1,6 @@
+import {InstallAppSection} from '@/components/common/InstallAppSection';
 import {LoadingState} from '@/components/ui/LoadingState';
+import {applyTenantPwa} from '@/lib/pwa/tenantPwa';
 import {useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {useTenantSlug} from '@/lib/tenant/TenantRuntimeContext';
@@ -194,6 +196,17 @@ export function TenantPublicPage() {
 
   const basePath = buildTenantBasePath(companySlug);
   const config = branding.storefront_config;
+  useEffect(() => {
+    if (!tenant) return;
+    applyTenantPwa({
+      name: tenant.name,
+      shortName: tenant.name.trim().slice(0, 12) || tenant.name,
+      logoUrl: branding.logo_path,
+      startUrl: `${window.location.origin}${basePath}/login`,
+      themeColor: branding.primary_color,
+      backgroundColor: '#ffffff',
+    });
+  }, [tenant, branding.logo_path, branding.primary_color, basePath]);
   const sectionList = useMemo(() => resolveSections(branding), [branding]);
   const isVisible = (id: StorefrontSectionId) =>
     sectionList.some((section) => section.id === id && section.visible);
@@ -361,6 +374,11 @@ export function TenantPublicPage() {
       <main
         className={`flex flex-col storefront-spacing-${config.section_spacing} storefront-animation-${config.content_animation}`}
       >
+        <InstallAppSection
+          appName={tenant.name}
+          logoUrl={branding.logo_path}
+          primaryColor={branding.primary_color}
+        />
         {isVisible('hero') && (
           <section
             id="hero"

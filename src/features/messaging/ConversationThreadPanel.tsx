@@ -1,5 +1,5 @@
 import {LoadingState} from '@/components/ui/LoadingState';
-import {useCallback, useEffect, useState, type FormEvent} from 'react';
+import {useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent} from 'react';
 import {AttachmentPreviewList, AttachmentUploader} from '@/components/ui/AttachmentUploader';
 import {
   listConversationMessages,
@@ -65,6 +65,7 @@ export function ConversationThreadPanel({
   const [pendingAttachments, setPendingAttachments] = useState<AttachmentDraftPayload[]>([]);
   const [draftIdempotencyKey, setDraftIdempotencyKey] = useState<string>(() => createDraftKey());
   const [sending, setSending] = useState(false);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
   const ensureAndLoad = useCallback(async () => {
     setLoading(true);
@@ -99,6 +100,13 @@ export function ConversationThreadPanel({
   useEffect(() => {
     void ensureAndLoad();
   }, [ensureAndLoad]);
+
+  // Keep the newest message in view without a manual scroll.
+  useEffect(() => {
+    const node = listRef.current;
+    if (!node) return;
+    node.scrollTo({top: node.scrollHeight, behavior: 'smooth'});
+  }, [messages.length, loading]);
 
   useEffect(() => {
     if (!resolvedConvId) return;
@@ -166,7 +174,7 @@ export function ConversationThreadPanel({
       )}
 
       {/* Messages Timeline */}
-      <div className="max-h-[420px] min-h-[220px] space-y-3 overflow-y-auto p-4">
+      <div ref={listRef} className="max-h-[420px] min-h-[220px] space-y-3 overflow-y-auto scroll-smooth p-4">
         {loading ? (
           <p className="py-10 text-center text-xs text-slate-500"><LoadingState className="py-10" label="جارٍ تحميل المحادثة" /></p>
         ) : messages.length === 0 ? (
@@ -232,7 +240,7 @@ export function ConversationThreadPanel({
 
       {/* Composer */}
       {canSendMessage && resolvedConvId && (
-        <form onSubmit={handleSubmit} className="space-y-3 border-t border-slate-200 bg-slate-50/60 p-4">
+        <form onSubmit={handleSubmit} className="sticky bottom-0 z-10 space-y-3 rounded-b-xl border-t border-slate-200 bg-slate-50/95 p-4 backdrop-blur">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {canSendInternal ? (
               <div className="flex items-center gap-2 text-xs">
@@ -297,7 +305,13 @@ export function ConversationThreadPanel({
               rows={2}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="اكتب رسالتك هنا..."
+              onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder="اكتب رسالتك هنا... (Enter للإرسال، Shift+Enter لسطر جديد)"
               aria-label="نص الرسالة"
               className="min-w-[220px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:border-slate-400 focus:outline-none"
             />

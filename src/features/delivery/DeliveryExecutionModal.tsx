@@ -1,6 +1,7 @@
-import {useEffect, useRef, useState, type FormEvent, type PointerEvent} from 'react';
+import {useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent} from 'react';
 import {recordCourierLocationEvent} from '@/features/couriers/couriersService';
 import {recordDeliveryExecution} from '@/features/delivery/deliveryService';
+import {registerShipmentAttachment, uploadPrivateAttachment} from '@/features/messaging/messagingService';
 import {getBrowserDeviceFingerprint} from '@/lib/maps';
 import {
   DELIVERY_OUTCOME_LABELS,
@@ -12,7 +13,7 @@ import {
 } from '@/types/delivery';
 import type {DeliveryExceptionReasonRecord} from '@/types/definitions';
 import type {ShipmentListItem} from '@/types/shipments';
-import {CheckCircle2, Eraser, LocateFixed, PenTool, X} from 'lucide-react';
+import {Camera, CheckCircle2, ImagePlus, LocateFixed, Trash2, X} from 'lucide-react';
 
 interface DeliveryExecutionModalProps {
   readonly open: boolean;
@@ -29,6 +30,11 @@ interface DeliveryExecutionModalProps {
   readonly onExecuted: (result: DeliveryExecutionResult) => Promise<void> | void;
 }
 
+/**
+ * Delivery outcome dialog.
+ * Proof is always a photo taken or uploaded on the spot, for every outcome.
+ * The GPS point is captured automatically when the dialog opens (event-based).
+ */
 export function DeliveryExecutionModal({
   open,
   tenantId,
@@ -51,18 +57,39 @@ export function DeliveryExecutionModal({
   const [returnTypeCode, setReturnTypeCode] = useState<ReturnCostChoice>('waived');
   const [appliedReturnFee, setAppliedReturnFee] = useState('0');
   const [returnCollectedAmount, setReturnCollectedAmount] = useState('0');
-  const [podMethod, setPodMethod] = useState<ProofOfDeliveryMethod>('signature');
   const [podRecipientName, setPodRecipientName] = useState('');
-
-  const [hasSignatureStroke, setHasSignatureStroke] = useState(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [capturedGps, setCapturedGps] = useState<{lat: number; lng: number; accuracy?: number} | null>(null);
   const [capturingGps, setCapturingGps] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const cameraRef = useRef<HTMLInputElement | null>(null);
+  const galleryRef = useRef<HTMLInputElement | null>(null);
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const drawingRef = useRef(false);
+  const captureGps = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    setCapturingGps(true);
+    try {
+      const coords = await new Promise<GeolocationCoordinates>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve(pos.coords),
+          (err) => reject(err),
+          {enableHighAccuracy: true, timeout: 12000, maximumAge: 10000},
+        );
+      });
+      setCapturedGps({
+        lat: Number(coords.latitude.toFixed(6)),
+        lng: Number(coords.longitude.toFixed(6)),
+        accuracy: Number.isFinite(coords.accuracy) ? Number(coords.accuracy.toFixed(1)) : undefined,
+      });
+    } catch {
+      // The courier can retry from the button. Photo proof stays mandatory.
+    } finally {
+      setCapturingGps(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!open || !shipment) return;
@@ -75,23 +102,38 @@ export function DeliveryExecutionModal({
     setReturnTypeCode('waived');
     setAppliedReturnFee(String(Number(shipment.return_fee ?? 0)));
     setReturnCollectedAmount(String(Number(shipment.return_fee ?? 0)));
-    setPodMethod('signature');
     setPodRecipientName(shipment.recipient_name ?? '');
-    setHasSignatureStroke(false);
+    setProofFile(null);
+    setProofPreview(null);
     setNotes('');
     setCapturedGps(null);
     setError(null);
+    void captureGps();
+  }, [open, shipment, exceptionReasons, initialOutcome, captureGps]);
 
-    const canvas = canvasRef.current;
-    if (canvas) {
-      try {
-        const ctx = canvas.getContext('2d');
-        ctx?.clearRect(0, 0, canvas.width, canvas.height);
-      } catch {
-        // Ignore in headless environments without 2D canvas
-      }
+  useEffect(() => {
+    if (!proofFile) {
+      setProofPreview(null);
+      return;
     }
-  }, [open, shipment, exceptionReasons, requirePod, initialOutcome]);
+    const url = URL.createObjectURL(proofFile);
+    setProofPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [proofFile]);
+
+  // Partial delivery: pieces and amount come from the shipment numbers.
+  useEffect(() => {
+    if (!open || !shipment) return;
+    if (outcome !== 'partially_delivered') return;
+    const totalPieces = Math.max(1, Number(shipment.pieces_count ?? 1));
+    const maxDelivered = Math.max(1, totalPieces - 1);
+    const parsed = Math.trunc(Number(deliveredPieces));
+    const safePieces = Number.isFinite(parsed) ? Math.min(Math.max(1, parsed), maxDelivered) : maxDelivered;
+    const collect = Number(shipment.recipient_collect_amount ?? 0);
+    const proportional = totalPieces > 0 ? (collect * safePieces) / totalPieces : 0;
+    setDeliveredAmount(proportional.toFixed(2));
+    if (String(safePieces) !== deliveredPieces) setDeliveredPieces(String(safePieces));
+  }, [open, shipment, outcome, deliveredPieces]);
 
   if (!open || !shipment) return null;
 
@@ -106,117 +148,38 @@ export function DeliveryExecutionModal({
   const isCourierContext = Boolean(courierId);
   const canForceReturn = !isCourierContext || nextAttemptNumber >= maxAttempts;
 
-  const getCanvasCoords = (e: PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return {x: 0, y: 0};
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    };
-  };
-
-  const handlePointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    try {
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      const {x, y} = getCanvasCoords(e);
-      drawingRef.current = true;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineWidth = 2;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#0f172a';
-      setHasSignatureStroke(true);
-    } catch {
-      setHasSignatureStroke(true);
-    }
-  };
-
-  const handlePointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current || !canvasRef.current) return;
-    try {
-      const ctx = canvasRef.current.getContext('2d');
-      if (!ctx) return;
-      const {x, y} = getCanvasCoords(e);
-      ctx.lineTo(x, y);
-      ctx.stroke();
-    } catch {
-      // Ignore canvas error
-    }
-  };
-
-  const handlePointerUp = () => {
-    drawingRef.current = false;
-  };
-
-  const clearSignature = () => {
-    const canvas = canvasRef.current;
-    if (canvas) {
-      try {
-        const ctx = canvas.getContext('2d');
-        ctx?.clearRect(0, 0, canvas.width, canvas.height);
-      } catch {
-        // Ignore
-      }
-    }
-    setHasSignatureStroke(false);
-  };
-
-  const extractSignatureDataUrl = (): string | null => {
-    if (podMethod !== 'signature' || !hasSignatureStroke) return null;
-    try {
-      return canvasRef.current?.toDataURL('image/png') ?? 'signature:captured';
-    } catch {
-      return 'signature:captured';
-    }
-  };
-
-  const handleCaptureGps = async () => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setError('المتصفح الحالي لا يدعم خدمة تحديد الموقع التلقائي.');
+  const handleProofChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('إثبات العملية يجب أن يكون صورة. اختر صورة من الكاميرا أو من ملفات الجهاز.');
       return;
     }
-    setCapturingGps(true);
-    setError(null);
-    try {
-      const coords = await new Promise<GeolocationCoordinates>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => resolve(pos.coords),
-          (err) => reject(err),
-          {enableHighAccuracy: true, timeout: 10000, maximumAge: 15000},
-        );
-      });
-      setCapturedGps({
-        lat: Number(coords.latitude.toFixed(6)),
-        lng: Number(coords.longitude.toFixed(6)),
-        accuracy: Number.isFinite(coords.accuracy) ? Number(coords.accuracy.toFixed(1)) : undefined,
-      });
-    } catch {
-      setError('تعذر الحصول على إحداثيات GPS من المتصفح.');
-    } finally {
-      setCapturingGps(false);
+    if (file.size > 8 * 1024 * 1024) {
+      setError('حجم الصورة أكبر من 8 ميجابايت. اختر صورة أصغر.');
+      return;
     }
+    setError(null);
+    setProofFile(file);
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (requirePod && isDeliverySuccess) {
-      const hasAnyPod =
-        podRecipientName.trim().length > 0 ||
-        (podMethod === 'signature' && hasSignatureStroke);
-      if (!hasAnyPod) {
-        setError('سياسة الشركة تتطلب إدخال اسم المستلم أو التوقيع الإلكتروني قبل التسليم.');
-        return;
-      }
+    if (!proofFile) {
+      setError('صورة الإثبات إجبارية. صوّر الشحنة أو المستند الآن قبل الحفظ.');
+      return;
+    }
+
+    if (requirePod && !podRecipientName.trim()) {
+      setError('سياسة الشركة تتطلب إدخال اسم المستلم الفعلي قبل الحفظ.');
+      return;
     }
 
     if (requireGps && !capturedGps) {
-      setError('سياسة الشركة تتطلب توثيق إحداثيات الموقع الميداني (GPS) قبل حفظ نتيجة التوصيل.');
+      setError('سياسة الشركة تتطلب توثيق إحداثيات الموقع. اضغط «التقاط الموقع الآن».');
       return;
     }
 
@@ -230,6 +193,7 @@ export function DeliveryExecutionModal({
 
     setBusy(true);
     try {
+      const podMethod: ProofOfDeliveryMethod = 'photo';
       const res = await recordDeliveryExecution(tenantId, {
         shipment_id: shipment.id,
         delivery_list_id: deliveryListId,
@@ -252,12 +216,31 @@ export function DeliveryExecutionModal({
           outcome === 'return_to_sender' && (returnTypeCode === 'recipient_paid_fee' || isCourierSettlement)
             ? Number(returnCollectedAmount || 0)
             : null,
-        pod_method: isDeliverySuccess ? podMethod : null,
+        pod_method: podMethod,
         pod_recipient_name: isDeliverySuccess ? podRecipientName.trim() || null : null,
-        pod_signature_data: isDeliverySuccess ? extractSignatureDataUrl() : null,
+        pod_signature_data: proofFile.name,
         pod_otp_verified: false,
         notes: notes.trim() || null,
       });
+
+      try {
+        const draft = await uploadPrivateAttachment(
+          tenantId,
+          'delivery-proof',
+          'delivery_proof',
+          shipment.id,
+          proofFile,
+          8,
+        );
+        await registerShipmentAttachment(tenantId, shipment.id, {
+          ...draft,
+          category: isDeliverySuccess ? 'delivery_proof' : 'exception_photo',
+          visibility: 'internal',
+          notes: `إثبات ${DELIVERY_OUTCOME_LABELS[outcome]} · ${shipment.shipment_number}`,
+        });
+      } catch {
+        // The result is saved. The photo may fail if storage is not ready.
+      }
 
       if (capturedGps) {
         try {
@@ -274,7 +257,7 @@ export function DeliveryExecutionModal({
             notes: `نتيجة التنفيذ: ${DELIVERY_OUTCOME_LABELS[outcome]}`,
           });
         } catch {
-          // Non-blocking if location RPC fails after delivery execution
+          // Non-blocking.
         }
       }
 
@@ -292,9 +275,9 @@ export function DeliveryExecutionModal({
       role="dialog"
       aria-modal="true"
       aria-label={`تسجيل نتيجة التوصيل - ${shipment.shipment_number}`}
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-3 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-3 sm:items-center sm:p-4"
     >
-      <div className="my-2 w-full max-w-5xl rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:my-4 sm:p-5">
+      <div className="my-2 w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-4 shadow-xl sm:my-4 sm:p-5">
         <div className="flex items-start justify-between border-b border-slate-100 pb-4">
           <div>
             <h2 className="text-base font-bold text-slate-900">تسجيل نتيجة التوصيل وإثبات الاستلام</h2>
@@ -322,19 +305,12 @@ export function DeliveryExecutionModal({
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Outcome Selector */}
-          <div className="lg:col-span-2">
+        <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-4">
+          <div>
             <span className="block text-xs font-medium text-slate-700">نتيجة الزيارة الميدانية</span>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {(
-                [
-                  'delivered',
-                  'partially_delivered',
-                  'rescheduled',
-                  'delivery_failed',
-                  'return_to_sender',
-                ] as const
+                ['delivered', 'partially_delivered', 'rescheduled', 'delivery_failed', 'return_to_sender'] as const
               ).map((opt) => {
                 const disabled =
                   (opt === 'partially_delivered' && !canPartialDeliver) ||
@@ -358,169 +334,108 @@ export function DeliveryExecutionModal({
             </div>
             {!canPartialDeliver && (
               <p className="mt-1.5 text-[11px] text-slate-500">
-                التسليم الجزئي متاح فقط لشحنات نوع (PDP) وبعدد قطع أكبر من قطعة. نوع الشحنة الحالي: {shipment.shipment_type_code} · القطع: {shipment.pieces_count}.
-              </p>
-            )}
-            {!canForceReturn && (
-              <p className="mt-1.5 text-[11px] text-amber-700">
-                تحويل الشحنة إلى مرتجع متاح بعد استنفاد محاولات التوصيل ({nextAttemptNumber - 1} / {maxAttempts}). سجّل تعذر التسليم أولًا.
+                التسليم الجزئي متاح فقط لشحنات نوع (PDP) وبعدد قطع أكبر من قطعة.
               </p>
             )}
           </div>
 
           {willExceedAttempts && (
-            <div
-              role="note"
-              className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
-            >
-              تنبيه الحد الأقصى للمحاولات: هذه المحاولة ستبلغ الحد المسموح ({maxAttempts} محاولات)، وسيتم تحويل الشحنة
-              تلقائيًا إلى <span className="font-semibold">قيد الإرجاع للراسل</span>.
+            <div role="note" className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              هذه المحاولة ستبلغ الحد المسموح ({maxAttempts})، وسيتم تحويل الشحنة تلقائيًا إلى قيد الإرجاع للراسل.
             </div>
           )}
 
-          {/* Success / Partial Delivery Inputs + POD */}
           {isDeliverySuccess && (
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 lg:col-span-2">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="exec-delivered-amount" className="block text-xs font-medium text-slate-700">
-                    المبلغ المحصل فعليًا (ج.م)
-                  </label>
-                  <input
-                    id="exec-delivered-amount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={deliveredAmount}
-                    onChange={(e) => setDeliveredAmount(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
-                  />
-                </div>
-
-                {outcome === 'partially_delivered' && (
-                  <div>
-                    <label htmlFor="exec-delivered-pieces" className="block text-xs font-medium text-slate-700">
-                      عدد القطع المسلمة (من أصل {shipment.pieces_count})
-                    </label>
-                    <input
-                      id="exec-delivered-pieces"
-                      type="number"
-                      min={1}
-                      max={Math.max(1, shipment.pieces_count - 1)}
-                      value={deliveredPieces}
-                      onChange={(e) => setDeliveredPieces(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <label htmlFor="exec-pod-recipient" className="block text-xs font-medium text-slate-700">
-                    اسم المستلم الفعلي {requirePod ? '*' : '(اختياري)'}
-                  </label>
-                  <input
-                    id="exec-pod-recipient"
-                    type="text"
-                    value={podRecipientName}
-                    onChange={(e) => setPodRecipientName(e.target.value)}
-                    placeholder="الاسم الثلاثي للمستلم"
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="exec-pod-method" className="block text-xs font-medium text-slate-700">
-                    وسيلة إثبات التسليم (POD)
-                  </label>
-                  <select
-                    id="exec-pod-method"
-                    value={podMethod}
-                    onChange={(e) => setPodMethod(e.target.value as ProofOfDeliveryMethod)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-                  >
-                    <option value="signature">توقيع إلكتروني على الشاشة</option>
-                    <option value="none">اسم المستلم فقط (بدون توقيع رقمي)</option>
-                  </select>
-                </div>
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="exec-delivered-amount" className="block text-xs font-medium text-slate-700">
+                  المبلغ المحصل فعليًا (ج.م)
+                </label>
+                <input
+                  id="exec-delivered-amount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={deliveredAmount}
+                  onChange={(e) => setDeliveredAmount(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
+                />
               </div>
 
-              {podMethod === 'signature' && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
-                      <PenTool className="h-3.5 w-3.5" />
-                      لوحة توقيع المستلم
-                    </span>
-                    <button
-                      type="button"
-                      onClick={clearSignature}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900"
-                    >
-                      <Eraser className="h-3 w-3" />
-                      مسح التوقيع
-                    </button>
-                  </div>
-                  <canvas
-                    ref={canvasRef}
-                    width={520}
-                    height={120}
-                    aria-label="لوحة توقيع المستلم"
-                    onPointerDown={handlePointerDown}
-                    onPointerMove={handlePointerMove}
-                    onPointerUp={handlePointerUp}
-                    onPointerLeave={handlePointerUp}
-                    className="h-28 w-full touch-none rounded-lg border border-dashed border-slate-300 bg-white cursor-crosshair"
+              {outcome === 'partially_delivered' && (
+                <div>
+                  <label htmlFor="exec-delivered-pieces" className="block text-xs font-medium text-slate-700">
+                    عدد القطع المسلمة (من أصل {shipment.pieces_count})
+                  </label>
+                  <input
+                    id="exec-delivered-pieces"
+                    type="number"
+                    min={1}
+                    max={Math.max(1, shipment.pieces_count - 1)}
+                    value={deliveredPieces}
+                    onChange={(e) => setDeliveredPieces(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
                   />
                 </div>
               )}
 
+              <div className="sm:col-span-2">
+                <label htmlFor="exec-pod-recipient" className="block text-xs font-medium text-slate-700">
+                  اسم المستلم الفعلي
+                </label>
+                <input
+                  id="exec-pod-recipient"
+                  type="text"
+                  value={podRecipientName}
+                  onChange={(e) => setPodRecipientName(e.target.value)}
+                  placeholder="الاسم الثلاثي للمستلم"
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                />
+              </div>
             </div>
           )}
 
-          {/* Failure / Reschedule / Return Reason & ADR-016 Return Liability */}
           {!isDeliverySuccess && (
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 lg:col-span-2">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="exec-exception-reason" className="block text-xs font-medium text-slate-700">
-                    سبب التعذر / التأجيل / الإرجاع *
-                  </label>
-                  <select
-                    id="exec-exception-reason"
-                    value={exceptionReasonId}
-                    onChange={(e) => setExceptionReasonId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-                  >
-                    <option value="">اختر السبب...</option>
-                    {exceptionReasons.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {outcome === 'rescheduled' && (
-                  <div>
-                    <label htmlFor="exec-reschedule-date" className="block text-xs font-medium text-slate-700">
-                      تاريخ إعادة التوصيل المقترح
-                    </label>
-                    <input
-                      id="exec-reschedule-date"
-                      type="date"
-                      value={rescheduledDate}
-                      onChange={(e) => setRescheduledDate(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
-                    />
-                  </div>
-                )}
+            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <div>
+                <label htmlFor="exec-exception-reason" className="block text-xs font-medium text-slate-700">
+                  سبب التعذر / التأجيل / الإرجاع *
+                </label>
+                <select
+                  id="exec-exception-reason"
+                  value={exceptionReasonId}
+                  onChange={(e) => setExceptionReasonId(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                >
+                  <option value="">اختر السبب...</option>
+                  {exceptionReasons.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              {outcome === 'rescheduled' && (
+                <div>
+                  <label htmlFor="exec-reschedule-date" className="block text-xs font-medium text-slate-700">
+                    تاريخ إعادة التوصيل المقترح
+                  </label>
+                  <input
+                    id="exec-reschedule-date"
+                    type="date"
+                    value={rescheduledDate}
+                    onChange={(e) => setRescheduledDate(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
+                  />
+                </div>
+              )}
 
               {outcome === 'return_to_sender' && (
                 <div className="space-y-3 border-t border-slate-200 pt-3">
                   <div>
                     <label htmlFor="exec-return-type" className="block text-xs font-medium text-slate-700">
-                        طريقة تسوية مصروفات المرتجع
+                      طريقة تسوية مصروفات المرتجع
                     </label>
                     <select
                       id="exec-return-type"
@@ -539,74 +454,118 @@ export function DeliveryExecutionModal({
                   </div>
 
                   {(returnTypeCode === 'recipient_paid_fee' || isCourierSettlement) && (
-                    <p className="text-[11px] leading-5 text-slate-600">
-                      المبلغ المحصل من المستلم يُسجل كعهدة على المندوب ويظهر ضمن قيد التسوية معه.
-                    </p>
-                  )}
-
-                  {returnTypeCode === 'sender_partial_fee' && (
                     <div>
-                      <label htmlFor="exec-applied-return-fee" className="block text-xs font-medium text-slate-700">
-                        رسوم المرتجع المحملة على الراسل (ج.م)
+                      <label htmlFor="exec-return-collected" className="block text-xs font-medium text-slate-700">
+                        المبلغ المحصل من المستلم عند الباب — عهدة على المندوب (ج.م) *
                       </label>
                       <input
-                        id="exec-applied-return-fee"
+                        id="exec-return-collected"
                         type="number"
-                        min="0"
+                        min="0.01"
+                        max={Number(shipment.return_fee ?? 0)}
                         step="0.01"
-                        value={appliedReturnFee}
-                        onChange={(e) => setAppliedReturnFee(e.target.value)}
+                        value={returnCollectedAmount}
+                        onChange={(e) => setReturnCollectedAmount(e.target.value)}
                         className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
                       />
                     </div>
-                  )}
-
-                  {(returnTypeCode === 'recipient_paid_fee' || isCourierSettlement) && (
-                                          <div>
-                        <label htmlFor="exec-return-collected" className="block text-xs font-medium text-slate-700">
-                          المبلغ المحصل من المستلم عند الباب (رسوم الإرجاع) — عهدة على المندوب (ج.م) *
-                        </label>
-                        <input
-                          id="exec-return-collected"
-                          type="number"
-                          min="0.01"
-                          max={Number(shipment.return_fee ?? 0)}
-                          step="0.01"
-                          value={returnCollectedAmount}
-                          onChange={(e) => setReturnCollectedAmount(e.target.value)}
-                          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono-tabular text-xs"
-                        />
-                        <p className="mt-1 text-[10.5px] text-slate-500">
-                          الحد الأقصى المسموح هو رسوم الإرجاع المحددة في الشحنة ({Number(shipment.return_fee ?? 0).toFixed(2)} ج.م) وليس قيمة الشحن الكاملة.
-                        </p>
-                      </div>
                   )}
                 </div>
               )}
             </div>
           )}
 
+          {/* Mandatory photo proof */}
+          <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                  <ImagePlus className="h-4 w-4" />
+                  صورة الإثبات (إجبارية) *
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  صوّر الشحنة في مكان التسليم، أو المستند المرفوض، أو باب العميل. لا يمكن الحفظ بدون صورة.
+                </p>
+              </div>
+              {proofPreview ? (
+                <button
+                  type="button"
+                  onClick={() => setProofFile(null)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  حذف
+                </button>
+              ) : null}
+            </div>
+
+            <input
+              ref={cameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              aria-label="التقاط صورة إثبات التسليم"
+              onChange={handleProofChange}
+              className="hidden"
+            />
+            <input
+              ref={galleryRef}
+              type="file"
+              accept="image/*"
+              aria-label="رفع صورة إثبات التسليم"
+              onChange={handleProofChange}
+              className="hidden"
+            />
+
+            {proofPreview ? (
+              <img
+                src={proofPreview}
+                alt="معاينة صورة الإثبات"
+                className="mt-3 max-h-56 w-full rounded-lg border border-slate-200 object-contain bg-white"
+              />
+            ) : (
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => cameraRef.current?.click()}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
+                >
+                  <Camera className="h-4 w-4" />
+                  تصوير الآن بالكاميرا
+                </button>
+                <button
+                  type="button"
+                  onClick={() => galleryRef.current?.click()}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <ImagePlus className="h-4 w-4" />
+                  رفع صورة من الجهاز
+                </button>
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs">
             <div>
-              <p className="font-medium text-slate-800">
-                توثيق إحداثيات الموقع (GPS) {requireGps ? '*' : '(اختياري)'}
-              </p>
+              <p className="font-medium text-slate-800">إحداثيات الموقع (تلقائية عند فتح النافذة)</p>
               <p className="mt-0.5 font-mono-tabular text-[11px] text-slate-500" dir="ltr">
-                {capturedGps
-                  ? `${capturedGps.lat.toFixed(5)}, ${capturedGps.lng.toFixed(5)}${
-                      capturedGps.accuracy ? ` (±${Math.round(capturedGps.accuracy)}m)` : ''
-                    }`
-                  : 'لم يتم التقاط موقع بعد'}
+                {capturingGps
+                  ? '... جارٍ الالتقاط'
+                  : capturedGps
+                    ? `${capturedGps.lat.toFixed(5)}, ${capturedGps.lng.toFixed(5)}${
+                        capturedGps.accuracy ? ` (±${Math.round(capturedGps.accuracy)}m)` : ''
+                      }`
+                    : 'لم يتم التقاط موقع بعد'}
               </p>
             </div>
             <button
               type="button"
               disabled={capturingGps}
-              onClick={() => void handleCaptureGps()}
+              onClick={() => void captureGps()}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
             >
               <LocateFixed className="h-3.5 w-3.5" />
-              <span>{capturingGps ? 'جاري الالتقاط...' : capturedGps ? 'تحديث الموقع' : 'التقاط الموقع الآن'}</span>
+              {capturingGps ? 'جاري الالتقاط...' : capturedGps ? 'تحديث الموقع' : 'التقاط الموقع الآن'}
             </button>
           </div>
 
@@ -630,7 +589,7 @@ export function DeliveryExecutionModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4 lg:col-span-2">
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
             <button
               type="button"
               onClick={onClose}
@@ -640,8 +599,8 @@ export function DeliveryExecutionModal({
             </button>
             <button
               type="submit"
-              disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-5 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+              disabled={busy || !proofFile}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-5 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               {busy ? 'جاري التسجيل...' : 'حفظ نتيجة التوصيل'}

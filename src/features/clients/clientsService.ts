@@ -46,6 +46,20 @@ export async function getClientById(tenantId: string, clientId: string): Promise
   return (data as ClientRecord) ?? null;
 }
 
+export async function setClientStorageEnabled(
+  tenantId: string,
+  clientId: string,
+  enabled: boolean,
+): Promise<void> {
+  const client = requireClient();
+  const {error} = await client
+    .from('clients')
+    .update({storage_enabled: enabled})
+    .eq('id', clientId)
+    .eq('tenant_id', tenantId);
+  if (error) throw new Error(error.message || 'تعذر تحديث إعداد التخزين للعميل.');
+}
+
 export interface SaveClientInput {
   readonly id?: string;
   readonly code: string;

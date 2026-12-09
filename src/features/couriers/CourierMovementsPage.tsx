@@ -41,19 +41,27 @@ import {
 
 type ViewMode = 'live' | 'timeline';
 
-function mapEventTypeToTone(type: LocationEventType): CourierMapMarkerItem['tone'] {
-  switch (type) {
-    case 'shift_start':
-      return 'start';
-    case 'delivery_attempt':
-      return 'delivery';
-    case 'pickup_stop':
-      return 'pickup';
-    case 'shift_end':
-      return 'end';
-    default:
-      return 'ping';
+function mapEventTypeToTone(
+  type: LocationEventType,
+  shipmentStatus?: string | null,
+): CourierMapMarkerItem['tone'] {
+  if (type === 'shift_start') return 'start';
+  if (type === 'shift_end') return 'end';
+  if (type === 'pickup_stop') return 'pickup';
+  if (type === 'delivery_attempt') {
+    if (shipmentStatus === 'delivered' || shipmentStatus === 'partially_delivered') return 'delivered';
+    if (
+      shipmentStatus === 'delivery_failed' ||
+      shipmentStatus === 'rescheduled' ||
+      shipmentStatus === 'return_to_sender' ||
+      shipmentStatus === 'out_for_return' ||
+      shipmentStatus === 'returned'
+    ) {
+      return 'failed';
+    }
+    return 'pickup';
   }
+  return 'ping';
 }
 
 export function CourierMovementsPage() {
@@ -291,7 +299,7 @@ export function CourierMovementsPage() {
       accuracyMeters: ev.accuracy_meters,
       recordedAt: ev.recorded_at,
       shipmentNumber: ev.shipment_number ?? null,
-      tone: mapEventTypeToTone(ev.event_type),
+      tone: mapEventTypeToTone(ev.event_type, ev.shipment_status),
       orderNumber: idx + 1,
     }));
   }, [mode, livePositions, timeline]);

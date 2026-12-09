@@ -15,6 +15,11 @@ import {
 import {getClientPrepaidWalletBalance} from '@/features/clients/clientPortalService';
 import {calculateShipmentPrice} from '@/features/pricing/pricingService';
 import {createShipment} from '@/features/shipments/shipmentsService';
+import {
+  attachShipmentStorageLines,
+  listStorageProducts,
+} from '@/features/storage/storageService';
+import type {StorageProductRecord} from '@/types/storage';
 import {WaybillPrintModal} from '@/features/reports/WaybillPrintModal';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {translateUi, useLocale} from '@/lib/i18n';
@@ -30,7 +35,7 @@ import type {
 import type {ClientAddressRecord, ClientRecord, PriceCalculationBreakdown, PriceMode} from '@/types/pricing';
 import {PAYMENT_TERM_LABELS, type CreateShipmentInput, type CreateShipmentResult, type PaymentTermCode} from '@/types/shipments';
 import type {PrintableWaybillItem} from '@/types/reports';
-import {ArrowRight, Calculator, CheckCircle2, Copy, PackageCheck, PackagePlus, Printer, Save, X} from 'lucide-react';
+import {ArrowRight, Calculator, CheckCircle2, Copy, PackageCheck, PackagePlus, Plus, Printer, Save, Trash2, X} from 'lucide-react';
 
 function newIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -97,6 +102,13 @@ export function CreateShipmentPage() {
 
   // Section 2: Sender
   const [clientId, setClientId] = useState(boundClientId ?? '');
+  const [storageProducts, setStorageProducts] = useState<readonly StorageProductRecord[]>([]);
+  const [storageLines, setStorageLines] = useState<
+    readonly {readonly product: StorageProductRecord; readonly quantity: number}[]
+  >([]);
+  const [storagePickerOpen, setStoragePickerOpen] = useState(false);
+  const [storagePickerQty, setStoragePickerQty] = useState<Record<string, string>>({});
+  const [storageError, setStorageError] = useState<string | null>(null);
   const [savedAddresses, setSavedAddresses] = useState<readonly ClientAddressRecord[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [senderName, setSenderName] = useState('');
@@ -500,6 +512,67 @@ export function CreateShipmentPage() {
     externalReference,
   ]);
 
+  useEffect(() => {
+    let active = true;
+    setStorageLines([]);
+    if (!clientId) {
+      setStorageProducts([]);
+      return undefined;
+    }
+    void listStorageProducts(tenant.id, clientId)
+      .then((rows) => {
+        if (active) setStorageProducts(rows.filter((product) => product.is_active));
+      })
+      .catch(() => {
+        if (active) setStorageProducts([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tenant.id, clientId]);
+
+  const storageTotalValue = useMemo(
+    () => storageLines.reduce((total, line) => total + line.product.price * line.quantity, 0),
+    [storageLines],
+  );
+
+  const handleAddStorageLines = () => {
+    setStorageError(null);
+    const picked = storageProducts
+      .map((product) => ({product, quantity: Number(storagePickerQty[product.id] ?? '0')}))
+      .filter((line) => line.quantity > 0);
+    if (picked.length === 0) {
+      setStorageError('اكتب كمية لمنتج واحد على الأقل.');
+      return;
+    }
+    for (const line of picked) {
+      const already = storageLines.find((row) => row.product.id === line.product.id)?.quantity ?? 0;
+      if (line.quantity + already > line.product.stock_quantity) {
+        setStorageError(`الكمية المتاحة من ${line.product.name} هي ${line.product.stock_quantity}.`);
+        return;
+      }
+    }
+    setStorageLines((previous) => {
+      const next = [...previous];
+      for (const line of picked) {
+        const index = next.findIndex((row) => row.product.id === line.product.id);
+        if (index >= 0) next[index] = {product: line.product, quantity: next[index].quantity + line.quantity};
+        else next.push(line);
+      }
+      return next;
+    });
+    const totalWeight = picked.reduce(
+      (total, line) => total + line.product.weight_kg * line.quantity,
+      storageLines.reduce((total, line) => total + line.product.weight_kg * line.quantity, 0),
+    );
+    const currentWeight = Number(actualWeightKg);
+    if (totalWeight > 0 && (!Number.isFinite(currentWeight) || totalWeight > currentWeight)) {
+      setActualWeightKg(totalWeight.toFixed(2));
+    }
+    setStoragePickerQty({});
+    setStoragePickerOpen(false);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
@@ -589,6 +662,21 @@ export function CreateShipmentPage() {
     try {
       const result = await createShipment(tenant.id, idempotencyKey, pendingPayload);
       setPendingPayload(null);
+      if (storageLines.length > 0) {
+        try {
+          await attachShipmentStorageLines(
+            tenant.id,
+            result.shipment_id,
+            storageLines.map((line) => ({productId: line.product.id, quantity: line.quantity})),
+          );
+        } catch (storageErr) {
+          setStorageError(
+            storageErr instanceof Error
+              ? `تم إنشاء الشحنة، لكن لم تُخصم منتجات المخزن: ${storageErr.message}`
+              : 'تم إنشاء الشحنة، لكن لم تُخصم منتجات المخزن.',
+          );
+        }
+      }
       setCreatedResult(result);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'تعذر إنشاء الشحنة.');
@@ -631,6 +719,144 @@ export function CreateShipmentPage() {
       )}
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-12">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">منتجات من مخزن العميل (اختياري)</h2>
+              <p className="mt-1 text-xs text-slate-600">
+                إذا كانت الشحنة من ستوك العميل، اختر المنتجات والكميات. تُخصم الكمية من المخزون عند إنشاء الشحنة.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={!clientId}
+              onClick={() => setStoragePickerOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" /> إضافة منتجات
+            </button>
+          </div>
+
+          {storageError ? (
+            <p role="alert" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{storageError}</p>
+          ) : null}
+
+          {storageLines.length === 0 ? (
+            <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">لا يوجد نتائج — لم تُضف منتجات بعد.</p>
+          ) : (
+            <div className="mt-2 overflow-hidden rounded-lg border border-slate-200">
+              <table className="min-w-full text-right text-[11px]">
+                <thead className="bg-slate-50 text-slate-600">
+                  <tr>
+                    <th className="px-2 py-1.5">المنتج</th>
+                    <th className="px-2 py-1.5">المتاح</th>
+                    <th className="px-2 py-1.5">الكمية المطلوبة</th>
+                    <th className="px-2 py-1.5">السعر</th>
+                    <th className="px-2 py-1.5">الوزن</th>
+                    <th className="px-2 py-1.5">حذف</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {storageLines.map((line) => (
+                    <tr key={line.product.id}>
+                      <td className="px-2 py-1.5">{line.product.code} — {line.product.name}</td>
+                      <td className="px-2 py-1.5 font-mono-tabular">{line.product.stock_quantity}</td>
+                      <td className="px-2 py-1.5">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.001"
+                          value={line.quantity}
+                          onChange={(event) => {
+                            const value = Number(event.target.value);
+                            setStorageLines((previous) =>
+                              previous.map((row) =>
+                                row.product.id === line.product.id
+                                  ? {...row, quantity: Number.isFinite(value) ? value : 0}
+                                  : row,
+                              ),
+                            );
+                          }}
+                          className="w-20"
+                        />
+                      </td>
+                      <td className="px-2 py-1.5">{line.product.price}</td>
+                      <td className="px-2 py-1.5">{line.product.weight_kg}</td>
+                      <td className="px-2 py-1.5">
+                        <button
+                          type="button"
+                          aria-label={`حذف ${line.product.name}`}
+                          onClick={() => setStorageLines((previous) => previous.filter((row) => row.product.id !== line.product.id))}
+                          className="rounded border border-red-200 p-1 text-red-700"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="border-t border-slate-100 px-2 py-1.5 text-[11px] font-semibold text-slate-700">
+                قيمة المنتجات: <span className="font-mono-tabular">{storageTotalValue.toFixed(2)} ج.م</span>
+              </p>
+            </div>
+          )}
+        </section>
+
+        {storagePickerOpen ? (
+          <div role="dialog" aria-modal="true" className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto bg-slate-900/55 p-3 lg:col-span-12">
+            <div className="my-3 w-full max-w-lg rounded-2xl bg-white p-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 className="text-sm font-bold text-slate-900">اختيار منتجات من المخزن</h3>
+                <button type="button" onClick={() => setStoragePickerOpen(false)} aria-label="إغلاق"><X className="h-4 w-4 text-slate-400" /></button>
+              </div>
+              {storageProducts.length === 0 ? (
+                <p className="mt-3 text-xs text-slate-500">لا يوجد نتائج — لا توجد منتجات لهذا العميل.</p>
+              ) : (
+                <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border border-slate-200">
+                  <table className="min-w-full text-right text-[11px]">
+                    <thead className="bg-slate-50 text-slate-600">
+                      <tr>
+                        <th className="px-2 py-1.5">الكود</th>
+                        <th className="px-2 py-1.5">الاسم</th>
+                        <th className="px-2 py-1.5">المتاح</th>
+                        <th className="px-2 py-1.5">السعر</th>
+                        <th className="px-2 py-1.5">الوزن</th>
+                        <th className="px-2 py-1.5">الكمية</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {storageProducts.map((product) => (
+                        <tr key={product.id}>
+                          <td className="px-2 py-1.5 font-mono-tabular">{product.code}</td>
+                          <td className="px-2 py-1.5">{product.name}</td>
+                          <td className="px-2 py-1.5 font-mono-tabular">{product.stock_quantity}</td>
+                          <td className="px-2 py-1.5">{product.price}</td>
+                          <td className="px-2 py-1.5">{product.weight_kg}</td>
+                          <td className="px-2 py-1.5">
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.001"
+                              value={storagePickerQty[product.id] ?? ''}
+                              onChange={(event) => setStoragePickerQty((previous) => ({...previous, [product.id]: event.target.value}))}
+                              className="w-20"
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <div className="mt-3 flex justify-end gap-2 border-t border-slate-100 pt-2">
+                <button type="button" onClick={() => setStoragePickerOpen(false)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold">إلغاء</button>
+                <button type="button" onClick={handleAddStorageLines} className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white">اختيار</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {/* Main 3 Form Sections */}
         <div className="space-y-6 lg:col-span-8">
           {/* Section 1: Shipment Details */}

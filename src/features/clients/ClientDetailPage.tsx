@@ -14,6 +14,7 @@ import {
   saveClientContact,
   saveClientContractTerm,
   savePriceExemption,
+  setClientStorageEnabled,
 } from '@/features/clients/clientsService';
 import {listGovernorates, listRegions} from '@/features/definitions/definitionsService';
 import {listClientPriceLists, listTaxProfiles} from '@/features/pricing/pricingService';
@@ -112,6 +113,19 @@ export function ClientDetailPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const handleToggleStorage = async () => {
+    if (!client) return;
+    setFeedback(null);
+    setError(null);
+    try {
+      await setClientStorageEnabled(tenant.id, client.id, !client.storage_enabled);
+      setFeedback(!client.storage_enabled ? 'تم تفعيل التخزين لهذا العميل.' : 'تم إيقاف التخزين لهذا العميل.');
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذر تحديث إعداد التخزين.');
+    }
+  };
 
   const handleAddAddress = async (e: FormEvent) => {
     e.preventDefault();
@@ -258,6 +272,26 @@ export function ClientDetailPage() {
           {error}
         </div>
       )}
+
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">موديول التخزين</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            عند التفعيل يستطيع العميل حفظ منتجاته في مخزن الشركة وإنشاء طلبات التقاط.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleToggleStorage()}
+          className={`rounded-lg px-4 py-2 text-xs font-bold ${
+            client.storage_enabled
+              ? 'border border-red-200 bg-white text-red-700 hover:bg-red-50'
+              : 'bg-emerald-700 text-white hover:bg-emerald-800'
+          }`}
+        >
+          {client.storage_enabled ? 'إيقاف التخزين' : 'تفعيل التخزين'}
+        </button>
+      </section>
 
       {tab === 'overview' && (
         <section className="grid grid-cols-1 gap-6 rounded-xl border border-slate-200 bg-white p-6 md:grid-cols-2">

@@ -21,7 +21,7 @@ export interface CourierMapMarkerItem {
   readonly accuracyMeters?: number | null;
   readonly recordedAt?: string | null;
   readonly shipmentNumber?: string | null;
-  readonly tone: 'live' | 'start' | 'delivery' | 'pickup' | 'end' | 'ping';
+  readonly tone: 'live' | 'start' | 'delivery' | 'delivered' | 'failed' | 'pickup' | 'end' | 'ping';
   readonly orderNumber?: number;
 }
 
@@ -39,12 +39,19 @@ const PIN_TONE_STYLES: Record<
   {readonly bg: string; readonly border: string; readonly label: string}
 > = {
   live: {bg: '#0f172a', border: '#020617', label: 'موقع حي'},
-  start: {bg: '#047857', border: '#064e3b', label: 'بدء الوردية'},
-  delivery: {bg: '#0369a1', border: '#0c4a6e', label: 'نقطة توصيل'},
-  pickup: {bg: '#7c3aed', border: '#4c1d95', label: 'نقطة التقاط'},
-  end: {bg: '#b91c1c', border: '#7f1d1d', label: 'نهاية الوردية'},
-  ping: {bg: '#475569', border: '#1e293b', label: 'تحديث مسار'},
+  start: {bg: '#047857', border: '#064e3b', label: 'بدء اليوم'},
+  delivery: {bg: '#15803d', border: '#166534', label: 'تم التسليم'},
+  delivered: {bg: '#15803d', border: '#166534', label: 'تم التسليم'},
+  failed: {bg: '#b91c1c', border: '#7f1d1d', label: 'تعذر التسليم / الالتقاط'},
+  pickup: {bg: '#1d4ed8', border: '#1e3a8a', label: 'تم الالتقاط'},
+  end: {bg: '#b91c1c', border: '#7f1d1d', label: 'إنهاء الوردية'},
+  ping: {bg: '#64748b', border: '#334155', label: 'تحديث مسار'},
 };
+
+const EGYPT_MAX_BOUNDS: L.LatLngBoundsExpression = [
+  [21.5, 24.4],
+  [31.95, 37.15],
+];
 
 function createMarkerElement(item: CourierMapMarkerItem): HTMLButtonElement {
   const palette = PIN_TONE_STYLES[item.tone];
@@ -52,17 +59,25 @@ function createMarkerElement(item: CourierMapMarkerItem): HTMLButtonElement {
   element.type = 'button';
   element.setAttribute('aria-label', item.title);
   element.title = item.title;
-  element.style.width = '30px';
-  element.style.height = '30px';
-  element.style.borderRadius = '9999px';
+  element.style.width = '26px';
+  element.style.height = '26px';
+  element.style.borderRadius = '50% 50% 50% 0';
+  element.style.transform = 'rotate(-45deg)';
   element.style.backgroundColor = palette.bg;
   element.style.border = '2px solid #ffffff';
-  element.style.boxShadow = '0 2px 8px rgba(0,0,0,.35)';
+  element.style.boxShadow = '0 3px 8px rgba(15,23,42,.35)';
   element.style.color = '#ffffff';
   element.style.fontSize = '11px';
-  element.style.fontWeight = '700';
+  element.style.fontWeight = '800';
   element.style.cursor = 'pointer';
-  element.textContent = item.orderNumber !== undefined ? String(item.orderNumber) : '•';
+  element.style.display = 'inline-flex';
+  element.style.alignItems = 'center';
+  element.style.justifyContent = 'center';
+
+  const label = document.createElement('span');
+  label.style.transform = 'rotate(45deg)';
+  label.textContent = item.orderNumber !== undefined ? String(item.orderNumber) : '•';
+  element.appendChild(label);
   return element;
 }
 
@@ -174,10 +189,12 @@ export function CourierMapCanvas({
     const container = containerRef.current;
     if (!container) return;
 
-    const map = L.map(container, {zoomControl: false}).setView(
-      [DEFAULT_EGYPT_MAP_CENTER.lat, DEFAULT_EGYPT_MAP_CENTER.lng],
-      11,
-    );
+    const map = L.map(container, {
+      zoomControl: false,
+      maxBounds: EGYPT_MAX_BOUNDS,
+      maxBoundsViscosity: 1,
+      minZoom: 5,
+    }).setView([DEFAULT_EGYPT_MAP_CENTER.lat, DEFAULT_EGYPT_MAP_CENTER.lng], 6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap contributors',
@@ -221,8 +238,8 @@ export function CourierMapCanvas({
         icon: L.divIcon({
           className: 'courier-map-marker',
           html: markerElement,
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
+          iconSize: [26, 26],
+          iconAnchor: [13, 26],
         }),
       }).bindPopup(createPopupDom(item));
       marker.addTo(layer);
@@ -306,6 +323,11 @@ export function CourierMapCanvas({
           <MapPinned className="mx-auto h-7 w-7 text-slate-300" />
           <p className="mt-2 text-sm font-semibold text-slate-700">{emptyTitle}</p>
           <p className="mt-1 text-xs text-slate-500">{emptyDescription}</p>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-[11px] font-semibold text-slate-600">
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#15803d]" /> تم التسليم</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#b91c1c]" /> تعذر التسليم / الالتقاط</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-[#1d4ed8]" /> تم الالتقاط</span>
+          </div>
         </section>
       ) : (
         <section className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">

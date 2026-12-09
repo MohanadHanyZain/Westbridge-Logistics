@@ -20,6 +20,7 @@ import type {
 } from '@/types/tenant';
 import {LaunchReadinessPanel} from '@/features/launch/LaunchReadinessPanel';
 import {TenantBrandingPanel} from '@/features/tenants/TenantBrandingPanel';
+import {InstallAppSection} from '@/components/common/InstallAppSection';
 import {
   Activity,
   Building2,
@@ -27,7 +28,6 @@ import {
   DatabaseBackup,
   ExternalLink,
   Globe,
-  Layers,
   LogOut,
   Plus,
   RefreshCw,
@@ -111,6 +111,8 @@ export function PlatformTenantsPage() {
   // Assign subscription & quota overrides
   const [editingSubTenant, setEditingSubTenant] = useState<PlatformTenantDirectoryItem | null>(null);
   const [subPlanCode, setSubPlanCode] = useState('STARTER');
+  const subscriptionUiEnabled: boolean = false;
+  const plansTabEnabled: boolean = false;
   const [subStatus, setSubStatus] = useState<SubscriptionStatus>('active');
   const [subCycle, setSubCycle] = useState<BillingCycle>('monthly');
   const [ovBranches, setOvBranches] = useState('');
@@ -678,7 +680,6 @@ export function PlatformTenantsPage() {
             [
               {id: 'companies', label: 'الشركات والاشتراكات', icon: Building2},
               {id: 'storefront', label: 'تصميم مواقع الشركات', icon: Palette},
-              {id: 'plans', label: 'الباقات والحدود', icon: Layers},
               {id: 'domains', label: 'النطاقات المخصصة والفرعية', icon: Globe},
               {id: 'support', label: 'دخول الدعم المسبب', icon: ShieldCheck},
               {id: 'launch', label: 'النسخ الاحتياطي والإطلاق', icon: DatabaseBackup},
@@ -855,7 +856,7 @@ export function PlatformTenantsPage() {
         {/* TAB 1: COMPANIES & SUBSCRIPTIONS */}
         {activeTab === 'companies' && (
           <>
-            {editingSubTenant && isSuperAdmin && (
+            {subscriptionUiEnabled && editingSubTenant && isSuperAdmin && (
               <section
                 aria-label="تخصيص اشتراك وحدود الشركة"
                 className="rounded-xl border border-slate-300 bg-white p-6 shadow-sm"
@@ -1243,11 +1244,14 @@ export function PlatformTenantsPage() {
               const selected = directory.find((item) => item.tenant.id === storefrontTenantId);
               if (!selected) return null;
               return (
+                <>
+                <InstallAppSection appName={selected.tenant.name} primaryColor="#2876D2" compact />
                 <TenantBrandingPanel
                   tenantId={selected.tenant.id}
                   tenantName={selected.tenant.name}
                   canEdit={isSuperAdmin}
                 />
+                </>
               );
             })() : (
               <div className="rounded-xl border border-slate-200 bg-white p-6 text-xs text-slate-500">
@@ -1258,7 +1262,7 @@ export function PlatformTenantsPage() {
         )}
 
         {/* TAB 2: SUBSCRIPTION PLANS & QUOTAS */}
-        {activeTab === 'plans' && (
+        {plansTabEnabled && activeTab === 'plans' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {plans.map((plan) => (

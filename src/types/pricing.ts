@@ -126,6 +126,7 @@ export interface ClientRecord {
   readonly address_line: string;
   readonly email: string | null;
   readonly approval_status: 'approved' | 'pending_approval' | 'rejected';
+  readonly storage_enabled?: boolean;
   readonly is_active: boolean;
   readonly archived_at: string | null;
   readonly created_at: string;

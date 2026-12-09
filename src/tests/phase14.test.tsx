@@ -606,19 +606,8 @@ describe('Phase 14 - Leaflet, Live Courier Movements & GPS Retention', () => {
       expect(screen.getByText('SHP-0001401')).toBeInTheDocument();
     });
 
-    // Courier triggers shift_start GPS ping
-    fireEvent.click(screen.getByRole('button', {name: /بدء الوردية \(GPS\)/}));
-    await waitFor(() => {
-      expect(mockRecordCourierLocationEvent).toHaveBeenCalledWith(
-        'ten-alpha',
-        expect.objectContaining({
-          event_type: 'shift_start',
-          lat: 30.05612,
-          lng: 31.33011,
-          source: 'gps_browser',
-        }),
-      );
-    });
+    // No shift button: location is captured only on real events
+    expect(screen.queryByRole('button', {name: /بدء الوردية/})).not.toBeInTheDocument();
 
     // Open route map tab
     fireEvent.click(screen.getByRole('button', {name: /خريطة مساري/}));
@@ -629,21 +618,19 @@ describe('Phase 14 - Leaflet, Live Courier Movements & GPS Retention', () => {
     fireEvent.click(screen.getByRole('button', {name: 'تسجيل التسليم / التعذر'}));
 
     await waitFor(() => {
-      expect(screen.getByText('توثيق إحداثيات الموقع (GPS) *')).toBeInTheDocument();
+      expect(screen.getByText('إحداثيات الموقع (تلقائية عند فتح النافذة)')).toBeInTheDocument();
     });
 
-    // Trying to submit without capturing GPS fails due to require_gps_on_delivery = true
-    fireEvent.click(screen.getByRole('button', {name: 'حفظ نتيجة التوصيل'}));
-    await waitFor(() => {
-      expect(
-        screen.getByText('سياسة الشركة تتطلب توثيق إحداثيات الموقع الميداني (GPS) قبل حفظ نتيجة التوصيل.'),
-      ).toBeInTheDocument();
-    });
-
-    // Capture GPS & submit delivery execution
-    fireEvent.click(screen.getByRole('button', {name: 'التقاط الموقع الآن'}));
+    // GPS is captured automatically when the dialog opens
     await waitFor(() => {
       expect(screen.getByText(/30\.05612, 31\.33011/)).toBeInTheDocument();
+    });
+
+    // Photo proof is mandatory, so submit stays disabled before a photo is added
+    expect(screen.getByRole('button', {name: 'حفظ نتيجة التوصيل'})).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('رفع صورة إثبات التسليم'), {
+      target: {files: [new File(['proof'], 'proof.jpg', {type: 'image/jpeg'})]},
     });
 
     fireEvent.click(screen.getByRole('button', {name: 'حفظ نتيجة التوصيل'}));

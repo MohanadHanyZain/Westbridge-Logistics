@@ -41,6 +41,7 @@ import {
   type ShipmentOperationalStatus,
 } from '@/types/shipments';
 import {AttachmentPreviewList, AttachmentUploader} from '@/components/ui/AttachmentUploader';
+import {ShipmentLocationDialog} from '@/features/shipments/ShipmentLocationDialog';
 import {ShipmentTrackingDialog} from '@/features/shipments/ShipmentTrackingDialog';
 import {ConversationThreadPanel} from '@/features/messaging/ConversationThreadPanel';
 import {
@@ -64,6 +65,7 @@ import {
   Circle,
   Copy,
   ExternalLink,
+  MapPinned,
   Printer,
   RefreshCw,
   Scale,
@@ -119,6 +121,7 @@ export function ShipmentDetailPage() {
   const [activeTab, setActiveTab] = useState<DetailTab>('description');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showTracking, setShowTracking] = useState(false);
+  const [showLocation, setShowLocation] = useState(false);
 
   // Transition Form State
   const [targetStatus, setTargetStatus] = useState<ShipmentOperationalStatus | ''>('');
@@ -517,6 +520,15 @@ export function ShipmentDetailPage() {
               نافذة التتبع
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setShowLocation(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 whitespace-nowrap"
+          >
+            <MapPinned className="h-3.5 w-3.5" />
+            عرض موقع التسليم / التعذر على الخريطة
+          </button>
+
           <button
             type="button"
             onClick={() => void handleCopy('barcode', shp.barcode_token)}
@@ -1376,6 +1388,15 @@ export function ShipmentDetailPage() {
           onClose={() => setShowTracking(false)}
         />
       )}
+
+      <ShipmentLocationDialog
+        open={showLocation}
+        tenantId={tenant.id}
+        shipmentId={shp.id}
+        shipmentNumber={shp.shipment_number}
+        status={shp.operational_status}
+        onClose={() => setShowLocation(false)}
+      />
     </div>
   );
 }

@@ -670,6 +670,9 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
 
     const collectedInput = screen.getByLabelText(/المبلغ المحصل من المستلم عند الباب/);
     fireEvent.change(collectedInput, {target: {value: '30'}});
+    fireEvent.change(screen.getByLabelText('رفع صورة إثبات التسليم'), {
+      target: {files: [new File(['proof'], 'proof.jpg', {type: 'image/jpeg'})]},
+    });
     fireEvent.click(screen.getByRole('button', {name: 'حفظ نتيجة التوصيل'}));
 
     await waitFor(() => {
@@ -765,8 +768,8 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
-    fireEvent.change(screen.getByLabelText('وسيلة إثبات التسليم (POD)'), {
-      target: {value: 'none'},
+    fireEvent.change(screen.getByLabelText('رفع صورة إثبات التسليم'), {
+      target: {files: [new File(['proof'], 'proof.jpg', {type: 'image/jpeg'})]},
     });
     fireEvent.click(screen.getByRole('button', {name: 'حفظ نتيجة التوصيل'}));
 
@@ -776,7 +779,7 @@ describe('Phase 8: Delivery Lists, Redelivery, Returns, POD, Attempts Policy & C
         expect.objectContaining({
           shipment_id: sampleOutShipment.id,
           outcome: 'delivered',
-          pod_method: 'none',
+          pod_method: 'photo',
           pod_otp_verified: false,
         }),
       );

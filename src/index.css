@@ -976,6 +976,78 @@ html[lang="en"] .report-surface table {
   }
 }
 
+/* Responsive card layout for every data table inside the app shell.
+   This keeps row actions (like the row menu and details buttons) visible on
+   small screens instead of hiding them behind a horizontal scroll. */
+@media (max-width: 640px) {
+  .tenant-app-shell main table:not([data-no-cards]) {
+    display: block;
+    width: 100%;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody {
+    display: grid;
+    gap: 0.65rem;
+    padding: 0.4rem;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody tr {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.9rem;
+    background: #fff;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody td {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 0.4fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+    padding: 0.55rem 0.75rem;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody td[colspan] {
+    display: block;
+    text-align: center;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody td[colspan]::before {
+    content: none;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody td::before {
+    content: attr(data-label);
+    color: #64748b;
+    font-size: 0.65rem;
+    font-weight: 700;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody td > * {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
 @media print {
   body.waybill-print-active .waybill-card-thermal svg[role="img"] {
     width: 80mm !important;

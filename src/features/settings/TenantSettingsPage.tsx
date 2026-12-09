@@ -73,6 +73,7 @@ export function TenantSettingsPage() {
   const [requireGpsOnDelivery, setRequireGpsOnDelivery] = useState(false);
 
   const [subOverview, setSubOverview] = useState<TenantSubscriptionOverview | null>(null);
+  const subscriptionSectionEnabled: boolean = false;
 
   const [accountUsername, setAccountUsername] = useState(membership.username);
   const [accountPassword, setAccountPassword] = useState('');
@@ -702,8 +703,8 @@ export function TenantSettingsPage() {
             </form>
           )}
 
-      {/* Subscription, quotas, domains, and support visits */}
-      {!loading && subOverview && (
+      {/* Subscription quotas are intentionally hidden: the product no longer sells plans or limits. */}
+      {subscriptionSectionEnabled && !loading && subOverview && (
         <section
           aria-label="باقة الاشتراك والحدود والنطاقات وسجل الدعم"
           className="rounded-xl border border-slate-200 bg-white p-5 space-y-5"

@@ -13,7 +13,20 @@ import {
   type ShipmentListPreset,
   type ShipmentOperationalStatus,
 } from '@/types/shipments';
-import {AlertCircle, ArrowLeft, Package, PackageCheck, Truck} from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Banknote,
+  ClipboardList,
+  FileSpreadsheet,
+  MessagesSquare,
+  Package,
+  PackageCheck,
+  RotateCcw,
+  Truck,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import {Skeleton} from '@/components/ui/Skeleton';
 import {DistributionDonut, type DonutSlice} from '@/components/ui/DistributionDonut';
 
@@ -214,6 +227,68 @@ function StaffTenantOverviewInner() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3" aria-label="أقسام المتابعة السريعة">
+        {[
+          {
+            title: 'انتظار الموافقة',
+            icon: ClipboardList,
+            links: [
+              {label: 'الشحنات', to: `${basePath}/shipments/warehouse`, icon: PackageCheck},
+              {label: 'طلبات الالتقاط', to: `${basePath}/pickups`, icon: ClipboardList},
+              {label: 'حسابات العملاء', to: `${basePath}/clients/registrations`, icon: Users},
+            ],
+          },
+          {
+            title: 'الدعم الفني',
+            icon: MessagesSquare,
+            links: [
+              {label: 'طلبات التسوية المالية', to: `${basePath}/requests/settlements`, icon: Banknote},
+              {label: 'طلبات المرتجعات', to: `${basePath}/requests/returns`, icon: RotateCcw},
+              {label: 'طلبات مواد التغليف', to: `${basePath}/requests/packaging`, icon: Package},
+              {label: 'الشكاوي', to: `${basePath}/support/tickets`, icon: MessagesSquare},
+            ],
+          },
+          {
+            title: 'التسويات المالية',
+            icon: Wallet,
+            links: [
+              {label: 'العملاء', to: `${basePath}/clients/settlements`, icon: FileSpreadsheet},
+              {label: 'مندوبي التوصيل', to: `${basePath}/couriers/settlements`, icon: Truck},
+              {label: 'إجمالي الرصيد', to: `${basePath}/accounting/trial-balance`, icon: Wallet},
+              {label: 'المستحق للسداد', to: `${basePath}/finance/collections`, icon: Banknote},
+            ],
+          },
+        ].map((group) => {
+          const GroupIcon = group.icon;
+          return (
+            <div key={group.title} className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
+                <GroupIcon className="h-4 w-4 text-[var(--tenant-brand)]" />
+                <h2 className="text-sm font-bold text-slate-900">{group.title}</h2>
+              </div>
+              <div className="mt-2 space-y-1">
+                {group.links.map((link) => {
+                  const Icon = link.icon;
+                  return (
+                    <Link
+                      key={link.label}
+                      to={link.to}
+                      className="flex items-center justify-between rounded-lg px-2 py-1.5 text-[12px] font-semibold text-slate-600 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <Icon className="h-3.5 w-3.5 text-slate-400" />
+                        {link.label}
+                      </span>
+                      <ArrowLeft className="h-3 w-3 text-slate-300" />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </section>
 
       {dashboardError && (

@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
+import {ActionMenu} from '@/components/ui/ActionMenu';
 import {BarcodeScanDialog} from '@/components/ui/BarcodeScanDialog';
 import {LoadingState} from '@/components/ui/LoadingState';
 import {listGovernorates, listRegions} from '@/features/definitions/definitionsService';
@@ -53,7 +54,6 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
   const [regId, setRegId] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [menuId, setMenuId] = useState<string | null>(null);
   const [trackingId, setTrackingId] = useState<string | null>(null);
   const [scanOpen, setScanOpen] = useState(false);
   const [trackQuery, setTrackQuery] = useState('');
@@ -124,7 +124,6 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
   const handleCancel = async (shipment: ShipmentListItem) => {
     if (!window.confirm(`تأكيد إلغاء الشحنة ${shipment.shipment_number}؟ لا يمكن التراجع بعد الإلغاء.`)) return;
     setCancellingId(shipment.id);
-    setMenuId(null);
     setError(null);
     try {
       await cancelClientShipment(tenant.id, shipment.id, 'إلغاء من بوابة التاجر قبل الالتقاط');
@@ -312,7 +311,7 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
         </div>
 
         <div className="overflow-x-auto">
-          <table className="shipments-table min-w-full divide-y divide-slate-200 text-right text-xs">
+          <table data-responsive-table="true" className="shipments-table min-w-full divide-y divide-slate-200 text-right text-xs">
             <thead className="bg-slate-50 text-slate-600">
               <tr>
                 <th className="px-4 py-3 font-semibold">رقم الشحنة</th>
@@ -335,7 +334,7 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
               ) : (
                 items.map((shipment) => (
                   <tr key={shipment.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 align-top">
+                    <td data-label="رقم الشحنة" className="px-4 py-3 align-top">
                       <button
                         type="button"
                         onClick={() => setTrackingId(shipment.id)}
@@ -345,22 +344,22 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
                       </button>
                       <p className="mt-0.5 font-mono-tabular text-[10.5px] text-slate-400">{shipment.barcode_token}</p>
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td data-label="المرسل إليه" className="px-4 py-3 align-top">
                       <p className="font-semibold text-slate-900">{shipment.recipient_name ?? '—'}</p>
                       <p className="font-mono-tabular text-[10.5px] text-slate-500" dir="ltr">{shipment.recipient_mobile ?? '—'}</p>
                     </td>
-                    <td className="px-4 py-3 align-top text-slate-700">
+                    <td data-label="المحافظة / المنطقة" className="px-4 py-3 align-top text-slate-700">
                       {shipment.recipient_geo_label 
                         || [shipment.recipient_governorate_name, shipment.recipient_region_name].filter(Boolean).join(' · ')
                         || '—'}
                     </td>
-                    <td className="px-4 py-3 align-top font-semibold text-slate-800">
+                    <td data-label="الحالة" className="px-4 py-3 align-top font-semibold text-slate-800">
                       {SHIPMENT_STATUS_LABELS[shipment.operational_status]}
                     </td>
-                    <td className="px-4 py-3 align-top font-mono-tabular text-slate-500 whitespace-nowrap">
+                    <td data-label="التاريخ" className="px-4 py-3 align-top font-mono-tabular text-slate-500 whitespace-nowrap">
                       {formatDateTime(shipment.created_at)}
                     </td>
-                    <td className="px-4 py-3 align-top">
+                    <td data-label="إجراء" className="px-4 py-3 align-top">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
@@ -370,67 +369,48 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
                           <Eye className="h-3 w-3" />
                           تتبع
                         </button>
-                        <div className="relative">
-                          <button
-                            type="button"
-                            aria-label="خيارات الشحنة"
-                            aria-expanded={menuId === shipment.id}
-                            onClick={() => setMenuId((current) => (current === shipment.id ? null : shipment.id))}
-                            className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
-                          >
-                            •••
-                          </button>
-                          {menuId === shipment.id ? (
-                            <>
-                              <button type="button" aria-hidden className="fixed inset-0 z-40" onClick={() => setMenuId(null)} />
-                              <div className="absolute end-0 top-8 z-50 w-40 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-                                <button
-                                  type="button"
-                                  onClick={() => { void share(shipment); setMenuId(null); }}
-                                  className="flex w-full items-center gap-2 px-3 py-1.5 text-right text-[11.5px] text-slate-700 hover:bg-slate-50"
-                                >
-                                  <Share2 className="h-3.5 w-3.5" />
-                                  {copiedId === shipment.id ? 'تم نسخ الرابط' : 'مشاركة'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => { setPrintItem(shipment); setMenuId(null); }}
-                                  className="flex w-full items-center gap-2 px-3 py-1.5 text-right text-[11.5px] text-slate-700 hover:bg-slate-50"
-                                >
-                                  <Printer className="h-3.5 w-3.5" />
-                                  طباعة
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => { setMenuId(null); navigate(`${basePath}/shipments/${shipment.id}`); }}
-                                  className="flex w-full items-center gap-2 px-3 py-1.5 text-right text-[11.5px] text-slate-700 hover:bg-slate-50"
-                                >
-                                  <Edit3 className="h-3.5 w-3.5" />
-                                  {shipment.operational_status === 'created' ? 'تعديل الشحنة' : 'عرض التفاصيل'}
-                                </button>
-                                {shipment.operational_status === 'created' && (
-                                  <button
-                                    type="button"
-                                    disabled={cancellingId === shipment.id}
-                                    onClick={() => void handleCancel(shipment)}
-                                    className="flex w-full items-center gap-2 px-3 py-1.5 text-right text-[11.5px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                                  >
-                                    <XCircle className="h-3.5 w-3.5" />
-                                    {cancellingId === shipment.id ? 'جارٍ الإلغاء...' : 'إلغاء الشحنة'}
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => { void share(shipment); setMenuId(null); }}
-                                  className="flex w-full items-center gap-2 px-3 py-1.5 text-right text-[11.5px] text-slate-700 hover:bg-slate-50"
-                                >
-                                  <Copy className="h-3.5 w-3.5" />
-                                  نسخ رابط التتبع
-                                </button>
-                              </div>
-                            </>
-                          ) : null}
-                        </div>
+                        <ActionMenu
+                          label="خيارات الشحنة"
+                          triggerContent={<span className="text-[13px] leading-none">•••</span>}
+                          items={[
+                            {
+                              key: 'share',
+                              label: copiedId === shipment.id ? 'تم نسخ الرابط' : 'مشاركة',
+                              icon: <Share2 className="h-3.5 w-3.5" />,
+                              onSelect: () => void share(shipment),
+                            },
+                            {
+                              key: 'print',
+                              label: 'طباعة',
+                              icon: <Printer className="h-3.5 w-3.5" />,
+                              onSelect: () => setPrintItem(shipment),
+                            },
+                            {
+                              key: 'details',
+                              label: shipment.operational_status === 'created' ? 'تعديل الشحنة' : 'عرض التفاصيل',
+                              icon: <Edit3 className="h-3.5 w-3.5" />,
+                              onSelect: () => navigate(`${basePath}/shipments/${shipment.id}`),
+                            },
+                            ...(shipment.operational_status === 'created'
+                              ? [
+                                  {
+                                    key: 'cancel',
+                                    label: cancellingId === shipment.id ? 'جارٍ الإلغاء...' : 'إلغاء الشحنة',
+                                    icon: <XCircle className="h-3.5 w-3.5" />,
+                                    tone: 'danger' as const,
+                                    disabled: cancellingId === shipment.id,
+                                    onSelect: () => void handleCancel(shipment),
+                                  },
+                                ]
+                              : []),
+                            {
+                              key: 'copy',
+                              label: 'نسخ رابط التتبع',
+                              icon: <Copy className="h-3.5 w-3.5" />,
+                              onSelect: () => void share(shipment),
+                            },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>

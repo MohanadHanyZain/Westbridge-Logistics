@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
 import {BarcodeScanDialog} from '@/components/ui/BarcodeScanDialog';
@@ -21,6 +21,7 @@ import {
   recordCourierLocationEvent,
 } from '@/features/couriers/couriersService';
 import {getBrowserDeviceFingerprint} from '@/lib/maps';
+import {registerShipmentAttachment, uploadPrivateAttachment} from '@/features/messaging/messagingService';
 import {CourierMapCanvas, type CourierMapMarkerItem} from '@/features/couriers/CourierMapCanvas';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {formatDateTime} from '@/lib/formatters';
@@ -48,9 +49,11 @@ import {
 import {
   ArrowLeft,
   Barcode,
+  Camera,
   CheckCircle2,
   ClipboardList,
   FileSpreadsheet,
+  ImagePlus,
   MapPin,
   MessageCircle,
   MessageSquare,
@@ -60,6 +63,7 @@ import {
   Printer,
   RotateCcw,
   Search,
+  Trash2,
   Truck,
   Wallet,
   X,
@@ -85,13 +89,6 @@ function partyModeFor(status: ShipmentOperationalStatus): PartyMode {
   return 'delivery';
 }
 
-function distanceKm(a: {lat: number; lng: number}, b: {lat: number; lng: number}): number {
-  const rad = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * 111.32;
-  const dLng = (b.lng - a.lng) * 111.32 * Math.cos(a.lat * rad);
-  return Math.sqrt(dLat * dLat + dLng * dLng);
-}
-
 function mapsUrl(label: string | null | undefined): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label ?? '')}`;
 }
@@ -107,8 +104,6 @@ export function CourierPortalPage() {
   const isBoundCourierAccount = hasCourierIdentity && Boolean(boundCourierId);
 
   const [feed, setFeed] = useState<CourierPortalTasksFeed | null>(null);
-  const [shiftBusy, setShiftBusy] = useState(false);
-  const [gpsSharing, setGpsSharing] = useState(false);
   const [mapLoading, setMapLoading] = useState(false);
   const [mapTimeline, setMapTimeline] = useState<CourierMovementsTimelineResult | null>(null);
   const [currentGpsMarker, setCurrentGpsMarker] = useState<{
@@ -151,6 +146,10 @@ export function CourierPortalPage() {
   const [pickupOutcome, setPickupOutcome] = useState<'picked_up' | 'pickup_failed'>('picked_up');
   const [pickupReasonId, setPickupReasonId] = useState('');
   const [pickupNotes, setPickupNotes] = useState('');
+  const [pickupProof, setPickupProof] = useState<File | null>(null);
+  const [pickupProofPreview, setPickupProofPreview] = useState<string | null>(null);
+  const pickupCameraRef = useRef<HTMLInputElement | null>(null);
+  const pickupGalleryRef = useRef<HTMLInputElement | null>(null);
   const [pickupBusy, setPickupBusy] = useState(false);
   const [dateFrom, setDateFrom] = useState(() => {
     const date = new Date();
@@ -159,12 +158,6 @@ export function CourierPortalPage() {
   const [dateTo, setDateTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [mapDateFrom, setMapDateFrom] = useState(() => new Date().toISOString().slice(0, 10));
   const [mapDateTo, setMapDateTo] = useState(() => new Date().toISOString().slice(0, 10));
-  const gpsTimerRef = useRef<number | null>(null);
-  const gpsCaptureBusyRef = useRef(false);
-  const firstGpsPointRef = useRef(true);
-  const gpsMountedRef = useRef(true);
-  const lastSentGpsRef = useRef<{lat: number; lng: number} | null>(null);
-
   const courierId = boundCourierId ?? feed?.courier?.id ?? null;
 
   const load = useCallback(async () => {
@@ -297,108 +290,63 @@ export function CourierPortalPage() {
     };
   }, [unsettled, vouchers, payouts, commissions, custody, dateFrom, dateTo]);
 
-  const captureCourierLocation = useCallback(async () => {
-    if (!boundCourierId || gpsCaptureBusyRef.current || !navigator.geolocation) return;
-    gpsCaptureBusyRef.current = true;
+  /**
+   * Event-based capture: take one GPS point at the moment the courier records
+   * an operational action (pickup, delivery, failure) and attach it to the
+   * shipment. No background pings and no shift tracking.
+   */
+  const captureEventLocation = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return null;
     try {
       const coords = await new Promise<GeolocationCoordinates>((resolve, reject) => {
         navigator.geolocation.getCurrentPosition(
           (position) => resolve(position.coords),
           (geoError) => reject(new Error(geoError.message || 'تعذر تحديد موقع الجهاز.')),
-          {enableHighAccuracy: true, timeout: 10000, maximumAge: 0},
+          {enableHighAccuracy: true, timeout: 10000, maximumAge: 15000},
         );
       });
-      const eventType = firstGpsPointRef.current ? 'shift_start' : 'ping';
-      const nextPoint = {
+      const point = {
         lat: Number(coords.latitude.toFixed(6)),
         lng: Number(coords.longitude.toFixed(6)),
+        accuracy: Number.isFinite(coords.accuracy) ? Number(coords.accuracy.toFixed(1)) : null,
       };
+      setCurrentGpsMarker({lat: point.lat, lng: point.lng, recordedAt: new Date().toISOString()});
+      return point;
+    } catch {
+      return null;
+    }
+  }, []);
 
-      // Do not create thousands of identical rows while the courier is standing still.
-      if (
-        eventType === 'ping' &&
-        lastSentGpsRef.current &&
-        distanceKm(lastSentGpsRef.current, nextPoint) < 0.02
-      ) {
-        return;
+  const recordEventLocation = useCallback(
+    async (
+      shipmentId: string,
+      eventType: 'pickup_stop' | 'delivery_attempt',
+      notes: string,
+    ) => {
+      if (!boundCourierId) return;
+      const point = await captureEventLocation();
+      if (!point) return;
+      try {
+        const record = await recordCourierLocationEvent(tenant.id, {
+          courier_id: boundCourierId,
+          shipment_id: shipmentId,
+          event_type: eventType,
+          lat: point.lat,
+          lng: point.lng,
+          accuracy_meters: point.accuracy,
+          source: 'gps_browser',
+          device_fingerprint: getBrowserDeviceFingerprint(),
+          device_label: 'بوابة المندوب',
+          notes,
+        });
+        setMapTimeline((previous) =>
+          previous ? {...previous, events: [...previous.events, record]} : previous,
+        );
+      } catch {
+        // Location is a supporting proof; the operational action still succeeds.
       }
-
-      const record = await recordCourierLocationEvent(tenant.id, {
-        courier_id: boundCourierId,
-        event_type: eventType,
-        lat: nextPoint.lat,
-        lng: nextPoint.lng,
-        accuracy_meters: Number.isFinite(coords.accuracy) ? Number(coords.accuracy.toFixed(1)) : null,
-        speed_mps: coords.speed !== null && Number.isFinite(coords.speed) ? Number(coords.speed.toFixed(2)) : null,
-        heading_deg: coords.heading !== null && Number.isFinite(coords.heading) ? Number(coords.heading.toFixed(1)) : null,
-        source: 'gps_browser',
-        device_fingerprint: getBrowserDeviceFingerprint(),
-        device_label: 'بوابة المندوب',
-      });
-      if (!gpsMountedRef.current) return;
-      firstGpsPointRef.current = false;
-      lastSentGpsRef.current = {lat: nextPoint.lat, lng: nextPoint.lng};
-      setCurrentGpsMarker({lat: record.lat, lng: record.lng, recordedAt: record.recorded_at});
-      setMapTimeline((previous) =>
-        previous
-          ? {...previous, events: [...previous.events, record]}
-          : previous,
-      );
-      if (eventType === 'shift_start') {
-        setFeedback(`بدأت مشاركة موقعك؛ يتم تسجيله كل ${mapsPolicy.gps_ping_interval_seconds} ثانية أثناء بقاء البوابة مفتوحة، وعند تحركك أكثر من 20 مترًا.`);
-      }
-      setError(null);
-    } catch (err) {
-      if (gpsMountedRef.current) {
-        setError(err instanceof Error ? `تعذر تسجيل موقعك: ${err.message}` : 'تعذر تسجيل موقعك.');
-      }
-    } finally {
-      gpsCaptureBusyRef.current = false;
-    }
-  }, [tenant.id, boundCourierId, mapsPolicy.gps_ping_interval_seconds]);
-
-  const stopShiftGps = () => {
-    if (gpsTimerRef.current !== null) {
-      window.clearInterval(gpsTimerRef.current);
-      gpsTimerRef.current = null;
-    }
-    setGpsSharing(false);
-    setFeedback('تم إيقاف مشاركة الموقع.');
-  };
-
-  const handleShareShiftGps = async () => {
-    if (gpsSharing) {
-      stopShiftGps();
-      return;
-    }
-    if (!boundCourierId) return;
-    if (!navigator.geolocation) {
-      setError('المتصفح لا يدعم تحديد الموقع.');
-      return;
-    }
-    setShiftBusy(true);
-    setError(null);
-    setFeedback(null);
-    firstGpsPointRef.current = true;
-    lastSentGpsRef.current = null;
-    setGpsSharing(true);
-    await captureCourierLocation();
-    if (!gpsMountedRef.current) return;
-    gpsTimerRef.current = window.setInterval(() => {
-      void captureCourierLocation();
-    }, Math.max(15, mapsPolicy.gps_ping_interval_seconds) * 1000);
-    setShiftBusy(false);
-  };
-
-  useEffect(
-    () => {
-      gpsMountedRef.current = true;
-      return () => {
-        gpsMountedRef.current = false;
-        if (gpsTimerRef.current !== null) window.clearInterval(gpsTimerRef.current);
-      };
     },
-    [],
+    [tenant.id, boundCourierId, captureEventLocation],
   );
 
   const loadMapTimeline = useCallback(async () => {
@@ -446,21 +394,72 @@ export function CourierPortalPage() {
     setPickupOutcome(outcome);
     setPickupReasonId(exceptionReasons[0]?.id ?? '');
     setPickupNotes('');
+    setPickupProof(null);
+    setPickupProofPreview(null);
     setError(null);
+  };
+
+  const handlePickupProofChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('إثبات الالتقاط يجب أن يكون صورة.');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setError('حجم الصورة أكبر من 8 ميجابايت.');
+      return;
+    }
+    setError(null);
+    setPickupProof(file);
+    setPickupProofPreview(URL.createObjectURL(file));
   };
 
   const submitPickup = async () => {
     if (!pickupShipment) return;
+    if (!pickupProof) {
+      setError('صورة الإثبات إجبارية: صوّر الشحنة أو باب التاجر قبل الحفظ.');
+      return;
+    }
     setPickupBusy(true);
     setError(null);
     try {
+      const locationPromise = recordEventLocation(
+        pickupShipment.id,
+        pickupOutcome === 'pickup_failed' ? 'delivery_attempt' : 'pickup_stop',
+        pickupOutcome === 'pickup_failed' ? 'تعذر الالتقاط من التاجر' : 'تأكيد الالتقاط من التاجر',
+      );
       await recordCourierPickupResult(tenant.id, {
         shipment_id: pickupShipment.id,
         outcome: pickupOutcome,
         exception_reason_id: pickupOutcome === 'pickup_failed' ? pickupReasonId || null : null,
         notes: pickupNotes.trim() || null,
       });
+      await locationPromise;
+
+      try {
+        const draft = await uploadPrivateAttachment(
+          tenant.id,
+          'delivery-proof',
+          'delivery_proof',
+          pickupShipment.id,
+          pickupProof,
+          8,
+        );
+        await registerShipmentAttachment(tenant.id, pickupShipment.id, {
+          ...draft,
+          category: pickupOutcome === 'picked_up' ? 'delivery_proof' : 'exception_photo',
+          visibility: 'internal',
+          notes: pickupOutcome === 'picked_up' ? 'إثبات التقاط من التاجر' : 'إثبات تعذر الالتقاط',
+        });
+      } catch {
+        // The pickup result stays saved even when the photo upload fails.
+      }
+
       setPickupShipment(null);
+      setPickupProof(null);
+      setPickupProofPreview(null);
       await load();
       setFeedback(
         pickupOutcome === 'picked_up'
@@ -476,16 +475,29 @@ export function CourierPortalPage() {
 
   const courierMapMarkers = useMemo<readonly CourierMapMarkerItem[]>(() => {
     const events = mapTimeline?.events ?? [];
+    const toneFor = (eventType: string, status?: string | null): CourierMapMarkerItem['tone'] => {
+      if (eventType === 'pickup_stop') return 'pickup';
+      if (eventType === 'delivery_attempt') {
+        if (status === 'delivered' || status === 'partially_delivered') return 'delivered';
+        return 'failed';
+      }
+      return 'ping';
+    };
     const markers: CourierMapMarkerItem[] = events.map((event, index) => ({
       id: event.id,
       lat: event.lat,
       lng: event.lng,
-      title: event.event_type === 'shift_start' ? 'بداية الوردية' : 'تحديث موقع',
+      title:
+        event.event_type === 'pickup_stop'
+          ? 'التقاط شحنة'
+          : event.event_type === 'delivery_attempt'
+            ? `عملية على الشحنة${event.shipment_number ? ` ${event.shipment_number}` : ''}`
+            : 'نقطة موقع',
       subtitle: event.notes ?? 'موقع مسجل من بوابة المندوب',
       accuracyMeters: event.accuracy_meters,
       recordedAt: event.recorded_at,
       shipmentNumber: event.shipment_number ?? null,
-      tone: event.event_type === 'shift_start' ? 'start' as const : 'ping' as const,
+      tone: toneFor(event.event_type, event.shipment_status),
       orderNumber: index + 1,
     }));
     const latestEvent = events[events.length - 1];
@@ -537,16 +549,6 @@ export function CourierPortalPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={shiftBusy}
-              onClick={() => void handleShareShiftGps()}
-              aria-pressed={gpsSharing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-            >
-              <MapPin className="h-4 w-4" />
-              {shiftBusy ? 'جارٍ بدء المشاركة...' : gpsSharing ? 'إيقاف مشاركة الموقع' : 'بدء الوردية (GPS)'}
-            </button>
             <button
               type="button"
               onClick={() => setScanOpen(true)}
@@ -652,9 +654,7 @@ export function CourierPortalPage() {
               />
             </label>
             <p className="text-xs text-slate-500">
-              {gpsSharing
-                ? `يتم تسجيل الموقع كل ${mapsPolicy.gps_ping_interval_seconds} ثانية عند تحركك أكثر من 20 مترًا`
-                : 'اضغط بدء الوردية لتسجيل موقعك أثناء العمل'}
+              تُسجَّل نقطة الموقع تلقائيًا عند كل التقاط أو تسليم أو تعذر تسليم، وتظهر مرقمة حسب ترتيب العمليات.
             </p>
             {mapLoading ? (
               <div className="ms-auto"><LoadingState label="جارٍ تحميل المسار" /></div>
@@ -664,7 +664,7 @@ export function CourierPortalPage() {
             markers={courierMapMarkers}
             drawRouteLine
             emptyTitle="لا توجد إحداثيات مسجلة خلال الفترة"
-            emptyDescription="شغّل مشاركة GPS أثناء الوردية لتسجيل الحركة ورسم خط السير حسب التاريخ."
+            emptyDescription="تظهر النقاط تلقائيًا بعد كل التقاط أو تسليم أو تعذر تسليم خلال الفترة المحددة."
           />
         </section>
       ) : null}
@@ -1193,6 +1193,31 @@ export function CourierPortalPage() {
                   </select>
                 </label>
               ) : null}
+              <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-3">
+                <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  صورة إثبات الالتقاط (إجبارية) *
+                </p>
+                <input ref={pickupCameraRef} type="file" accept="image/*" capture="environment" onChange={handlePickupProofChange} className="hidden" />
+                <input ref={pickupGalleryRef} type="file" accept="image/*" onChange={handlePickupProofChange} className="hidden" />
+                {pickupProofPreview ? (
+                  <div className="mt-2 space-y-2">
+                    <img src={pickupProofPreview} alt="معاينة إثبات الالتقاط" className="max-h-40 w-full rounded-lg border border-slate-200 bg-white object-contain" />
+                    <button type="button" onClick={() => { setPickupProof(null); setPickupProofPreview(null); }} className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700">
+                      <Trash2 className="h-3 w-3" /> حذف الصورة
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => pickupCameraRef.current?.click()} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-2 py-2 text-[11px] font-bold text-white">
+                      <Camera className="h-3.5 w-3.5" /> تصوير
+                    </button>
+                    <button type="button" onClick={() => pickupGalleryRef.current?.click()} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 py-2 text-[11px] font-bold text-slate-700">
+                      <ImagePlus className="h-3.5 w-3.5" /> رفع صورة
+                    </button>
+                  </div>
+                )}
+              </div>
               <label className="block">
                 <span className="text-[11px] font-semibold text-slate-600">ملاحظات</span>
                 <textarea rows={2} value={pickupNotes} onChange={(event) => setPickupNotes(event.target.value)} className="mt-1 w-full" placeholder="ملاحظات اختيارية..." />

@@ -354,7 +354,8 @@ export function ApiIntegrationsPage() {
     );
   }
 
-  const apiAccessEnabled = overview?.api_access.allow_api_access ?? false;
+  // Plans and limits are no longer sold: API access follows the tenant account only.
+  const apiAccessEnabled = Boolean(overview);
 
   const tokenColumns: readonly DataTableColumn<ApiTokenRecord>[] = [
     {
@@ -562,14 +563,8 @@ export function ApiIntegrationsPage() {
             )}
             <div className="text-xs">
               <p className="font-semibold">
-                حالة التكامل للباقة ({overview.api_access.plan_name_ar} — {overview.api_access.plan_code}):{' '}
-                {apiAccessEnabled ? 'مفعّل وجاهز' : 'غير متاح في الباقة الحالية'}
+                حالة التكامل: {apiAccessEnabled ? 'مفعّل وجاهز' : 'غير مفعّل'}
               </p>
-              {!apiAccessEnabled && (
-                <p className="mt-0.5 text-amber-800">
-                  الوصول البرمجي وWebhooks يتطلب باقة النمو (GROWTH) أو المؤسسات (ENTERPRISE) واشتراكًا نشطًا.
-                </p>
-              )}
             </div>
           </div>
           <span className="rounded border border-current/20 bg-white/70 px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold">

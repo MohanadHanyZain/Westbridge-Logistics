@@ -90,6 +90,9 @@ function getOpenSection(pathname: string): string | null {
   if (pathname.includes('/couriers')) return 'couriers';
   if (pathname.includes('/finance') || pathname.includes('/portal/finance')) return 'finance';
   if (pathname.includes('/accounting') || pathname.includes('/reports')) return 'accounting';
+  if (pathname.includes('/storage')) return 'storage';
+  if (pathname.includes('/support')) return 'support';
+  if (pathname.includes('/requests')) return 'requests';
   if (pathname.includes('/security')) return 'security';
   return null;
 }
@@ -446,6 +449,18 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/operations/returns/handover`, label: 'قوائم تسليم المرتجعات', icon: PackageCheck, end: true},
   ];
 
+  const supportLinks: SidebarLink[] = [
+    {to: `${basePath}/support/tickets`, label: 'الشكاوي', icon: MessagesSquare, end: true},
+    {to: `${basePath}/support/departments`, label: 'أقسام الدعم', icon: ClipboardList, end: true},
+    {to: `${basePath}/support/teams`, label: 'فريق الدعم', icon: UserCheck, end: true},
+  ];
+
+  const requestLinks: SidebarLink[] = [
+    {to: `${basePath}/requests/settlements`, label: 'طلبات التسوية المالية', icon: Banknote, end: true},
+    {to: `${basePath}/requests/returns`, label: 'طلبات المرتجعات', icon: RotateCcw, end: true},
+    {to: `${basePath}/requests/packaging`, label: 'طلبات مواد التغليف', icon: Package, end: true},
+  ];
+
   const securityLinks: SidebarLink[] = [
     {to: `${basePath}/security/users`, label: 'المستخدمون', icon: UserCog},
     {to: `${basePath}/security/roles`, label: 'الأدوار والصلاحيات', icon: KeyRound},
@@ -468,6 +483,17 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/clients/settlements`, label: 'سداد مستحقات العملاء', icon: FileSpreadsheet, end: true},
     {to: `${basePath}/couriers/settlements`, label: 'سداد عمولة المندوبين', icon: Banknote, end: true},
     {to: `${basePath}/finance/cashboxes`, label: 'الخزائن والحركات المالية', icon: Wallet, end: true},
+  ];
+
+  const storageLinks: SidebarLink[] = [
+    {to: `${basePath}/storage/products`, label: 'قائمة المنتجات', icon: Package, end: true},
+    {to: `${basePath}/storage/receipts`, label: 'أذون استلام المنتجات', icon: PackageCheck, end: true},
+    {to: `${basePath}/storage/movements`, label: 'حركات المنتجات', icon: ClipboardList, end: true},
+    {to: `${basePath}/storage/returns`, label: 'إرجاع منتجات للعميل', icon: RotateCcw, end: true},
+    {to: `${basePath}/storage/transfers-out`, label: 'تحويل منتجات لفرع آخر', icon: ArrowLeftRight, end: true},
+    {to: `${basePath}/storage/transfers-in`, label: 'استلام منتجات من فرع آخر', icon: PackageCheck, end: true},
+    {to: `${basePath}/storage/discharge`, label: 'تفريغ محتوى الشحنات', icon: Package, end: true},
+    {to: `${basePath}/storage/pickups`, label: 'قائمة طلبات الالتقاط', icon: ClipboardList, end: true},
   ];
 
   const accountingLinks: SidebarLink[] = [
@@ -505,6 +531,24 @@ export function TenantAdminShellPage() {
           items: [{to: `${basePath}/portal/pickups`, label: 'طلبات الالتقاط والعناوين', icon: Truck, end: true}],
         },
         {
+          id: 'storage',
+          label: 'التخزين',
+          icon: Package,
+          items: [{to: `${basePath}/portal/storage`, label: 'منتجاتي وطلبات الالتقاط', icon: Package, end: true}],
+        },
+        {
+          id: 'support',
+          label: 'الدعم الفني',
+          icon: MessagesSquare,
+          items: [{to: `${basePath}/portal/support`, label: 'الشكاوي', icon: MessagesSquare, end: true}],
+        },
+        {
+          id: 'requests',
+          label: 'طلبات العملاء',
+          icon: ClipboardList,
+          items: [{to: `${basePath}/portal/requests`, label: 'التسوية والمرتجعات والتغليف', icon: ClipboardList, end: true}],
+        },
+        {
           id: 'finance',
           label: 'التفاصيل المالية',
           icon: FileSpreadsheet,
@@ -534,6 +578,9 @@ export function TenantAdminShellPage() {
           {id: 'clients', label: 'العملاء', icon: Users, items: clientLinks},
           {id: 'couriers', label: 'مندوبو التوصيل', icon: MapPin, items: courierLinks},
           {id: 'accounting', label: 'الحسابات', icon: Scale, items: accountingLinks},
+          {id: 'storage', label: 'التخزين', icon: Package, items: storageLinks},
+          {id: 'support', label: 'الدعم الفني', icon: MessagesSquare, items: supportLinks},
+          {id: 'requests', label: 'طلبات العملاء', icon: ClipboardList, items: requestLinks},
           {id: 'definitions', label: 'التعريفات الأساسية', icon: Building2, items: definitionLinks},
           ...(isStaffAdmin ? [{id: 'security', label: 'الأمان', icon: Shield, items: securityLinks}] : []),
         ];
@@ -555,8 +602,8 @@ export function TenantAdminShellPage() {
     );
 
   const renderSidebar = (onNavigate: () => void) => (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
-      <div className="flex h-14 shrink-0 items-center border-b border-slate-200/80 px-4">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#EEF2F7]">
+      <div className="flex h-14 shrink-0 items-center border-b border-slate-300/70 bg-white/60 px-4">
         <Link to={basePath} className="flex min-w-0 items-center gap-2.5">
           {tenantBranding?.logo_path ? (
             <img src={tenantBranding.logo_path} alt={tenant.name} className="h-8 w-auto max-w-24 object-contain" />
@@ -658,8 +705,8 @@ export function TenantAdminShellPage() {
         </div>
       </nav>
 
-      <div className="shrink-0 border-t border-slate-200/80 p-2.5">
-        <div className="rounded-xl bg-[#F3F6FA] px-3 py-2.5">
+      <div className="shrink-0 border-t border-slate-300/70 p-2.5">
+        <div className="rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5">
           <p className="text-[10px] font-bold text-slate-400">تطوير ركيز Rakeez 2026</p>
         </div>
       </div>
@@ -680,13 +727,13 @@ export function TenantAdminShellPage() {
         data-app-theme={theme}
         className="tenant-app-shell flex min-h-screen text-slate-900"
       >
-        <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-l border-slate-200/80 bg-white lg:block print:hidden">
+        <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-l border-slate-300/70 bg-[#EEF2F7] shadow-[1px_0_0_rgba(15,23,42,.04)] lg:block print:hidden">
           {renderSidebar(() => setSidebarOpen(false))}
         </aside>
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="w-[280px] bg-white shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
+            <div className="w-[280px] border-l border-slate-300/70 bg-[#EEF2F7] shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"

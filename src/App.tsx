@@ -57,6 +57,21 @@ import {PublicTrackingPage} from '@/features/shipments/PublicTrackingPage';
 import {ShipmentDetailPage} from '@/features/shipments/ShipmentDetailPage';
 import {ShipmentsListPage} from '@/features/shipments/ShipmentsListPage';
 import {MessagingCenterPage} from '@/features/messaging/MessagingCenterPage';
+import {
+  ClientSupportPage,
+  SupportDepartmentsPage,
+  SupportTeamsPage,
+  SupportTicketsPage,
+} from '@/features/support/SupportPages';
+import {ClientPortalRequestsPage, ClientRequestsPage} from '@/features/support/ClientRequestsPages';
+import {
+  ClientStoragePickupPage,
+  StorageDischargePage,
+  StorageDocumentsPage,
+  StorageMovementsPage,
+  StoragePickupRequestsPage,
+  StorageProductsPage,
+} from '@/features/storage/StoragePages';
 import {ExecutiveReportsPage} from '@/features/reports/ExecutiveReportsPage';
 import {ShipmentsImportPage} from '@/features/reports/ShipmentsImportPage';
 import {TenantSettingsPage} from '@/features/settings/TenantSettingsPage';
@@ -142,6 +157,23 @@ function tenantAppChildRoutes() {
       <Route path="accounting/journal-entries" element={<JournalEntriesPage />} />
       <Route path="accounting/trial-balance" element={<TrialBalancePage />} />
       <Route path="accounting/account-statement" element={<AccountStatementPage />} />
+      <Route path="storage/products" element={<StorageProductsPage />} />
+      <Route path="storage/receipts" element={<StorageDocumentsPage documentType="receipt" />} />
+      <Route path="storage/returns" element={<StorageDocumentsPage documentType="client_return" />} />
+      <Route path="storage/transfers-out" element={<StorageDocumentsPage documentType="transfer_out" />} />
+      <Route path="storage/transfers-in" element={<StorageDocumentsPage documentType="transfer_in" />} />
+      <Route path="storage/movements" element={<StorageMovementsPage />} />
+      <Route path="storage/discharge" element={<StorageDischargePage />} />
+      <Route path="storage/pickups" element={<StoragePickupRequestsPage />} />
+      <Route path="portal/storage" element={<ClientStoragePickupPage />} />
+      <Route path="support/departments" element={<SupportDepartmentsPage />} />
+      <Route path="support/teams" element={<SupportTeamsPage />} />
+      <Route path="support/tickets" element={<SupportTicketsPage />} />
+      <Route path="requests/settlements" element={<ClientRequestsPage requestType="settlement" />} />
+      <Route path="requests/returns" element={<ClientRequestsPage requestType="return" />} />
+      <Route path="requests/packaging" element={<ClientRequestsPage requestType="packaging" />} />
+      <Route path="portal/support" element={<ClientSupportPage />} />
+      <Route path="portal/requests" element={<ClientPortalRequestsPage />} />
       <Route path="reports" element={<ExecutiveReportsPage />} />
       <Route path="portal/dashboard" element={<ClientPortalDashboardPage />} />
       <Route path="portal/shipments" element={<ClientPortalShipmentsPage mode="list" />} />

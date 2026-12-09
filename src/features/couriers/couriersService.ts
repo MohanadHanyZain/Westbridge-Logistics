@@ -520,6 +520,28 @@ export function subscribeToCourierLocationEvents(
   };
 }
 
+export async function listShipmentLocationEvents(
+  tenantId: string,
+  shipmentId: string,
+): Promise<readonly CourierLocationEventRecord[]> {
+  const client = requireClient();
+  const {data, error} = await client
+    .from('courier_location_events')
+    .select('*')
+    .eq('tenant_id', tenantId)
+    .eq('shipment_id', shipmentId)
+    .order('recorded_at', {ascending: true})
+    .limit(50);
+  if (error) {
+    throw new Error(error.message || 'تعذر تحميل موقع تنفيذ الشحنة.');
+  }
+  return ((data ?? []) as CourierLocationEventRecord[]).map((row) => ({
+    ...row,
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+  }));
+}
+
 export async function listCourierMovementsTimeline(
   tenantId: string,
   courierId: string,
