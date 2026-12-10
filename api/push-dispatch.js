@@ -7,10 +7,12 @@
 // Call it from a scheduler (Vercel Cron, Supabase pg_cron, or any cron job):
 //   GET /api/push-dispatch   with header  x-push-secret: <PUSH_DISPATCH_SECRET>
 //
+// Query flags:
+//   ?test=1&tenant=<uuid>  send one test push to the devices of the caller
+//   ?diag=1                report which env vars and tables are ready
+//
 // Env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, VAPID_PUBLIC_KEY,
 //           VAPID_PRIVATE_KEY, VAPID_SUBJECT, PUSH_DISPATCH_SECRET.
-
-import webpush from 'web-push';
 
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const BATCH_SIZE = 50;
@@ -23,6 +25,20 @@ function supabaseBase() {
 
 function serviceKey() {
   return String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '').trim();
+}
+
+function anonKey() {
+  return String(
+    process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '',
+  ).trim();
+}
+
+function vapidKeys() {
+  return {
+    publicKey: String(process.env.VAPID_PUBLIC_KEY || '').trim(),
+    privateKey: String(process.env.VAPID_PRIVATE_KEY || '').trim(),
+    subject: String(process.env.VAPID_SUBJECT || 'mailto:admin@example.com').trim(),
+  };
 }
 
 async function rest(path, options = {}) {
@@ -38,7 +54,7 @@ async function rest(path, options = {}) {
   });
   if (!response.ok) {
     const text = await response.text().catch(() => '');
-    throw new Error(`Supabase ${response.status}: ${text.slice(0, 200)}`);
+    throw new Error(`Supabase ${response.status}: ${text.slice(0, 300)}`);
   }
   if (response.status === 204) return null;
   const text = await response.text();
@@ -53,12 +69,6 @@ function authorized(req) {
   if (secret && (header === secret || bearer === secret)) return true;
   if (cronSecret && bearer === cronSecret) return true;
   return false;
-}
-
-function anonKey() {
-  return String(
-    process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '',
-  ).trim();
 }
 
 /** Check a Supabase access token and return its user. */
@@ -87,7 +97,145 @@ function deliveryPayload(note) {
   });
 }
 
-export default async function handler(req, res) {
+/**
+ * web-push is loaded here, not at the top of the file, so a load problem
+ * returns a JSON error instead of an empty 500.
+ */
+async function loadWebPush() {
+  const module = await import('web-push');
+  const api = module?.default ?? module;
+  if (!api || typeof api.sendNotification !== 'function') {
+    throw new Error('web_push_module_unavailable');
+  }
+  return api;
+}
+
+/** Send one payload to a list of device rows and report the result. */
+async function sendToDevices(webpush, subscriptions, payload) {
+  let sent = 0;
+  const errors = [];
+  const attemptedAt = new Date().toISOString();
+
+  for (const sub of subscriptions) {
+    try {
+      await webpush.sendNotification(
+        {endpoint: sub.endpoint, keys: {p256dh: sub.p256dh, auth: sub.auth}},
+        payload,
+        {TTL: 86400, urgency: 'high'},
+      );
+      sent += 1;
+      await rest(`push_subscriptions?id=eq.${sub.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({last_success_at: attemptedAt, failure_count: 0}),
+      }).catch(() => undefined);
+    } catch (error) {
+      const statusCode = Number(error?.statusCode || 0);
+      errors.push(`${statusCode || 'error'}`);
+      if (statusCode === 404 || statusCode === 410) {
+        await rest(`push_subscriptions?id=eq.${sub.id}`, {method: 'DELETE'}).catch(() => undefined);
+      } else {
+        await rest(`push_subscriptions?id=eq.${sub.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({failure_count: Number(sub.failure_count || 0) + 1}),
+        }).catch(() => undefined);
+      }
+    }
+  }
+
+  return {sent, errors};
+}
+
+/** Send one test push straight to the devices of the caller. */
+async function sendTestPush(req, res, caller, tenantId) {
+  const devices = await rest(
+    'push_subscriptions?select=id,endpoint,p256dh,auth,failure_count' +
+      `&is_active=eq.true&user_id=eq.${caller.id}` +
+      (tenantId ? `&tenant_id=eq.${tenantId}` : ''),
+  );
+
+  if (!Array.isArray(devices) || devices.length === 0) {
+    const allDevices = await rest(
+      `push_subscriptions?select=id&is_active=eq.true&user_id=eq.${caller.id}`,
+    ).catch(() => []);
+    const total = Array.isArray(allDevices) ? allDevices.length : 0;
+    res.status(200).json({
+      processed: 0,
+      sent: 0,
+      failed: 0,
+      skipped: 1,
+      reason: total > 0 ? 'device_belongs_to_other_tenant' : 'no_device',
+      devices: total,
+    });
+    return;
+  }
+
+  const webpush = await loadWebPush();
+  const {publicKey, privateKey, subject} = vapidKeys();
+  webpush.setVapidDetails(subject, publicKey, privateKey);
+
+  const payload = JSON.stringify({
+    title: 'إشعار تجريبي',
+    body: 'الإشعارات تعمل على هذا الجهاز.',
+    url: '/',
+  });
+
+  const result = await sendToDevices(webpush, devices, payload);
+  res.status(200).json({
+    processed: devices.length,
+    sent: result.sent,
+    failed: devices.length - result.sent,
+    skipped: 0,
+    devices: devices.length,
+    reason: result.errors.length > 0 ? result.errors.join(',') : undefined,
+  });
+}
+
+/** Report configuration and table readiness without sending anything. */
+async function diagnostics(req, res, caller) {
+  const {publicKey, privateKey, subject} = vapidKeys();
+  const report = {
+    supabase_url: Boolean(supabaseBase()),
+    service_role_key: Boolean(serviceKey()),
+    anon_key: Boolean(anonKey()),
+    vapid_public_key: Boolean(publicKey),
+    vapid_private_key: Boolean(privateKey),
+    vapid_subject: Boolean(subject),
+    caller: caller ? 'signed_in' : 'anonymous',
+    subscriptions_table: false,
+    deliveries_table: false,
+    devices_for_caller: 0,
+    error: null,
+  };
+
+  try {
+    await rest('push_subscriptions?select=id&limit=1');
+    report.subscriptions_table = true;
+  } catch (error) {
+    report.error = String(error.message || error);
+  }
+
+  try {
+    await rest('notification_deliveries?select=id&limit=1');
+    report.deliveries_table = true;
+  } catch (error) {
+    report.error = report.error || String(error.message || error);
+  }
+
+  if (caller) {
+    try {
+      const own = await rest(
+        `push_subscriptions?select=id&is_active=eq.true&user_id=eq.${caller.id}`,
+      );
+      report.devices_for_caller = Array.isArray(own) ? own.length : 0;
+    } catch {
+      // Reported above.
+    }
+  }
+
+  res.status(200).json(report);
+}
+
+async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
   if (req.method !== 'GET' && req.method !== 'POST') {
@@ -95,6 +243,8 @@ export default async function handler(req, res) {
     return;
   }
 
+  const url = new URL(req.url || '/', 'http://localhost');
+  const isDiag = url.searchParams.get('diag') === '1';
   const secretOk = authorized(req);
 
   // A signed-in user may also drain the queue. The app calls this when it
@@ -103,52 +253,39 @@ export default async function handler(req, res) {
   if (!secretOk) {
     const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
     caller = bearer ? await userFromToken(bearer) : null;
-    if (!caller) {
+    if (!caller && !isDiag) {
       res.status(401).json({error: 'unauthorized'});
       return;
     }
   }
 
-  const publicKey = String(process.env.VAPID_PUBLIC_KEY || '').trim();
-  const privateKey = String(process.env.VAPID_PRIVATE_KEY || '').trim();
-  const subject = String(process.env.VAPID_SUBJECT || 'mailto:admin@example.com').trim();
+  const {publicKey, privateKey} = vapidKeys();
+
+  if (isDiag) {
+    await diagnostics(req, res, caller);
+    return;
+  }
 
   if (!supabaseBase() || !serviceKey() || !publicKey || !privateKey) {
     res.status(503).json({error: 'push_not_configured'});
     return;
   }
 
-  webpush.setVapidDetails(subject, publicKey, privateKey);
-
-  const url = new URL(req.url || '/', 'http://localhost');
+  const tenantId = String(url.searchParams.get('tenant') || '').trim();
 
   // ?test=1 sends one test notification to the devices of the signed-in user.
   if (url.searchParams.get('test') === '1') {
-    const tenantId = String(url.searchParams.get('tenant') || '').trim();
-    if (!caller || !tenantId) {
+    if (!caller) {
       res.status(400).json({error: 'login_required'});
       return;
     }
-    try {
-      await rest('notifications', {
-        method: 'POST',
-        headers: {Prefer: 'return=minimal'},
-        body: JSON.stringify([
-          {
-            tenant_id: tenantId,
-            recipient_user_id: caller.id,
-            category: 'system',
-            title: 'إشعار تجريبي',
-            body: 'الإشعارات تعمل على هذا الجهاز.',
-            action_path: '/',
-          },
-        ]),
-      });
-    } catch (error) {
-      res.status(500).json({error: 'test_insert_failed', message: String(error.message || error)});
-      return;
-    }
+    await sendTestPush(req, res, caller, tenantId);
+    return;
   }
+
+  const webpush = await loadWebPush();
+  const {subject} = vapidKeys();
+  webpush.setVapidDetails(subject, publicKey, privateKey);
 
   let deliveries;
   try {
@@ -231,52 +368,35 @@ export default async function handler(req, res) {
       continue;
     }
 
-    const payload = deliveryPayload(note);
-    let deliveredTo = 0;
-    const errors = [];
-
-    for (const sub of subs) {
-      try {
-        await webpush.sendNotification(
-          {
-            endpoint: sub.endpoint,
-            keys: {p256dh: sub.p256dh, auth: sub.auth},
-          },
-          payload,
-          {TTL: 86400, urgency: 'high'},
-        );
-        deliveredTo += 1;
-        await rest(`push_subscriptions?id=eq.${sub.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({last_success_at: attemptedAt, failure_count: 0}),
-        }).catch(() => undefined);
-      } catch (error) {
-        const statusCode = Number(error?.statusCode || 0);
-        errors.push(`${statusCode || 'error'}`);
-        if (statusCode === 404 || statusCode === 410) {
-          await rest(`push_subscriptions?id=eq.${sub.id}`, {method: 'DELETE'}).catch(() => undefined);
-        } else {
-          await rest(`push_subscriptions?id=eq.${sub.id}`, {
-            method: 'PATCH',
-            body: JSON.stringify({failure_count: Number(sub.failure_count || 0) + 1}),
-          }).catch(() => undefined);
-        }
-      }
-    }
+    const result = await sendToDevices(webpush, subs, deliveryPayload(note));
 
     await rest(`notification_deliveries?id=eq.${delivery.id}`, {
       method: 'PATCH',
       body: JSON.stringify({
-        status: deliveredTo > 0 ? 'sent' : 'failed',
+        status: result.sent > 0 ? 'sent' : 'failed',
         attempted_at: attemptedAt,
-        provider_ref: deliveredTo > 0 ? `webpush:${deliveredTo}` : null,
-        error_message: errors.length > 0 ? errors.join(',').slice(0, 300) : null,
+        provider_ref: result.sent > 0 ? `webpush:${result.sent}` : null,
+        error_message: result.errors.length > 0 ? result.errors.join(',').slice(0, 300) : null,
       }),
     }).catch(() => undefined);
 
-    if (deliveredTo > 0) sent += 1;
+    if (result.sent > 0) sent += 1;
     else failed += 1;
   }
 
   res.status(200).json({processed: deliveries.length, sent, failed, skipped});
+}
+
+/** Any error becomes JSON, so the app shows the reason and not an empty 500. */
+export default async function handlerWithErrors(req, res) {
+  try {
+    await handler(req, res);
+  } catch (error) {
+    if (!res.headersSent) {
+      res.status(500).json({
+        error: 'server_error',
+        message: String(error?.message || error).slice(0, 500),
+      });
+    }
+  }
 }

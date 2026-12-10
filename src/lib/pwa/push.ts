@@ -152,15 +152,30 @@ export async function sendTestPush(tenantId: string): Promise<TestPushResult> {
     {headers: {Authorization: `Bearer ${token}`}, cache: 'no-store'},
   );
   const data = (await response.json().catch(() => null)) as
-    | {sent?: number; failed?: number; skipped?: number; error?: string}
+    | {
+        sent?: number;
+        failed?: number;
+        skipped?: number;
+        devices?: number;
+        reason?: string;
+        error?: string;
+        message?: string;
+      }
     | null;
   if (!response.ok) {
-    return {ok: false, detail: `فشل الإرسال: ${data?.error ?? response.status}`};
+    const reason = data?.message ?? data?.error ?? response.status;
+    return {ok: false, detail: `فشل الإرسال: ${reason}`};
   }
   const sent = Number(data?.sent ?? 0);
-  const skipped = Number(data?.skipped ?? 0);
+  const reason = String(data?.reason ?? '');
   if (sent > 0) return {ok: true, detail: 'تم إرسال الإشعار التجريبي إلى هذا الجهاز.'};
-  if (skipped > 0) return {ok: false, detail: 'لم يُرسل: لا يوجد جهاز مسجل لهذا الحساب.'};
+  if (reason === 'no_device') {
+    return {ok: false, detail: 'لم يُرسل: لا يوجد جهاز مسجل لهذا الحساب. اضغط «تشغيل الإشعارات» أولًا.'};
+  }
+  if (reason === 'device_belongs_to_other_tenant') {
+    return {ok: false, detail: 'لم يُرسل: الجهاز مسجل باسم شركة أخرى. أوقف الإشعارات ثم شغّلها من داخل الشركة.'};
+  }
+  if (reason) return {ok: false, detail: `لم يُرسل: ${reason}`};
   return {ok: false, detail: 'لم يُرسل: لم يصل الإشعار إلى الجهاز. تحقق من إعدادات الخادم.'};
 }
 
