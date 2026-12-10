@@ -1,5 +1,4 @@
 import {LoadingState} from '@/components/ui/LoadingState';
-import {PushNotificationCard} from '@/components/common/PushNotificationCard';
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {listClients} from '@/features/clients/clientsService';
@@ -512,8 +511,6 @@ export function MessagingCenterPage({initialTab = 'messages'}: MessagingCenterPa
 
       {activeTab === 'notifications' && (
         <div className="space-y-4">
-          <PushNotificationCard tenantId={tenant.id} />
-
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <label className="inline-flex items-center gap-2 font-medium text-slate-700">

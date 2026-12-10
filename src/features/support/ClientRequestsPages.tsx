@@ -328,7 +328,7 @@ export function ClientPortalRequestsPage() {
       </header>
 
       <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5">
-        {(['settlement', 'return', 'packaging'] as const).map((type) => (
+        {(['settlement', 'return'] as const).map((type) => (
           <button
             key={type}
             type="button"

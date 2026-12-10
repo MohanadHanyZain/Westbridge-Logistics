@@ -499,7 +499,6 @@ export function TenantAdminShellPage() {
   const requestLinks: SidebarLink[] = [
     {to: `${basePath}/requests/settlements`, label: 'طلبات التسوية المالية', icon: Banknote, end: true},
     {to: `${basePath}/requests/returns`, label: 'طلبات المرتجعات', icon: RotateCcw, end: true},
-    {to: `${basePath}/requests/packaging`, label: 'طلبات مواد التغليف', icon: Package, end: true},
   ];
 
   const securityLinks: SidebarLink[] = [
@@ -649,8 +648,8 @@ export function TenantAdminShellPage() {
     );
 
   const renderSidebar = (onNavigate: () => void) => (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
-      <div className="flex h-12 shrink-0 items-center border-b border-slate-200 px-4">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[#E8EDF4]">
+      <div className="flex h-12 shrink-0 items-center border-b border-slate-300/60 px-4">
         <Link to={basePath} className="flex min-w-0 items-center gap-2.5">
           {tenantBranding?.logo_path ? (
             <img src={tenantBranding.logo_path} alt={tenant.name} className="h-8 w-auto max-w-24 object-contain" />

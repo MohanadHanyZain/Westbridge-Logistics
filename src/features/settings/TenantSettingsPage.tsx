@@ -1,4 +1,5 @@
 import {LoadingState} from '@/components/ui/LoadingState';
+import {PushNotificationCard} from '@/components/common/PushNotificationCard';
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
@@ -340,6 +341,13 @@ export function TenantSettingsPage() {
                 </button>
               ))}
             </div>
+          </div>
+        </div>
+        <div className="mt-5 border-t border-slate-100 pt-4">
+          <p className="text-sm font-bold text-slate-800">{t('الإشعارات')}</p>
+          <p className="mt-1 text-xs text-slate-500">{t('إشعارات هذا الجهاز لكل حساب على حدة.')}</p>
+          <div className="mt-3">
+            <PushNotificationCard tenantId={tenant.id} />
           </div>
         </div>
         <p role="status" className="mt-4 text-xs text-slate-500">{t('تم حفظ تفضيلات العرض على هذا الجهاز.')}</p>

@@ -22,7 +22,6 @@ import {
   ChevronDown,
   ClipboardList,
   MessagesSquare,
-  Package,
   PackageCheck,
   RotateCcw,
   Truck,
@@ -286,7 +285,6 @@ function StaffTenantOverviewInner() {
       icon: MessagesSquare,
       rows: [
         {label: 'الشكاوي', value: counts.openTickets, to: `${basePath}/support/tickets`, icon: MessagesSquare},
-        {label: 'طلبات مواد التغليف', value: counts.packagingRequests, to: `${basePath}/requests/packaging`, icon: Package},
         {label: 'طلبات المرتجعات', value: counts.returnRequests, to: `${basePath}/requests/returns`, icon: RotateCcw},
         {
           label: 'طلبات التسوية المالية',
