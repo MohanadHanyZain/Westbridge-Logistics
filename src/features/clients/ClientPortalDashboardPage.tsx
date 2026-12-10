@@ -118,7 +118,7 @@ export function ClientPortalDashboardPage() {
 
       <div className="grid gap-3 lg:grid-cols-3">
         <section className={sectionClass}>
-          <div className="card-head">
+          <div className="px-3 py-2.5">
             <h2 className="text-[12.5px] font-bold text-slate-900">الشحنات</h2>
           </div>
           <div className="grid gap-1 p-2">
@@ -148,7 +148,7 @@ export function ClientPortalDashboardPage() {
         </section>
 
         <section className={sectionClass}>
-          <div className="card-head">
+          <div className="px-3 py-2.5">
             <h2 className="text-[12.5px] font-bold text-slate-900">طلبات الالتقاط</h2>
           </div>
           <div className="grid gap-1 p-2">
@@ -172,7 +172,7 @@ export function ClientPortalDashboardPage() {
         </section>
 
         <section className={sectionClass}>
-          <div className="card-head">
+          <div className="px-3 py-2.5">
             <h2 className="text-[12.5px] font-bold text-slate-900">التفاصيل المالية</h2>
           </div>
           <div className="grid gap-1 p-2">
@@ -212,7 +212,7 @@ export function ClientPortalDashboardPage() {
       </div>
 
       <section className={sectionClass}>
-        <div className="card-head flex items-center justify-between">
+        <div className="flex items-center justify-between px-3 py-2.5">
           <h2 className="text-[12.5px] font-bold text-slate-900">أحدث الشحنات</h2>
           <Link to={`${basePath}/portal/shipments`} className="text-[11px] font-bold text-[var(--tenant-brand)] hover:underline">
             عرض الكل

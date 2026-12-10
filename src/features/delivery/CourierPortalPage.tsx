@@ -558,7 +558,7 @@ export function CourierPortalPage() {
       {busy ? <LoadingOverlay label="جارٍ حفظ حركة الشحنة" /> : null}
 
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <div className="card-head flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
           <div className="min-w-0">
             <h1 className="text-sm font-extrabold text-slate-900">إحصاءات الشحنات</h1>
             <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500">
@@ -613,7 +613,7 @@ export function CourierPortalPage() {
 
             <section className="grid gap-3 lg:grid-cols-2" aria-label="أقسام بوابة المندوب">
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="card-head">
+          <div className="px-3 py-2.5">
             <h2 className="text-[12.5px] font-bold text-slate-900">العمليات اليومية</h2>
           </div>
           <div className="grid gap-1 p-2">
@@ -650,7 +650,7 @@ export function CourierPortalPage() {
         </div>
 
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="card-head">
+          <div className="px-3 py-2.5">
             <h2 className="text-[12.5px] font-bold text-slate-900">التفاصيل المالية</h2>
           </div>
           <div className="grid gap-1 p-2">

@@ -8,8 +8,8 @@
     --brand-deep: #174A9C;
     --brand-accent: #20B9B0;
     --brand-soft: #E8F1FC;
-    --brand-canvas: #EDF1F6;
-    --brand-ink: #1E2A3B;
+    --brand-canvas: #F3F6FA;
+    --brand-ink: #202B3C;
     --tenant-brand: #2876D2;
     --tenant-brand-dark: #174A9C;
     --tenant-brand-soft: #E8F1FC;
@@ -33,8 +33,8 @@
   }
 
   body {
-    background-color: #EDF1F6;
-    color: #1E2A3B;
+    background-color: #F3F6FA;
+    color: #202B3C;
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
@@ -107,29 +107,9 @@
 }
 
 .surface-card {
-  border: 1px solid #DCE3EC;
+  border: 1px solid #e9eaed;
   background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-/* Cards: a quiet header strip keeps sections apart at a glance */
-.card-head {
-  background-color: #F1F5F9;
-  border-bottom: 1px solid #E2E8F0;
-  padding: 0.55rem 0.9rem;
-}
-
-/* Softer corners across the workspace */
-.tenant-app-shell .rounded-2xl {
-  border-radius: 0.75rem;
-}
-
-.tenant-app-shell .rounded-xl {
-  border-radius: 0.5rem;
-}
-
-.tenant-app-shell .rounded-lg {
-  border-radius: 0.4rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025);
 }
 
 .safe-mobile-table {
