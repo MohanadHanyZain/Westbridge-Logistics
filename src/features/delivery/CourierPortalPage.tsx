@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
 import {BarcodeScanDialog} from '@/components/ui/BarcodeScanDialog';
 import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
+import {PushNotificationCard} from '@/components/common/PushNotificationCard';
 import {LoadingOverlay, LoadingState} from '@/components/ui/LoadingState';
 import {listExceptionReasons} from '@/features/definitions/definitionsService';
 import {DeliveryExecutionModal} from '@/features/delivery/DeliveryExecutionModal';
@@ -590,6 +591,8 @@ export function CourierPortalPage() {
           </div>
         </div>
       </section>
+
+      <PushNotificationCard tenantId={tenant.id} />
 
       {offlineNotice ? (
         <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">

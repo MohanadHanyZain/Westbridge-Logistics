@@ -1,0 +1,224 @@
+// Drains the Web Push queue.
+//
+// Every new row in public.notifications queues one 'webpush' delivery when the
+// recipient has an active device. This endpoint sends those pending deliveries
+// with VAPID and marks each one sent, failed or skipped.
+//
+// Call it from a scheduler (Vercel Cron, Supabase pg_cron, or any cron job):
+//   GET /api/push-dispatch   with header  x-push-secret: <PUSH_DISPATCH_SECRET>
+//
+// Env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, VAPID_PUBLIC_KEY,
+//           VAPID_PRIVATE_KEY, VAPID_SUBJECT, PUSH_DISPATCH_SECRET.
+
+import webpush from 'web-push';
+
+const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const BATCH_SIZE = 50;
+
+function supabaseBase() {
+  return String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+}
+
+function serviceKey() {
+  return String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || '').trim();
+}
+
+async function rest(path, options = {}) {
+  const key = serviceKey();
+  const response = await fetch(`${supabaseBase()}/rest/v1/${path}`, {
+    ...options,
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
+    },
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`Supabase ${response.status}: ${text.slice(0, 200)}`);
+  }
+  if (response.status === 204) return null;
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+function authorized(req) {
+  const secret = String(process.env.PUSH_DISPATCH_SECRET || '').trim();
+  const cronSecret = String(process.env.CRON_SECRET || '').trim();
+  const header = String(req.headers['x-push-secret'] || '').trim();
+  const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (secret && (header === secret || bearer === secret)) return true;
+  if (cronSecret && bearer === cronSecret) return true;
+  return false;
+}
+
+function deliveryPayload(note) {
+  return JSON.stringify({
+    title: note.title || 'إشعار جديد',
+    body: note.body || '',
+    url: note.action_path || '/',
+  });
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    res.status(405).json({error: 'method_not_allowed'});
+    return;
+  }
+
+  if (!process.env.PUSH_DISPATCH_SECRET && !process.env.CRON_SECRET) {
+    res.status(503).json({error: 'dispatch_secret_missing'});
+    return;
+  }
+
+  if (!authorized(req)) {
+    res.status(401).json({error: 'unauthorized'});
+    return;
+  }
+
+  const publicKey = String(process.env.VAPID_PUBLIC_KEY || '').trim();
+  const privateKey = String(process.env.VAPID_PRIVATE_KEY || '').trim();
+  const subject = String(process.env.VAPID_SUBJECT || 'mailto:admin@example.com').trim();
+
+  if (!supabaseBase() || !serviceKey() || !publicKey || !privateKey) {
+    res.status(503).json({error: 'push_not_configured'});
+    return;
+  }
+
+  webpush.setVapidDetails(subject, publicKey, privateKey);
+
+  let deliveries;
+  try {
+    deliveries = await rest(
+      'notification_deliveries?select=id,tenant_id,notification_id&channel=eq.webpush&status=eq.pending&order=created_at.asc&limit=' +
+        BATCH_SIZE,
+    );
+  } catch (error) {
+    res.status(500).json({error: 'queue_read_failed', message: String(error.message || error)});
+    return;
+  }
+
+  if (!Array.isArray(deliveries) || deliveries.length === 0) {
+    res.status(200).json({processed: 0, sent: 0, failed: 0, skipped: 0});
+    return;
+  }
+
+  const notificationIds = [...new Set(deliveries.map((row) => row.notification_id))];
+  let notifications;
+  try {
+    notifications = await rest(
+      `notifications?select=id,tenant_id,recipient_user_id,title,body,action_path,created_at&id=in.(${notificationIds.join(',')})`,
+    );
+  } catch (error) {
+    res.status(500).json({error: 'notification_read_failed', message: String(error.message || error)});
+    return;
+  }
+
+  const notes = new Map((notifications || []).map((row) => [row.id, row]));
+  const userIds = [...new Set([...notes.values()].map((row) => row.recipient_user_id).filter(Boolean))];
+
+  let subscriptions = [];
+  if (userIds.length > 0) {
+    try {
+      subscriptions = await rest(
+        `push_subscriptions?select=id,tenant_id,user_id,endpoint,p256dh,auth,failure_count&is_active=eq.true&user_id=in.(${userIds.join(',')})`,
+      );
+    } catch (error) {
+      res.status(500).json({error: 'subscription_read_failed', message: String(error.message || error)});
+      return;
+    }
+  }
+
+  const byUser = new Map();
+  for (const sub of subscriptions || []) {
+    const list = byUser.get(sub.user_id) || [];
+    list.push(sub);
+    byUser.set(sub.user_id, list);
+  }
+
+  let sent = 0;
+  let failed = 0;
+  let skipped = 0;
+
+  for (const delivery of deliveries) {
+    const note = notes.get(delivery.notification_id);
+    const subs = note ? byUser.get(note.recipient_user_id) || [] : [];
+    const attemptedAt = new Date().toISOString();
+
+    if (!note) {
+      await rest(`notification_deliveries?id=eq.${delivery.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({status: 'skipped', attempted_at: attemptedAt, error_message: 'notification missing'}),
+      }).catch(() => undefined);
+      skipped += 1;
+      continue;
+    }
+
+    const age = Date.now() - new Date(note.created_at || attemptedAt).getTime();
+    if (age > MAX_AGE_MS || subs.length === 0) {
+      await rest(`notification_deliveries?id=eq.${delivery.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'skipped',
+          attempted_at: attemptedAt,
+          error_message: subs.length === 0 ? 'no active device' : 'expired',
+        }),
+      }).catch(() => undefined);
+      skipped += 1;
+      continue;
+    }
+
+    const payload = deliveryPayload(note);
+    let deliveredTo = 0;
+    const errors = [];
+
+    for (const sub of subs) {
+      try {
+        await webpush.sendNotification(
+          {
+            endpoint: sub.endpoint,
+            keys: {p256dh: sub.p256dh, auth: sub.auth},
+          },
+          payload,
+          {TTL: 86400, urgency: 'high'},
+        );
+        deliveredTo += 1;
+        await rest(`push_subscriptions?id=eq.${sub.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({last_success_at: attemptedAt, failure_count: 0}),
+        }).catch(() => undefined);
+      } catch (error) {
+        const statusCode = Number(error?.statusCode || 0);
+        errors.push(`${statusCode || 'error'}`);
+        if (statusCode === 404 || statusCode === 410) {
+          await rest(`push_subscriptions?id=eq.${sub.id}`, {method: 'DELETE'}).catch(() => undefined);
+        } else {
+          await rest(`push_subscriptions?id=eq.${sub.id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({failure_count: Number(sub.failure_count || 0) + 1}),
+          }).catch(() => undefined);
+        }
+      }
+    }
+
+    await rest(`notification_deliveries?id=eq.${delivery.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: deliveredTo > 0 ? 'sent' : 'failed',
+        attempted_at: attemptedAt,
+        provider_ref: deliveredTo > 0 ? `webpush:${deliveredTo}` : null,
+        error_message: errors.length > 0 ? errors.join(',').slice(0, 300) : null,
+      }),
+    }).catch(() => undefined);
+
+    if (deliveredTo > 0) sent += 1;
+    else failed += 1;
+  }
+
+  res.status(200).json({processed: deliveries.length, sent, failed, skipped});
+}

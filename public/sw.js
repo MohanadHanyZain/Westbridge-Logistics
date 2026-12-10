@@ -79,8 +79,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
-      icon: '/assets/icon-192.png',
-      badge: '/assets/icon-192.png',
+      icon: payload.icon || '/assets/icon-192.png',
+      badge: payload.badge || '/assets/icon-192.png',
       data: {url: payload.url || '/'},
       dir: 'rtl',
       lang: 'ar',
