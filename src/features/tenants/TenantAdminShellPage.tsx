@@ -326,6 +326,22 @@ export function TenantAdminShellPage() {
     };
   }, [tenantId, activeMembership?.user_id, isCourierPortalPath]);
 
+  // Drain the Web Push queue while someone has the app open, so a new
+  // notification reaches the device even when no cron job runs. This effect
+  // stays above the early returns below, or the hook order breaks.
+  useEffect(() => {
+    void flushPushQueue();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void flushPushQueue();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = window.setInterval(onVisible, 60000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(timer);
+    };
+  }, []);
+
   const roleKey = activeMembership?.role_key ?? '';
   const isCourierAccount =
     activeMembership?.account_subject_type === AccountSubjectType.COURIER ||
@@ -619,21 +635,6 @@ export function TenantAdminShellPage() {
   const roleLabel = isClientAccount ? 'بوابة العميل' : isCourierAccount ? 'بوابة المندوب' : 'لوحة الشركة';
   const displayName = profile?.display_name?.trim() || activeMembership.username;
   const avatar = profile?.avatar_path ?? null;
-
-  // Drain the Web Push queue while someone has the app open, so a new
-  // notification reaches the device even when no cron job runs.
-  useEffect(() => {
-    void flushPushQueue();
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void flushPushQueue();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    const timer = window.setInterval(onVisible, 60000);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisible);
-      window.clearInterval(timer);
-    };
-  }, []);
 
   const avatarMark = (size = 'h-9 w-9') =>
     avatar ? (
