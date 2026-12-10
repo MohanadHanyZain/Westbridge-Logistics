@@ -113,6 +113,57 @@ export async function enablePush(tenantId: string): Promise<PushState> {
   return 'on';
 }
 
+async function accessToken(): Promise<string | null> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+  const {data} = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+/**
+ * Ask the server to send the queued Web Push messages now. The app calls this
+ * when it opens and every minute, so a new notification reaches the device
+ * even when no cron job runs.
+ */
+export async function flushPushQueue(): Promise<void> {
+  try {
+    const token = await accessToken();
+    if (!token) return;
+    await fetch('/api/push-dispatch', {
+      headers: {Authorization: `Bearer ${token}`},
+      cache: 'no-store',
+    });
+  } catch {
+    // Offline: the next call sends the queue.
+  }
+}
+
+interface TestPushResult {
+  readonly ok: boolean;
+  readonly detail: string;
+}
+
+/** Send one test push to the devices of the signed-in user. */
+export async function sendTestPush(tenantId: string): Promise<TestPushResult> {
+  const token = await accessToken();
+  if (!token) return {ok: false, detail: 'سجّل الدخول أولًا.'};
+  const response = await fetch(
+    `/api/push-dispatch?test=1&tenant=${encodeURIComponent(tenantId)}`,
+    {headers: {Authorization: `Bearer ${token}`}, cache: 'no-store'},
+  );
+  const data = (await response.json().catch(() => null)) as
+    | {sent?: number; failed?: number; skipped?: number; error?: string}
+    | null;
+  if (!response.ok) {
+    return {ok: false, detail: `فشل الإرسال: ${data?.error ?? response.status}`};
+  }
+  const sent = Number(data?.sent ?? 0);
+  const skipped = Number(data?.skipped ?? 0);
+  if (sent > 0) return {ok: true, detail: 'تم إرسال الإشعار التجريبي إلى هذا الجهاز.'};
+  if (skipped > 0) return {ok: false, detail: 'لم يُرسل: لا يوجد جهاز مسجل لهذا الحساب.'};
+  return {ok: false, detail: 'لم يُرسل: لم يصل الإشعار إلى الجهاز. تحقق من إعدادات الخادم.'};
+}
+
 export async function disablePush(): Promise<PushState> {
   if (!pushSupported()) return 'unsupported';
 

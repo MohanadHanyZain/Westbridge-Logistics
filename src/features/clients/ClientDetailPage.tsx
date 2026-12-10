@@ -2,6 +2,7 @@ import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {Link, useParams} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
+import {isStorageModuleEnabled} from '@/config/features';
 import {
   deleteClientAddress,
   deletePriceExemption,
@@ -273,6 +274,7 @@ export function ClientDetailPage() {
         </div>
       )}
 
+      {isStorageModuleEnabled ? (
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
         <div>
           <h2 className="text-sm font-semibold text-slate-900">موديول التخزين</h2>
@@ -292,6 +294,7 @@ export function ClientDetailPage() {
           {client.storage_enabled ? 'إيقاف التخزين' : 'تفعيل التخزين'}
         </button>
       </section>
+      ) : null}
 
       {tab === 'overview' && (
         <section className="grid grid-cols-1 gap-6 rounded-xl border border-slate-200 bg-white p-6 md:grid-cols-2">

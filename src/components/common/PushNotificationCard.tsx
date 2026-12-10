@@ -1,6 +1,13 @@
 import {useEffect, useState} from 'react';
 import {BellRing, BellOff, Loader2} from 'lucide-react';
-import {disablePush, enablePush, getPushState, pushSupported, type PushState} from '@/lib/pwa/push';
+import {
+  disablePush,
+  enablePush,
+  getPushState,
+  pushSupported,
+  sendTestPush,
+  type PushState,
+} from '@/lib/pwa/push';
 
 interface PushNotificationCardProps {
   readonly tenantId: string;
@@ -13,6 +20,7 @@ interface PushNotificationCardProps {
 export function PushNotificationCard({tenantId}: PushNotificationCardProps) {
   const [state, setState] = useState<PushState>('unsupported');
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,6 +70,19 @@ export function PushNotificationCard({tenantId}: PushNotificationCardProps) {
     }
   };
 
+  const handleTest = async () => {
+    setTesting(true);
+    setMessage(null);
+    try {
+      const result = await sendTestPush(tenantId);
+      setMessage(result.detail);
+    } catch {
+      setMessage('تعذر إرسال الإشعار التجريبي.');
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const isOn = state === 'on';
 
   return (
@@ -88,6 +109,18 @@ export function PushNotificationCard({tenantId}: PushNotificationCardProps) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+      {isOn ? (
+        <button
+          type="button"
+          onClick={() => void handleTest()}
+          disabled={testing}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        >
+          {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+          إشعار تجريبي
+        </button>
+      ) : null}
       <button
         type="button"
         onClick={() => void handleClick()}
@@ -101,6 +134,7 @@ export function PushNotificationCard({tenantId}: PushNotificationCardProps) {
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
         <span>{isOn ? 'إيقاف' : 'تشغيل الإشعارات'}</span>
       </button>
+      </div>
     </div>
   );
 }

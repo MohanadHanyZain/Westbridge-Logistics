@@ -83,6 +83,7 @@ import {TenantPrivacyPage} from '@/features/tenants/TenantPrivacyPage';
 import {AuthProvider} from '@/lib/auth';
 import {TenantRuntimeProvider} from '@/lib/tenant/TenantRuntimeContext';
 import {getActiveTenantSlug} from '@/lib/tenant/runtimeState';
+import {isStorageModuleEnabled} from '@/config/features';
 
 function ClientPortalEntryRedirect() {
   const {companySlug = ''} = useParams();
@@ -158,15 +159,19 @@ function tenantAppChildRoutes() {
       <Route path="accounting/journal-entries" element={<JournalEntriesPage />} />
       <Route path="accounting/trial-balance" element={<TrialBalancePage />} />
       <Route path="accounting/account-statement" element={<AccountStatementPage />} />
-      <Route path="storage/products" element={<StorageProductsPage />} />
-      <Route path="storage/receipts" element={<StorageDocumentsPage documentType="receipt" />} />
-      <Route path="storage/returns" element={<StorageDocumentsPage documentType="client_return" />} />
-      <Route path="storage/transfers-out" element={<StorageDocumentsPage documentType="transfer_out" />} />
-      <Route path="storage/transfers-in" element={<StorageDocumentsPage documentType="transfer_in" />} />
-      <Route path="storage/movements" element={<StorageMovementsPage />} />
-      <Route path="storage/discharge" element={<StorageDischargePage />} />
-      <Route path="storage/pickups" element={<StoragePickupRequestsPage />} />
-      <Route path="portal/storage" element={<ClientStoragePickupPage />} />
+      {isStorageModuleEnabled ? (
+        <>
+          <Route path="storage/products" element={<StorageProductsPage />} />
+          <Route path="storage/receipts" element={<StorageDocumentsPage documentType="receipt" />} />
+          <Route path="storage/returns" element={<StorageDocumentsPage documentType="client_return" />} />
+          <Route path="storage/transfers-out" element={<StorageDocumentsPage documentType="transfer_out" />} />
+          <Route path="storage/transfers-in" element={<StorageDocumentsPage documentType="transfer_in" />} />
+          <Route path="storage/movements" element={<StorageMovementsPage />} />
+          <Route path="storage/discharge" element={<StorageDischargePage />} />
+          <Route path="storage/pickups" element={<StoragePickupRequestsPage />} />
+          <Route path="portal/storage" element={<ClientStoragePickupPage />} />
+        </>
+      ) : null}
       <Route path="support/departments" element={<SupportDepartmentsPage />} />
       <Route path="support/teams" element={<SupportTeamsPage />} />
       <Route path="support/tickets" element={<SupportTicketsPage />} />

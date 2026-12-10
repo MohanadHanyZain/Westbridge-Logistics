@@ -1,10 +1,10 @@
 import {useEffect, useState} from 'react';
 import {
-  isStandaloneApp,
   promptInstall,
   subscribeToInstallAvailability,
+  wasAppInstalled,
 } from '@/lib/pwa/tenantPwa';
-import {Download, Smartphone} from 'lucide-react';
+import {Check, Download, Smartphone} from 'lucide-react';
 
 interface InstallAppSectionProps {
   readonly appName: string;
@@ -15,23 +15,34 @@ interface InstallAppSectionProps {
 }
 
 /**
- * Slim install band for the company website: the logo, the app name and one
- * button. The button opens the real browser install sheet at once. The band
- * shows no instructions and no status text, and it hides inside the app.
+ * Install band for the company website. The band stays on the page after the
+ * app is installed; then the button shows that the app is on the device.
  */
 export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', order}: InstallAppSectionProps) {
   const [installable, setInstallable] = useState(false);
-  const [runningAsApp, setRunningAsApp] = useState(false);
+  const [installed, setInstalled] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setRunningAsApp(isStandaloneApp());
-    const unsubscribe = subscribeToInstallAvailability(setInstallable);
+    setInstalled(wasAppInstalled());
+    const unsubscribe = subscribeToInstallAvailability((available) => {
+      setInstallable(available);
+      setInstalled((previous) => previous || wasAppInstalled());
+    });
     return () => unsubscribe();
   }, []);
 
-  // The band shows only when the browser really offers an install prompt, so
-  // the button always opens the native install sheet and never a dead end.
-  if (runningAsApp || !installable) return null;
+  const handleInstall = async () => {
+    setMessage(null);
+    const outcome = await promptInstall();
+    if (outcome === 'accepted') {
+      setInstalled(true);
+      return;
+    }
+    if (outcome === 'unavailable') {
+      setMessage('افتح الموقع في Chrome أو Safari ثم اختر «إضافة إلى الشاشة الرئيسية».');
+    }
+  };
 
   return (
     <section
@@ -48,20 +59,33 @@ export function InstallAppSection({appName, logoUrl, primaryColor = '#2876D2', o
               <Smartphone className="h-5 w-5 text-white/80" />
             )}
           </span>
-          <p className="truncate text-sm font-bold text-white">
-            {appName}
-          </p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold text-white">{appName}</p>
+            {installed ? (
+              <p className="text-[11px] font-semibold text-emerald-300">التطبيق مثبّت على هذا الجهاز.</p>
+            ) : message ? (
+              <p className="text-[11px] font-semibold text-white/70">{message}</p>
+            ) : null}
+          </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void promptInstall()}
-          className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition-opacity hover:opacity-90"
-          style={{boxShadow: `0 0 0 1px ${primaryColor}`}}
-        >
-          <Download className="h-3.5 w-3.5" />
-          تحميل التطبيق
-        </button>
+        {installed ? (
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-emerald-400/40 bg-emerald-400/10 px-4 py-2.5 text-xs font-bold text-emerald-200">
+            <Check className="h-3.5 w-3.5" />
+            التطبيق مثبّت
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void handleInstall()}
+            disabled={!installable}
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-xs font-bold text-slate-900 transition-opacity hover:opacity-90 disabled:opacity-60"
+            style={{boxShadow: `0 0 0 1px ${primaryColor}`}}
+          >
+            <Download className="h-3.5 w-3.5" />
+            تحميل التطبيق
+          </button>
+        )}
       </div>
     </section>
   );

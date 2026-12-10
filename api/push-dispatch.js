@@ -55,6 +55,30 @@ function authorized(req) {
   return false;
 }
 
+function anonKey() {
+  return String(
+    process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '',
+  ).trim();
+}
+
+/** Check a Supabase access token and return its user. */
+async function userFromToken(token) {
+  const base = supabaseBase();
+  if (!base || !token) return null;
+  const key = anonKey() || serviceKey();
+  if (!key) return null;
+  try {
+    const response = await fetch(`${base}/auth/v1/user`, {
+      headers: {apikey: key, Authorization: `Bearer ${token}`},
+    });
+    if (!response.ok) return null;
+    const user = await response.json();
+    return user && user.id ? user : null;
+  } catch {
+    return null;
+  }
+}
+
 function deliveryPayload(note) {
   return JSON.stringify({
     title: note.title || 'إشعار جديد',
@@ -71,14 +95,18 @@ export default async function handler(req, res) {
     return;
   }
 
-  if (!process.env.PUSH_DISPATCH_SECRET && !process.env.CRON_SECRET) {
-    res.status(503).json({error: 'dispatch_secret_missing'});
-    return;
-  }
+  const secretOk = authorized(req);
 
-  if (!authorized(req)) {
-    res.status(401).json({error: 'unauthorized'});
-    return;
+  // A signed-in user may also drain the queue. The app calls this when it
+  // opens, so a push goes out even when no cron job runs.
+  let caller = null;
+  if (!secretOk) {
+    const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+    caller = bearer ? await userFromToken(bearer) : null;
+    if (!caller) {
+      res.status(401).json({error: 'unauthorized'});
+      return;
+    }
   }
 
   const publicKey = String(process.env.VAPID_PUBLIC_KEY || '').trim();
@@ -92,6 +120,36 @@ export default async function handler(req, res) {
 
   webpush.setVapidDetails(subject, publicKey, privateKey);
 
+  const url = new URL(req.url || '/', 'http://localhost');
+
+  // ?test=1 sends one test notification to the devices of the signed-in user.
+  if (url.searchParams.get('test') === '1') {
+    const tenantId = String(url.searchParams.get('tenant') || '').trim();
+    if (!caller || !tenantId) {
+      res.status(400).json({error: 'login_required'});
+      return;
+    }
+    try {
+      await rest('notifications', {
+        method: 'POST',
+        headers: {Prefer: 'return=minimal'},
+        body: JSON.stringify([
+          {
+            tenant_id: tenantId,
+            recipient_user_id: caller.id,
+            category: 'system',
+            title: 'إشعار تجريبي',
+            body: 'الإشعارات تعمل على هذا الجهاز.',
+            action_path: '/',
+          },
+        ]),
+      });
+    } catch (error) {
+      res.status(500).json({error: 'test_insert_failed', message: String(error.message || error)});
+      return;
+    }
+  }
+
   let deliveries;
   try {
     deliveries = await rest(
@@ -104,7 +162,7 @@ export default async function handler(req, res) {
   }
 
   if (!Array.isArray(deliveries) || deliveries.length === 0) {
-    res.status(200).json({processed: 0, sent: 0, failed: 0, skipped: 0});
+    res.status(200).json({processed: 0, sent: 0, failed: 0, skipped: 0, pending: 0});
     return;
   }
 

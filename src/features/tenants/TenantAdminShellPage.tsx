@@ -5,6 +5,8 @@ import {useTenantSlug} from '@/lib/tenant/TenantRuntimeContext';
 import {applyCompanyDocumentMeta} from '@/lib/tenant/documentMeta';
 import {applyTenantPwa} from '@/lib/pwa/tenantPwa';
 import {buildTenantBasePath} from '@/config/brand';
+import {isStorageModuleEnabled} from '@/config/features';
+import {flushPushQueue} from '@/lib/pwa/push';
 import {getMyTenantPermissions} from '@/features/security/securityService';
 import {TenantWorkspaceProvider} from '@/features/tenants/TenantWorkspaceContext';
 import {getTenantCompanyProfile} from '@/features/settings/companyProfileService';
@@ -553,12 +555,16 @@ export function TenantAdminShellPage() {
           icon: ClipboardList,
           items: [{to: `${basePath}/portal/pickups`, label: 'طلبات الالتقاط والعناوين', icon: Truck, end: true}],
         },
-        {
-          id: 'storage',
-          label: 'التخزين',
-          icon: Package,
-          items: [{to: `${basePath}/portal/storage`, label: 'منتجاتي وطلبات الالتقاط', icon: Package, end: true}],
-        },
+        ...(isStorageModuleEnabled
+          ? [
+              {
+                id: 'storage',
+                label: 'التخزين',
+                icon: Package,
+                items: [{to: `${basePath}/portal/storage`, label: 'منتجاتي وطلبات الالتقاط', icon: Package, end: true}],
+              },
+            ]
+          : []),
         {
           id: 'support',
           label: 'الدعم الفني',
@@ -601,7 +607,9 @@ export function TenantAdminShellPage() {
           {id: 'clients', label: 'العملاء', icon: Users, items: clientLinks},
           {id: 'couriers', label: 'مندوبو التوصيل', icon: MapPin, items: courierLinks},
           {id: 'accounting', label: 'الحسابات', icon: Scale, items: accountingLinks},
-          {id: 'storage', label: 'التخزين', icon: Package, items: storageLinks},
+          ...(isStorageModuleEnabled
+            ? [{id: 'storage', label: 'التخزين', icon: Package, items: storageLinks}]
+            : []),
           {id: 'support', label: 'الدعم الفني', icon: MessagesSquare, items: supportLinks},
           {id: 'requests', label: 'طلبات العملاء', icon: ClipboardList, items: requestLinks},
           {id: 'definitions', label: 'التعريفات الأساسية', icon: Building2, items: definitionLinks},
@@ -611,6 +619,21 @@ export function TenantAdminShellPage() {
   const roleLabel = isClientAccount ? 'بوابة العميل' : isCourierAccount ? 'بوابة المندوب' : 'لوحة الشركة';
   const displayName = profile?.display_name?.trim() || activeMembership.username;
   const avatar = profile?.avatar_path ?? null;
+
+  // Drain the Web Push queue while someone has the app open, so a new
+  // notification reaches the device even when no cron job runs.
+  useEffect(() => {
+    void flushPushQueue();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void flushPushQueue();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = window.setInterval(onVisible, 60000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(timer);
+    };
+  }, []);
 
   const avatarMark = (size = 'h-9 w-9') =>
     avatar ? (
@@ -865,49 +888,9 @@ export function TenantAdminShellPage() {
             </div>
           </header>
 
-          <main className={`mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6 ${isClientAccount ? 'pb-24 md:pb-6' : ''}`}>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
             <Outlet />
           </main>
-
-          {isClientAccount ? (
-            <nav
-              aria-label="شريط التنقل السفلي لبوابة العميل"
-              className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden print:hidden"
-            >
-              <div className="grid grid-cols-5">
-                {[
-                  {to: basePath, label: 'الرئيسية', icon: LayoutDashboard, end: true},
-                  {to: `${basePath}/portal/shipments`, label: 'شحناتي', icon: Package},
-                  {to: `${basePath}/portal/pickups`, label: 'الالتقاط', icon: ClipboardList},
-                  {to: `${basePath}/portal/finance`, label: 'المالية', icon: Wallet},
-                  {to: `${basePath}/settings`, label: 'حسابي', icon: CircleUserRound},
-                ].map((tab) => {
-                  const active = tab.end
-                    ? location.pathname === tab.to || location.pathname === `${tab.to}/`
-                    : location.pathname.startsWith(tab.to);
-                  const Icon = tab.icon;
-                  return (
-                    <Link
-                      key={tab.to}
-                      to={tab.to}
-                      className={`flex flex-col items-center gap-1 px-1 py-2 text-[10px] font-bold transition-colors ${
-                        active ? 'text-[var(--tenant-brand)]' : 'text-slate-500'
-                      }`}
-                    >
-                      <span
-                        className={`flex h-8 w-12 items-center justify-center rounded-lg ${
-                          active ? 'bg-[var(--tenant-brand)]/10' : ''
-                        }`}
-                      >
-                        <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.4 : 1.9} />
-                      </span>
-                      {tab.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </nav>
-          ) : null}
 
           <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
             <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>

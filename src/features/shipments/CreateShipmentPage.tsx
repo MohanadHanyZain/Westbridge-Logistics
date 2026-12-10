@@ -2,6 +2,7 @@ import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useMemo, useRef, useState, type FormEvent} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {buildTenantBasePath} from '@/config/brand';
+import {isStorageModuleEnabled} from '@/config/features';
 import * as clientsService from '@/features/clients/clientsService';
 import {
   listBranches,
@@ -515,7 +516,7 @@ export function CreateShipmentPage() {
   useEffect(() => {
     let active = true;
     setStorageLines([]);
-    if (!clientId) {
+    if (!isStorageModuleEnabled || !clientId) {
       setStorageProducts([]);
       return undefined;
     }
@@ -719,6 +720,8 @@ export function CreateShipmentPage() {
       )}
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {isStorageModuleEnabled ? (
+        <>
         <section className="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-12">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -855,6 +858,8 @@ export function CreateShipmentPage() {
               </div>
             </div>
           </div>
+        ) : null}
+        </>
         ) : null}
 
         {/* Main 3 Form Sections */}
