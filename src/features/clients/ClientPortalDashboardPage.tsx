@@ -219,7 +219,7 @@ export function ClientPortalDashboardPage() {
           </Link>
         </div>
         <div className="overflow-x-auto">
-          <table className="shipments-table min-w-full divide-y divide-slate-200 text-right text-xs">
+          <table data-responsive-table="true" className="shipments-table min-w-full divide-y divide-slate-200 text-right text-xs">
             <thead className="bg-[#F8FAFC] text-slate-600">
               <tr>
                 <th className="px-4 py-3 font-semibold">رقم الشحنة</th>
@@ -240,15 +240,15 @@ export function ClientPortalDashboardPage() {
               ) : (
                 recentShipments.map((shipment) => (
                   <tr key={shipment.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-mono-tabular font-semibold text-slate-900">{shipment.shipment_number}</td>
-                    <td className="px-4 py-3 text-slate-800">
+                    <td data-label="رقم الشحنة" className="px-4 py-3 font-mono-tabular font-semibold text-slate-900">{shipment.shipment_number}</td>
+                    <td data-label="المرسل إليه" className="px-4 py-3 text-slate-800">
                       {shipment.recipient_name ?? '—'}
                       <span className="block font-mono-tabular text-[10.5px] text-slate-500">{shipment.recipient_mobile ?? ''}</span>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-slate-800">{SHIPMENT_STATUS_LABELS[shipment.operational_status]}</td>
-                    <td className="px-4 py-3 font-mono-tabular text-slate-700">{Number(shipment.recipient_collect_amount).toFixed(2)}</td>
-                    <td className="px-4 py-3 font-mono-tabular whitespace-nowrap text-slate-500">{formatDateTime(shipment.created_at)}</td>
-                    <td className="px-4 py-3">
+                    <td data-label="الحالة" className="px-4 py-3 font-semibold text-slate-800">{SHIPMENT_STATUS_LABELS[shipment.operational_status]}</td>
+                    <td data-label="التحصيل" className="px-4 py-3 font-mono-tabular text-slate-700">{Number(shipment.recipient_collect_amount).toFixed(2)}</td>
+                    <td data-label="التاريخ" className="px-4 py-3 font-mono-tabular whitespace-nowrap text-slate-500">{formatDateTime(shipment.created_at)}</td>
+                    <td data-label="إجراء" className="px-4 py-3">
                       <button
                         type="button"
                         onClick={() => setTrackingId(shipment.id)}

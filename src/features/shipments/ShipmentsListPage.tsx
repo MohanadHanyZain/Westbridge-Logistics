@@ -673,7 +673,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
 
       {/* Shipments Data Grid */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="min-w-full divide-y divide-slate-200 text-right text-xs">
+        <table data-responsive-table="true" className="min-w-full divide-y divide-slate-200 text-right text-xs">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
               <th className="px-3 py-3 font-medium">
@@ -731,7 +731,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
 
                 return (
                   <tr key={shp.id} className="hover:bg-slate-50/70">
-                    <td className="px-3 py-3">
+                    <td data-label="تحديد" className="px-3 py-3">
                       <input
                         type="checkbox"
                         aria-label={`تحديد ${shp.shipment_number}`}
@@ -741,7 +741,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                       />
                     </td>
 
-                    <td className="px-4 py-3 align-top">
+                    <td data-label="رقم الشحنة والباركود" className="px-4 py-3 align-top">
                       <Link
                         to={`${basePath}/shipments/${shp.id}`}
                         className="font-mono-tabular font-semibold text-slate-900 hover:underline"
@@ -771,12 +771,12 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                       )}
                     </td>
 
-                    <td className="px-4 py-3 align-top font-mono-tabular text-slate-600 whitespace-nowrap">
+                    <td data-label="التاريخ" className="px-4 py-3 align-top font-mono-tabular text-slate-600 whitespace-nowrap">
                       <div>{shp.pickup_date}</div>
                       <div className="mt-0.5 text-[11px] text-slate-400">{formatDateTime(shp.created_at)}</div>
                     </td>
 
-                    <td className="px-4 py-3 align-top">
+                    <td data-label="العميل / الراسل" className="px-4 py-3 align-top">
                       <div className="font-medium text-slate-900">
                         {clientNameMap.get(shp.client_id) ?? 'عميل مسجل'}
                       </div>
@@ -785,7 +785,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3 align-top">
+                    <td data-label="المرسل إليه والوجهة" className="px-4 py-3 align-top">
                       <div className="font-medium text-slate-900">{shp.recipient_name ?? '—'}</div>
                       <div className="mt-0.5 text-[11px] text-slate-500">
                         {destGov} · {destReg}
@@ -795,7 +795,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3 align-top">
+                    <td data-label="الخدمة والدفع" className="px-4 py-3 align-top">
                       <div className="text-slate-900">
                         {serviceNameMap.get(shp.service_id) ?? '—'} · {shp.shipment_type_code}
                       </div>
@@ -804,12 +804,12 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3 align-top font-mono-tabular text-slate-700 whitespace-nowrap">
+                    <td data-label="الوزن والقطع" className="px-4 py-3 align-top font-mono-tabular text-slate-700 whitespace-nowrap">
                       <div>{shp.chargeable_weight_kg} كجم</div>
                       <div className="mt-0.5 text-[11px] text-slate-500">{shp.pieces_count} قطعة</div>
                     </td>
 
-                    <td className="px-4 py-3 align-top font-mono-tabular whitespace-nowrap">
+                    <td data-label="الشحن والتحصيل" className="px-4 py-3 align-top font-mono-tabular whitespace-nowrap">
                       <div className="font-semibold text-slate-900">
                         تحصيل: {Number(shp.recipient_collect_amount).toFixed(2)}
                       </div>
@@ -818,7 +818,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3 align-top whitespace-nowrap">
+                    <td data-label="الحالة" className="px-4 py-3 align-top whitespace-nowrap">
                       <span className={`font-semibold ${getStatusAccentClass(shp.operational_status)}`}>
                         {SHIPMENT_STATUS_LABELS[shp.operational_status]}
                       </span>
@@ -827,7 +827,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3 align-top whitespace-nowrap">
+                    <td data-label="الإجراء" className="px-4 py-3 align-top whitespace-nowrap">
                       <div className="flex flex-wrap items-center gap-1.5">
                         {(preset === 'out-for-delivery' || preset === 'rescheduled') &&
                           (shp.operational_status === 'out_for_delivery' ||
