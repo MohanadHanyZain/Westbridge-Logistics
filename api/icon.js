@@ -15,11 +15,21 @@ function cleanSize(value) {
   return ALLOWED_SIZES.has(size) ? size : 512;
 }
 
-function cleanLogo(value) {
+function originOf(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+  if (!host) return '';
+  return `${proto === 'http' ? 'http' : 'https'}://${host}`;
+}
+
+/** Root-relative logo paths are resolved against the request host. */
+function cleanLogo(value, req) {
   const raw = String(value || '').trim();
   if (!raw) return null;
+  const origin = originOf(req);
   try {
-    const url = new URL(raw);
+    if (raw.startsWith('/')) return origin ? `${origin}${raw}` : null;
+    const url = new URL(raw, origin || undefined);
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
     return url.toString();
   } catch {
@@ -36,7 +46,7 @@ function sendFallback(res) {
 
 export default async function handler(req, res) {
   const size = cleanSize(req.query.size);
-  const logo = cleanLogo(req.query.u);
+  const logo = cleanLogo(req.query.u, req);
   const maskable = String(req.query.pad || '') === '1';
 
   if (!logo) {

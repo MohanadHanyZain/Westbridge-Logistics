@@ -15,41 +15,32 @@ import type {
   PublicTenantInfo,
   SubmitClientRegistrationResult,
 } from '@/types/tenant';
-import {
-  brandCssVars,
-  fontStack,
-  normalizePublicBranding,
-  resolveSections,
-} from '@/features/tenants/brandingService';
+import {brandCssVars, fontStack, normalizePublicBranding} from '@/features/tenants/brandingService';
 import type {
   StorefrontFeature,
-  StorefrontSectionId,
   PublicTenantBranding,
-  StorefrontSocialLink,
   StorefrontLocale,
-  StorefrontPricingRow,
+  StorefrontSocialLink,
 } from '@/types/tenantBranding';
 import {
+  ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   Facebook,
   Globe,
   Instagram,
   Linkedin,
-  LogIn,
   Mail,
   MapPin,
   Menu,
+  MessageCircle,
+  Music2,
   PackageCheck,
   PackageSearch,
   Phone,
-  ChevronLeft,
-  ChevronRight,
-  MessageCircle,
-  Music2,
   ShieldCheck,
-  Star,
-  Twitter,
   Truck,
+  Twitter,
   Wallet,
   Youtube,
   X,
@@ -75,6 +66,10 @@ function socialIcon(platform: StorefrontSocialLink['platform']) {
   return Globe;
 }
 
+function whatsappDigits(value: string | null | undefined): string {
+  return (value ?? '').replace(/\D/g, '');
+}
+
 export function TenantPublicPage() {
   const companySlug = useTenantSlug();
   const navigate = useNavigate();
@@ -88,7 +83,6 @@ export function TenantPublicPage() {
   const [locale, setLocale] = useState<StorefrontLocale>('ar');
   const [trackingCode, setTrackingCode] = useState('');
   const [trackingNotice, setTrackingNotice] = useState<string | null>(null);
-  const [testimonialOffset, setTestimonialOffset] = useState(0);
 
   const [companyName, setCompanyName] = useState('');
   const [contactName, setContactName] = useState('');
@@ -196,6 +190,7 @@ export function TenantPublicPage() {
 
   const basePath = buildTenantBasePath(companySlug);
   const config = branding.storefront_config;
+
   useEffect(() => {
     if (!tenant) return;
     applyTenantPwa({
@@ -208,11 +203,7 @@ export function TenantPublicPage() {
       slug: tenant.slug,
     });
   }, [tenant, branding.logo_path, branding.primary_color, basePath]);
-  const sectionList = useMemo(() => resolveSections(branding), [branding]);
-  const isVisible = (id: StorefrontSectionId) =>
-    sectionList.some((section) => section.id === id && section.visible);
-  const sectionText = (id: StorefrontSectionId) =>
-    sectionList.find((section) => section.id === id)?.text?.trim() ?? '';
+
   const themeVars = useMemo(() => brandCssVars(branding), [branding]);
   const heroImage = branding.hero_image_path || '/assets/hero-template.jpg';
   const text = (ar: string, en: string) => locale === 'ar' ? ar : en;
@@ -295,13 +286,27 @@ export function TenantPublicPage() {
 
   const heroTitle =
     text(config.hero_title_ar, config.hero_title_en) ||
-    text(branding.hero_title ?? '', branding.hero_title ?? '') ||
+    branding.hero_title ||
     text(`مرحبًا بكم في ${tenant.name}`, `Welcome to ${tenant.name}`);
   const heroSubtitle =
     text(config.hero_subtitle_ar, config.hero_subtitle_en) ||
     branding.hero_subtitle ||
     tenant.public_tagline ||
     text('حلول شحن موثوقة وتتبع واضح من الاستلام حتى التسليم.', 'Reliable shipping and clear tracking from pickup to delivery.');
+
+  const supportPhone = tenant.public_support_phone ?? '';
+  const supportEmail = tenant.public_support_email ?? '';
+  const whatsappNumber = whatsappDigits(config.whatsapp_number) || whatsappDigits(supportPhone);
+  const companyAddress = text(config.company_address_ar, config.company_address_en);
+  const mapQuery = config.company_map_query.trim() || companyAddress;
+  const contactAccounts = config.contact_accounts.filter((account) => account.visible);
+  const visibleStats = config.stats.filter((stat) => stat.visible);
+  const visibleFeatures = config.features.filter((feature) => feature.visible);
+  const visibleFaq = config.faq_items.filter((item) => item.visible);
+  const visiblePricing = config.pricing.filter((row) => row.visible);
+  const navLinks = config.nav_links.filter((link) => link.visible);
+
+  const joinSectionVisible = tenant.allow_client_self_registration;
 
   return (
     <div
@@ -310,166 +315,207 @@ export function TenantPublicPage() {
       style={{...themeVars, fontFamily: fontStack(branding.font_family)}}
       className="min-h-screen bg-white text-slate-900"
     >
-      <header
-        className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur"
-        style={{boxShadow: `0 8px 28px ${config.header_shadow_color}${Math.round(config.header_shadow_opacity * 255).toString(16).padStart(2, '0')}`}}
-      >
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      {/* ============ Navbar ============ */}
+      <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:h-[72px]">
           <Link to={basePath || '/'} className="flex min-w-0 items-center gap-3">
             {branding.logo_path ? (
-              <img src={branding.logo_path} alt={tenant.name} className="h-9 max-w-36 w-auto object-contain" />
+              <img src={branding.logo_path} alt={tenant.name} className="h-9 w-auto max-w-40 object-contain" />
             ) : (
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-black" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
+              <span
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-sm font-black"
+                style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}
+              >
                 {tenant.name.slice(0, 2).toUpperCase()}
               </span>
             )}
-            <span className="truncate text-sm font-extrabold sm:text-base">{tenant.name}</span>
+            <span className="truncate text-[15px] font-extrabold tracking-tight">{tenant.name}</span>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label={text('القائمة الرئيسية', 'Main navigation')}>
-            {config.nav_links.filter((link) => link.visible).map((link) => (
-              <a key={link.id} href={link.url} className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-950">
+          <nav className="hidden items-center gap-0.5 lg:flex" aria-label={text('القائمة الرئيسية', 'Main navigation')}>
+            {navLinks.map((link) => (
+              <a
+                key={link.id}
+                href={link.url}
+                className="rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950"
+              >
                 {text(link.label_ar, link.label_en)}
               </a>
             ))}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => changeLocale(locale === 'ar' ? 'en' : 'ar')}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-700"
+              className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11.5px] font-bold text-slate-700 transition-colors hover:border-slate-300"
               aria-label={locale === 'ar' ? 'Switch to English' : 'التبديل للعربية'}
             >
-              <span aria-hidden="true">{locale === 'ar' ? '🇺🇸' : '🇪🇬'}</span>
+              <Globe className="h-3.5 w-3.5" />
               <span>{locale === 'ar' ? 'EN' : 'AR'}</span>
             </button>
-            <Link
-              to={`${basePath}/login`}
-              className="hidden items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold sm:inline-flex"
+            {joinSectionVisible ? (
+              <a
+                href="#join"
+                className="hidden h-9 items-center rounded-lg border border-slate-200 px-3.5 text-[12px] font-bold text-slate-800 transition-colors hover:border-slate-900 hover:text-slate-950 sm:inline-flex"
+              >
+                {text('انضم معنا', 'Join us')}
+              </a>
+            ) : null}
+            <a
+              href="#tracking-inline"
+              className="hidden h-9 items-center gap-1.5 rounded-lg px-3.5 text-[12px] font-bold shadow-sm transition-opacity hover:opacity-90 sm:inline-flex"
               style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}
             >
-              <LogIn className="h-3.5 w-3.5" />
-              {text(config.header_login_label_ar, config.header_login_label_en)}
-            </Link>
-            <button type="button" onClick={() => setMenuOpen((open) => !open)} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 md:hidden" aria-label={text('القائمة', 'Menu')}>
+              <PackageSearch className="h-3.5 w-3.5" />
+              {text('تتبع شحنتك', 'Track shipment')}
+            </a>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 sm:hidden"
+              aria-label={text('القائمة', 'Menu')}
+            >
               {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
+
         {menuOpen && (
-          <nav className="border-t border-slate-100 bg-white px-4 py-3 md:hidden">
-            <div className="mx-auto grid max-w-7xl gap-1">
-              {config.nav_links.filter((link) => link.visible).map((link) => (
-                <a key={link.id} href={link.url} onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          <nav className="border-t border-slate-100 bg-white px-4 pb-4 pt-2 sm:hidden">
+            <div className="mx-auto grid max-w-7xl gap-0.5">
+              {navLinks.map((link) => (
+                <a
+                  key={link.id}
+                  href={link.url}
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
                   {text(link.label_ar, link.label_en)}
                 </a>
               ))}
-              <Link to={`${basePath}/login`} className="mt-1 rounded-lg px-3 py-2.5 text-sm font-bold" style={{color: branding.primary_color}}>
-                {text(config.header_login_label_ar, config.header_login_label_en)}
-              </Link>
+              <a
+                href="#tracking-inline"
+                onClick={() => setMenuOpen(false)}
+                className="mt-2 rounded-lg px-3 py-2.5 text-center text-sm font-bold"
+                style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}
+              >
+                {text('تتبع شحنتك', 'Track shipment')}
+              </a>
+              {joinSectionVisible ? (
+                <a href="#join" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-center text-sm font-bold text-slate-800">
+                  {text('انضم معنا', 'Join us')}
+                </a>
+              ) : null}
             </div>
           </nav>
         )}
       </header>
 
-      <main
-        className={`flex flex-col storefront-spacing-${config.section_spacing} storefront-animation-${config.content_animation}`}
-      >
-        {isVisible('hero') && (
-          <section
-            id="hero"
-            data-storefront-reveal
-            style={{order: 10}}
-            className={config.hero_layout === 'background'
-              ? 'relative isolate overflow-hidden'
-              : 'border-b border-slate-100 bg-slate-50'}
-          >
-            {config.hero_layout === 'background' ? (
-              <div
-                className="relative min-h-[520px]"
-                style={{
-                  backgroundColor: config.hero_overlay_color,
-                  minHeight: config.hero_height === 'large' ? 520 : 420,
-                  backgroundImage: `linear-gradient(rgba(11,18,32,${config.hero_overlay_opacity}),rgba(11,18,32,${config.hero_overlay_opacity})), url(${heroImage})`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                }}
-              >
-                <div
-                  className={`mx-auto flex max-w-7xl items-center px-4 py-16 text-white sm:px-6 ${config.hero_text_align === 'center' ? 'justify-center' : ''}`}
-                  style={{minHeight: config.hero_height === 'large' ? 520 : 420}}
+      <main className="flex flex-col">
+        {/* ============ Hero ============ */}
+        <section
+          id="hero"
+          data-storefront-reveal
+          className="relative isolate overflow-hidden"
+          style={{
+            backgroundColor: config.hero_overlay_color,
+            backgroundImage: `linear-gradient(100deg, rgba(11,18,32,${Math.min(0.94, config.hero_overlay_opacity + 0.28)}) 0%, rgba(11,18,32,${config.hero_overlay_opacity}) 58%, rgba(11,18,32,${Math.max(0.3, config.hero_overlay_opacity - 0.2)}) 100%), url(${heroImage})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+        >
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24 lg:py-28">
+            <div className="max-w-2xl text-white">
+              <h1 className="text-[2.1rem] font-extrabold leading-[1.16] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+                {heroTitle}
+              </h1>
+              <p className="mt-5 max-w-xl text-[15px] leading-8 text-white/75 sm:text-lg">{heroSubtitle}</p>
+
+              {/* Inline tracking */}
+              <div id="tracking-inline" className="mt-8 max-w-xl scroll-mt-28">
+                <form onSubmit={handleTrack} className="flex flex-col gap-2 rounded-2xl bg-white/10 p-2.5 backdrop-blur-md sm:flex-row">
+                  <div className="relative flex-1">
+                    <PackageSearch className="pointer-events-none absolute end-3 top-3.5 h-4 w-4 text-white/50" />
+                    <input
+                      value={trackingCode}
+                      onChange={(event) => setTrackingCode(event.target.value)}
+                      placeholder={text(config.tracking_placeholder_ar, config.tracking_placeholder_en)}
+                      aria-label={text('رقم الشحنة أو البوليصة', 'Shipment or waybill number')}
+                      dir="ltr"
+                      className="h-11 w-full rounded-xl border border-white/20 bg-white/95 pe-10 ps-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-white"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="h-11 shrink-0 rounded-xl px-5 text-sm font-bold transition-opacity hover:opacity-90"
+                    style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}
+                  >
+                    {text(config.tracking_button_ar, config.tracking_button_en)}
+                  </button>
+                </form>
+                {trackingNotice ? (
+                  <p role="status" className="mt-2 text-xs font-semibold text-white/80">{trackingNotice}</p>
+                ) : null}
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <a
+                  href="#join"
+                  className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
                 >
-                  <div className={config.hero_text_align === 'center' ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'}>
-                    <p className="text-xs font-bold" style={{color: branding.accent_color}}>
-                      {tenant.name}
-                    </p>
-                    <h1 className="mt-4 text-4xl font-extrabold leading-[1.15] sm:text-5xl lg:text-6xl">{heroTitle}</h1>
-                    <p className="mt-5 max-w-xl text-base leading-8 text-white/85 sm:text-lg">{heroSubtitle}</p>
-                    <div className="mt-8 flex flex-wrap gap-3">
-                      <a href="#tracking" className="inline-flex rounded-lg px-5 py-3 text-sm font-bold" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
-                        {text(config.tracking_button_ar, config.tracking_button_en)}
-                      </a>
-                      {config.cta_primary.visible && (
-                        <a href={config.cta_primary.button_url || '#contact'} className="inline-flex rounded-lg border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white">
-                          {text(config.cta_primary.button_label_ar, config.cta_primary.button_label_en)}
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                  {text(config.hero_cta_label_ar, config.hero_cta_label_en)}
+                  <ArrowLeft className="h-4 w-4" />
+                </a>
               </div>
-            ) : (
-              <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:min-h-[520px] lg:grid-cols-2 lg:py-16">
-                <div className={config.hero_layout === 'split-left' ? 'lg:order-2' : ''}>
-                  <p className="text-xs font-bold" style={{color: branding.accent_color}}>{tenant.name}</p>
-                  <h1 className="mt-4 text-4xl font-extrabold leading-[1.15] sm:text-5xl" style={{color: branding.secondary_color}}>{heroTitle}</h1>
-                  <p className="mt-5 max-w-xl text-base leading-8 text-slate-600">{heroSubtitle}</p>
-                  <div className="mt-8 flex flex-wrap gap-3">
-                    <a href="#tracking" className="inline-flex rounded-lg px-5 py-3 text-sm font-bold" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
-                      {text(config.tracking_button_ar, config.tracking_button_en)}
-                    </a>
-                  </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============ Stats ============ */}
+        {visibleStats.length > 0 && (
+          <section data-storefront-reveal className="border-b border-slate-200 bg-white">
+            <div className="mx-auto grid max-w-7xl grid-cols-2 gap-y-6 px-4 py-8 sm:px-6 lg:grid-cols-4">
+              {visibleStats.map((stat) => (
+                <div key={stat.id} className="px-2 text-center lg:px-6">
+                  <p className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl" style={{color: branding.secondary_color}}>
+                    {text(stat.value_ar, stat.value_en)}
+                  </p>
+                  <p className="mt-1 text-[11.5px] font-semibold text-slate-500">{text(stat.label_ar, stat.label_en)}</p>
                 </div>
-                <img
-                  src={heroImage}
-                  alt=""
-                  className={`h-72 w-full rounded-2xl border border-slate-200 object-cover sm:h-96 ${config.hero_layout === 'split-left' ? 'lg:order-1' : ''}`}
-                />
-              </div>
-            )}
+              ))}
+            </div>
           </section>
         )}
 
-        <InstallAppSection
-          appName={tenant.name}
-          logoUrl={branding.logo_path}
-          primaryColor={branding.primary_color}
-          order={15}
-        />
-
-        {config.features_visible && config.features.some((feature) => feature.visible) && (
-          <section id="features" data-storefront-reveal style={{order: 40}} className="border-b border-slate-100 bg-white py-16 sm:py-20">
+        {/* ============ Why us ============ */}
+        {visibleFeatures.length > 0 && (
+          <section id="features" data-storefront-reveal className="bg-slate-50/70 py-16 sm:py-20">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <p className="text-xs font-bold" style={{color: branding.primary_color}}>
-                {text('لماذا نحن', 'Why choose us')}
-              </p>
-              <h2 className="mt-2 text-3xl font-extrabold" style={{color: branding.secondary_color}}>
-                {text('مميزات تشغيل واضحة', 'Clear operational advantages')}
-              </h2>
-              <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {config.features.filter((feature) => feature.visible).map((feature) => {
+              <div className="max-w-2xl">
+                <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl" style={{color: branding.secondary_color}}>
+                  {text('لماذا نحن', 'Why choose us')}
+                </h2>
+                <p className="mt-2 text-sm leading-7 text-slate-600">
+                  {text('أربعة أسباب تجعل الشحن معنا أسهل وأكثر أمانًا.', 'Four reasons that make shipping with us easier and safer.')}
+                </p>
+              </div>
+              <div className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {visibleFeatures.slice(0, 4).map((feature) => {
                   const Icon = featureIcon(feature);
                   return (
                     <article
                       key={feature.id}
-                      className={`storefront-card-${config.card_style} storefront-radius-${config.surface_radius} p-5`}
+                      className="group rounded-2xl border border-slate-200 bg-white p-5 transition-shadow hover:shadow-[0_18px_40px_-32px_rgba(15,23,42,.55)]"
                     >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
+                      <span
+                        className="flex h-11 w-11 items-center justify-center rounded-xl"
+                        style={{backgroundColor: `${branding.primary_color}14`, color: branding.primary_color}}
+                      >
                         <Icon className="h-5 w-5" />
                       </span>
-                      <h3 className="mt-4 text-base font-extrabold text-slate-900">{text(feature.title_ar, feature.title_en)}</h3>
-                      <p className="mt-2 text-sm leading-7 text-slate-600">{text(feature.text_ar, feature.text_en)}</p>
+                      <h3 className="mt-4 text-[15px] font-extrabold text-slate-900">{text(feature.title_ar, feature.title_en)}</h3>
+                      <p className="mt-2 text-[12.5px] leading-6 text-slate-600">{text(feature.text_ar, feature.text_en)}</p>
                     </article>
                   );
                 })}
@@ -478,232 +524,23 @@ export function TenantPublicPage() {
           </section>
         )}
 
-        {config.testimonials_visible && config.testimonials.some((testimonial) => testimonial.visible) && (
-          <section
-            id="testimonials"
-            data-storefront-reveal
-            style={{order: 50}}
-            className="border-b border-slate-100 bg-slate-50 py-16 sm:py-20"
-          >
+        {/* ============ Pricing (optional) ============ */}
+        {config.pricing_visible && visiblePricing.length > 0 && (
+          <section id="services-pricing" data-storefront-reveal className="border-b border-slate-200 bg-white py-16 sm:py-20">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-bold" style={{color: branding.primary_color}}>
-                    {text('آراء العملاء', 'Customer reviews')}
-                  </p>
-                  <h2 className="mt-2 text-3xl font-extrabold" style={{color: branding.secondary_color}}>
-                    {text('قصص ثقة وتجارب عملاء', 'Trust and customer experiences')}
-                  </h2>
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <button
-                    type="button"
-                    aria-label={text('آراء سابقة', 'Previous testimonials')}
-                    onClick={() => setTestimonialOffset((current) => Math.max(0, current - 3))}
-                    className="storefront-carousel-button"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={text('آراء التالية', 'Next testimonials')}
-                    onClick={() => setTestimonialOffset((current) =>
-                      Math.min(
-                        Math.max(0, config.testimonials.filter((item) => item.visible).length - 3),
-                        current + 3,
-                      ),
-                    )}
-                    className="storefront-carousel-button"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-              <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {config.testimonials
-                  .filter((testimonial) => testimonial.visible)
-                  .slice(testimonialOffset, testimonialOffset + 3)
-                  .map((testimonial) => (
-                    <article
-                      key={testimonial.id}
-                      className={`storefront-card-${config.card_style} storefront-radius-${config.surface_radius} bg-white p-5`}
-                    >
-                      <div className="flex gap-1" aria-label={`${testimonial.rating} / 5`}>
-                        {Array.from({length: 5}).map((_, index) => (
-                          <Star
-                            key={index}
-                            className={`h-4 w-4 ${index < testimonial.rating ? 'fill-current' : ''}`}
-                            style={{color: branding.accent_color}}
-                          />
-                        ))}
-                      </div>
-                      <blockquote className="mt-4 text-sm leading-7 text-slate-700">
-                        “{text(testimonial.quote_ar, testimonial.quote_en)}”
-                      </blockquote>
-                      <div className="mt-5 flex items-center gap-3">
-                        {testimonial.avatar_path ? (
-                          <img src={testimonial.avatar_path} alt="" className="h-10 w-10 rounded-full object-cover" />
-                        ) : (
-                          <span
-                            className="flex h-10 w-10 items-center justify-center rounded-full text-xs font-black"
-                            style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}
-                          >
-                            {(locale === 'ar' ? testimonial.name_ar : testimonial.name_en).slice(0, 1)}
-                          </span>
-                        )}
-                        <div>
-                          <p className="text-xs font-bold text-slate-900">{text(testimonial.name_ar, testimonial.name_en)}</p>
-                          <p className="mt-0.5 text-[11px] text-slate-500">{text(testimonial.role_ar, testimonial.role_en)}</p>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {config.faq_visible && config.faq_items.some((item) => item.visible) && (
-          <section
-            id="faq"
-            data-storefront-reveal
-            style={{order: 60}}
-            className="border-b border-slate-100 bg-white py-16 sm:py-20"
-          >
-            <div className="mx-auto max-w-4xl px-4 sm:px-6">
-              <p className="text-xs font-bold" style={{color: branding.primary_color}}>
-                {text('الأسئلة الشائعة', 'Frequently asked questions')}
-              </p>
-              <h2 className="mt-2 text-3xl font-extrabold" style={{color: branding.secondary_color}}>
-                {text('إجابات مختصرة قبل أن تبدأ', 'Quick answers before you start')}
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl" style={{color: branding.secondary_color}}>
+                {text('أسعار الشحن حسب المحافظة', 'Shipping rates by governorate')}
               </h2>
-              <div className="mt-7 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200">
-                {config.faq_items.filter((item) => item.visible).map((item) => (
-                  <details key={item.id} className="group px-5 py-4 open:bg-slate-50">
-                    <summary className="cursor-pointer list-none text-sm font-bold text-slate-900">
-                      {text(item.question_ar, item.question_en)}
-                    </summary>
-                    <p className="mt-3 text-sm leading-7 text-slate-600">
-                      {text(item.answer_ar, item.answer_en)}
+              <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {visiblePricing.map((row) => (
+                  <article key={row.id} className="rounded-xl border border-slate-200 p-5">
+                    <p className="text-sm font-extrabold text-slate-900">{text(row.governorate_name_ar, row.governorate_name_en)}</p>
+                    <p className="mt-3 text-2xl font-extrabold" style={{color: branding.primary_color}}>
+                      {row.price.toLocaleString(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US')} {text('ج.م', 'EGP')}
                     </p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {config.cta_primary.visible && (
-          <section id="cta-primary" data-storefront-reveal style={{order: 70}} className="bg-white py-12 sm:py-16">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="grid items-center gap-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-8 lg:grid-cols-2">
-                <div className={config.cta_primary.image_side === 'left' ? 'lg:order-2' : ''}>
-                  <h2 className="text-3xl font-extrabold" style={{color: branding.secondary_color}}>
-                    {text(config.cta_primary.title_ar, config.cta_primary.title_en)}
-                  </h2>
-                  <p className="mt-3 max-w-xl text-sm leading-7 text-slate-600">
-                    {text(config.cta_primary.text_ar, config.cta_primary.text_en)}
-                  </p>
-                  <a href={config.cta_primary.button_url || '#tracking'} className="mt-5 inline-flex rounded-lg px-5 py-3 text-sm font-bold" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
-                    {text(config.cta_primary.button_label_ar, config.cta_primary.button_label_en)}
-                  </a>
-                </div>
-                {config.cta_primary.image_path ? (
-                  <img src={config.cta_primary.image_path} alt="" className={`h-64 w-full rounded-xl object-cover sm:h-72 ${config.cta_primary.image_side === 'left' ? 'lg:order-1' : ''}`} />
-                ) : (
-                  <div className={`flex h-64 items-center justify-center rounded-xl border border-slate-200 bg-white sm:h-72 ${config.cta_primary.image_side === 'left' ? 'lg:order-1' : ''}`}>
-                    <Truck className="h-16 w-16" style={{color: branding.accent_color}} />
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {config.pricing_visible && (
-          <section id="services-pricing" data-storefront-reveal style={{order: 35}} className="border-y border-slate-100 bg-slate-50 py-16 sm:py-20">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <p className="text-xs font-bold" style={{color: branding.primary_color}}>{text('الخدمات والأسعار', 'Services & pricing')}</p>
-              <h2 className="mt-2 text-3xl font-extrabold" style={{color: branding.secondary_color}}>{text('أسعار الشحن حسب المحافظة', 'Shipping rates by governorate')}</h2>
-              {config.pricing.filter((row) => row.visible).length > 0 ? (
-                <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {config.pricing.filter((row: StorefrontPricingRow) => row.visible).map((row) => (
-                    <article key={row.id} className="rounded-xl border border-slate-200 bg-white p-5">
-                      <p className="text-sm font-extrabold text-slate-900">{text(row.governorate_name_ar, row.governorate_name_en)}</p>
-                      <p className="mt-4 text-2xl font-extrabold" style={{color: branding.primary_color}}>{row.price.toLocaleString(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US')} ج.م</p>
-                      <p className="mt-2 text-xs text-slate-500">{text('مدة التوصيل', 'Delivery time')}: {row.delivery_days} {text('يوم', 'days')}</p>
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {governorates.slice(0, 8).map((gov) => (
-                    <article key={gov.id} className="rounded-xl border border-slate-200 bg-white p-5">
-                      <p className="text-sm font-extrabold text-slate-900">{gov.name}</p>
-                      <p className="mt-3 text-xs text-slate-500">{text('يرجى التواصل للاستفسار عن السعر', 'Contact us for the delivery rate')}</p>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-
-        {config.cta_secondary.visible && (
-          <section id="cta-secondary" data-storefront-reveal style={{order: 76}} className="bg-white py-12 sm:py-16">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="grid items-center gap-8 rounded-2xl px-6 py-10 sm:px-10" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
-                <div className={config.cta_secondary.image_path ? 'grid gap-8 lg:grid-cols-2 lg:items-center' : ''}>
-                  <div>
-                    <h2 className="text-3xl font-extrabold">{text(config.cta_secondary.title_ar, config.cta_secondary.title_en)}</h2>
-                    <p className="mt-3 max-w-xl text-sm leading-7 opacity-90">{text(config.cta_secondary.text_ar, config.cta_secondary.text_en)}</p>
-                    <a href={config.cta_secondary.button_url || '#merchant-registration'} className="mt-5 inline-flex rounded-lg bg-white px-5 py-3 text-sm font-bold" style={{color: branding.primary_color}}>
-                      {text(config.cta_secondary.button_label_ar, config.cta_secondary.button_label_en)}
-                    </a>
-                  </div>
-                  {config.cta_secondary.image_path && (
-                    <img src={config.cta_secondary.image_path} alt="" className="h-64 w-full rounded-xl object-cover" />
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {isVisible('tracking') && (
-          <section id="tracking" data-storefront-reveal style={{order: 20}} className="border-y border-slate-100 bg-slate-50 py-14 sm:py-16">
-            <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-              <h2 className="text-3xl font-extrabold" style={{color: branding.secondary_color}}>{text('تتبع الشحنة', 'Track shipment')}</h2>
-              <p className="mt-2 text-sm text-slate-600">{text('أدخل رقم الشحنة أو البوليصة لعرض آخر حالة.', 'Enter your shipment or waybill number to view the latest status.')}</p>
-              <form onSubmit={handleTrack} className="mx-auto mt-6 flex max-w-2xl flex-col gap-2 sm:flex-row">
-                <div className="relative flex-1">
-                  <PackageSearch className="pointer-events-none absolute top-3.5 right-3 h-4 w-4 text-slate-400" />
-                  <input
-                    value={trackingCode}
-                    onChange={(event) => setTrackingCode(event.target.value)}
-                    placeholder={text(config.tracking_placeholder_ar, config.tracking_placeholder_en)}
-                    dir="ltr"
-                    className="h-11 w-full rounded-lg border border-slate-200 bg-white pr-10 pl-3 text-sm outline-none focus:border-slate-400"
-                  />
-                </div>
-                <button type="submit" className="h-11 rounded-lg px-6 text-sm font-bold" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
-                  {text(config.tracking_button_ar, config.tracking_button_en)}
-                </button>
-              </form>
-              {trackingNotice && <p role="status" className="mt-3 text-xs font-semibold text-slate-600">{trackingNotice}</p>}
-            </div>
-          </section>
-        )}
-
-        {isVisible('services') && services.length > 0 && (
-          <section id="services" data-storefront-reveal style={{order: 30}} className="bg-white py-14">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <h2 className="text-2xl font-extrabold" style={{color: branding.secondary_color}}>{text('خدمات الشحن', 'Shipping services')}</h2>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {services.map((service) => (
-                  <article key={service.id} className="rounded-xl border border-slate-200 p-5">
-                    <p className="text-sm font-bold text-slate-900">{service.name}</p>
-                    <p className="mt-2 text-xs text-slate-500">{service.estimated_days_min}–{service.estimated_days_max} {text('يوم عمل', 'working days')}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {text('مدة التوصيل', 'Delivery time')}: {row.delivery_days} {text('يوم', 'days')}
+                    </p>
                   </article>
                 ))}
               </div>
@@ -711,106 +548,115 @@ export function TenantPublicPage() {
           </section>
         )}
 
-        {isVisible('coverage') && governorates.length > 0 && (
-          <section id="coverage" data-storefront-reveal style={{order: 32}} className="bg-slate-50 py-14">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <h2 className="text-2xl font-extrabold" style={{color: branding.secondary_color}}>{text('نطاق التغطية', 'Coverage area')}</h2>
-              <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                {governorates.map((gov) => (
-                  <div key={gov.id} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
-                    <MapPin className="h-3.5 w-3.5" style={{color: branding.accent_color}} />
-                    <span className="truncate">{gov.name}</span>
+        {/* ============ Join / registration ============ */}
+        {joinSectionVisible && (
+          <section id="join" data-storefront-reveal className="scroll-mt-24 bg-white py-16 sm:py-20">
+            <div className="mx-auto max-w-5xl px-4 sm:px-6">
+              <div className="rounded-3xl border border-slate-200 bg-slate-50/60 p-6 sm:p-10">
+                <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl" style={{color: branding.secondary_color}}>
+                  {text('انضم معنا', 'Join us')}
+                </h2>
+                <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-600">
+                  {text('أنشئ حساب شحن جديد وأرسل شحناتك مع فريق الشركة.', 'Create a new shipping account and send your shipments with the company team.')}
+                </p>
+
+                {regResult && (
+                  <div role="status" className="mt-5 flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                    <CheckCircle2 className="h-5 w-5 shrink-0" />
+                    {regResult.auto_approved
+                      ? text(`تم قبول الحساب وتفعيله تلقائيًا بكود (${regResult.client_code ?? '—'}).`, `The account was approved automatically with code (${regResult.client_code ?? '—'}).`)
+                      : text('تم استلام طلب الحساب وهو قيد المراجعة.', 'Your account request was received and is under review.')}
                   </div>
-                ))}
+                )}
+                {regError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{regError}</p>}
+
+                <form onSubmit={handleRegistration} className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <StoreInput label={text('اسم النشاط *', 'Business name *')} value={companyName} onChange={setCompanyName} required />
+                  <StoreInput label={text('اسم المسؤول', 'Contact name')} value={contactName} onChange={setContactName} />
+                  <StoreInput label={text('البريد الإلكتروني *', 'Email *')} value={email} onChange={setEmail} required type="email" dir="ltr" />
+                  <StoreInput label={text('رقم الهاتف / الموبايل *', 'Phone *')} value={phone} onChange={setPhone} required dir="ltr" />
+                  <StoreInput label={text('موبايل إضافي', 'Additional mobile')} value={mobile} onChange={setMobile} dir="ltr" />
+                  <label className="store-label">
+                    {text('المحافظة *', 'Governorate *')}
+                    <select
+                      required
+                      value={governorateId}
+                      onChange={(event) => {
+                        setGovernorateId(event.target.value);
+                        const firstRegion = regions.find((region) => region.governorate_id === event.target.value);
+                        setRegionId(firstRegion?.id ?? '');
+                      }}
+                      className="store-field"
+                    >
+                      {governorates.map((gov) => <option key={gov.id} value={gov.id}>{gov.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="store-label">
+                    {text('المنطقة *', 'Region *')}
+                    <select required value={regionId} onChange={(event) => setRegionId(event.target.value)} className="store-field">
+                      {filteredRegions.map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
+                    </select>
+                  </label>
+                  <StoreInput label={text('عنوان الالتقاط بالتفصيل *', 'Pickup address *')} value={addressLine} onChange={setAddressLine} required className="sm:col-span-2" />
+                  <label className="store-label">
+                    {text('طريقة استلام المستحقات *', 'Payout method *')}
+                    <select value={payoutMethod} onChange={(event) => setPayoutMethod(event.target.value as PayoutMethod)} className="store-field">
+                      <option value="cash">{text('نقدي', 'Cash')}</option>
+                      <option value="bank_transfer">{text('تحويل بنكي', 'Bank transfer')}</option>
+                      <option value="vodafone_cash">Vodafone Cash</option>
+                    </select>
+                  </label>
+                  {payoutMethod === 'bank_transfer' && (
+                    <>
+                      <label className="store-label">{text('اسم البنك', 'Bank')}
+                        <select value={bankName} onChange={(event) => setBankName(event.target.value)} className="store-field">
+                          {EGYPTIAN_BANKS.map((bank) => <option key={bank} value={bank}>{bank}</option>)}
+                        </select>
+                      </label>
+                      <StoreInput label={text('رقم الحساب / IBAN', 'Account / IBAN')} value={bankAccountNumber} onChange={setBankAccountNumber} required dir="ltr" />
+                    </>
+                  )}
+                  {payoutMethod === 'vodafone_cash' && (
+                    <StoreInput label={text('رقم المحفظة', 'Wallet number')} value={walletPhone} onChange={setWalletPhone} required dir="ltr" />
+                  )}
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <button
+                      type="submit"
+                      disabled={submittingReg}
+                      className="h-11 rounded-xl px-6 text-sm font-bold transition-opacity hover:opacity-90 disabled:opacity-60"
+                      style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}
+                    >
+                      {submittingReg ? '...' : text('إنشاء حساب جديد', 'Create a new account')}
+                    </button>
+                  </div>
+                </form>
               </div>
             </div>
           </section>
         )}
 
-        {isVisible('registration') && tenant.allow_client_self_registration && (
-          <section id="merchant-registration" data-storefront-reveal style={{order: 80}} className="bg-white py-16 sm:py-20">
-            <div className="mx-auto max-w-5xl px-4 sm:px-6">
-              <h2 className="text-3xl font-extrabold" style={{color: branding.secondary_color}}>{text('تسجيل التاجر', 'Merchant registration')}</h2>
-              {regResult && (
-                <div role="status" className="mt-5 flex gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-                  <CheckCircle2 className="h-5 w-5 shrink-0" />
-                  {regResult.auto_approved
-                    ? text(`تم قبول وتفعيل ملف التاجر تلقائيًا بكود (${regResult.client_code ?? '—'}).`, `The merchant account was approved automatically with code (${regResult.client_code ?? '—'}).`)
-                    : text('تم استلام طلب التسجيل وقيد المراجعة.', 'Your registration request was received and is under review.')}
-                </div>
-              )}
-              {regError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{regError}</p>}
-              <form onSubmit={handleRegistration} className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <StoreInput label={text('اسم المتجر / النشاط *', 'Store name *')} value={companyName} onChange={setCompanyName} required />
-                <StoreInput label={text('اسم المسؤول', 'Contact name')} value={contactName} onChange={setContactName} />
-                <StoreInput label={text('البريد الإلكتروني *', 'Email *')} value={email} onChange={setEmail} required type="email" dir="ltr" />
-                <StoreInput label={text('رقم الهاتف / الموبايل *', 'Phone *')} value={phone} onChange={setPhone} required dir="ltr" />
-                <StoreInput label={text('موبايل إضافي', 'Additional mobile')} value={mobile} onChange={setMobile} dir="ltr" />
-                <label className="store-label">
-                  {text('المحافظة *', 'Governorate *')}
-                  <select required value={governorateId} onChange={(event) => {
-                    setGovernorateId(event.target.value);
-                    const firstRegion = regions.find((region) => region.governorate_id === event.target.value);
-                    setRegionId(firstRegion?.id ?? '');
-                  }} className="store-field">
-                    {governorates.map((gov) => <option key={gov.id} value={gov.id}>{gov.name}</option>)}
-                  </select>
-                </label>
-                <label className="store-label">
-                  {text('المنطقة *', 'Region *')}
-                  <select required value={regionId} onChange={(event) => setRegionId(event.target.value)} className="store-field">
-                    {filteredRegions.map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
-                  </select>
-                </label>
-                <StoreInput label={text('عنوان الالتقاط بالتفصيل *', 'Pickup address *')} value={addressLine} onChange={setAddressLine} required className="sm:col-span-2" />
-                <label className="store-label">
-                  {text('طريقة استلام المستحقات *', 'Payout method *')}
-                  <select value={payoutMethod} onChange={(event) => setPayoutMethod(event.target.value as PayoutMethod)} className="store-field">
-                    <option value="cash">{text('نقدي', 'Cash')}</option>
-                    <option value="bank_transfer">{text('تحويل بنكي', 'Bank transfer')}</option>
-                    <option value="vodafone_cash">Vodafone Cash</option>
-                  </select>
-                </label>
-                {payoutMethod === 'bank_transfer' && (
-                  <>
-                    <label className="store-label">{text('اسم البنك', 'Bank')}
-                      <select value={bankName} onChange={(event) => setBankName(event.target.value)} className="store-field">
-                        {EGYPTIAN_BANKS.map((bank) => <option key={bank} value={bank}>{bank}</option>)}
-                      </select>
-                    </label>
-                    <StoreInput label={text('رقم الحساب / IBAN', 'Account / IBAN')} value={bankAccountNumber} onChange={setBankAccountNumber} required dir="ltr" />
-                  </>
-                )}
-                {payoutMethod === 'vodafone_cash' && (
-                  <StoreInput label={text('رقم المحفظة', 'Wallet number')} value={walletPhone} onChange={setWalletPhone} required dir="ltr" />
-                )}
-                <div className="sm:col-span-2 lg:col-span-3">
-                  <button type="submit" disabled={submittingReg} className="rounded-lg px-6 py-3 text-sm font-bold disabled:opacity-60" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
-                    {submittingReg ? text('جاري الإرسال...', 'Submitting...') : text('إرسال طلب تسجيل التاجر', 'Submit merchant registration')}
-                  </button>
-                </div>
-              </form>
-            </div>
-          </section>
-        )}
+        {/* ============ App ============ */}
+        <InstallAppSection
+          appName={tenant.name}
+          logoUrl={branding.logo_path}
+          primaryColor={branding.primary_color}
+        />
 
-        {isVisible('about') && sectionText('about') && (
-          <section id="about" data-storefront-reveal style={{order: 65}} className="bg-slate-50 py-14">
-            <div className="mx-auto max-w-5xl px-4 sm:px-6">
-              <h2 className="text-2xl font-extrabold" style={{color: branding.secondary_color}}>{text('عن الشركة', 'About us')}</h2>
-              <p className="mt-4 whitespace-pre-line text-sm leading-8 text-slate-600">{sectionText('about')}</p>
-            </div>
-          </section>
-        )}
-
-        {isVisible('faq') && sectionText('faq') && !config.faq_items.some((item) => item.visible) && (
-          <section id="faq" data-storefront-reveal style={{order: 60}} className="bg-white py-14">
-            <div className="mx-auto max-w-5xl px-4 sm:px-6">
-              <h2 className="text-2xl font-extrabold" style={{color: branding.secondary_color}}>{text('الأسئلة الشائعة', 'Frequently asked questions')}</h2>
-              <div className="mt-5 divide-y divide-slate-200 rounded-xl border border-slate-200">
-                {sectionText('faq').split('\n').filter((line) => line.trim()).map((line) => (
-                  <details key={line} className="px-5 py-4">
-                    <summary className="cursor-pointer text-sm font-bold text-slate-900">{line}</summary>
+        {/* ============ FAQ ============ */}
+        {config.faq_visible && visibleFaq.length > 0 && (
+          <section id="faq" data-storefront-reveal className="border-t border-slate-200 bg-slate-50/70 py-16 sm:py-20">
+            <div className="mx-auto max-w-3xl px-4 sm:px-6">
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl" style={{color: branding.secondary_color}}>
+                {text('الأسئلة الشائعة', 'Frequently asked questions')}
+              </h2>
+              <div className="mt-7 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                {visibleFaq.slice(0, 4).map((item) => (
+                  <details key={item.id} className="group">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[13.5px] font-bold text-slate-900 [&::-webkit-details-marker]:hidden">
+                      {text(item.question_ar, item.question_en)}
+                      <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <p className="px-5 pb-4 text-[12.5px] leading-7 text-slate-600">{text(item.answer_ar, item.answer_en)}</p>
                   </details>
                 ))}
               </div>
@@ -818,120 +664,203 @@ export function TenantPublicPage() {
           </section>
         )}
 
-        {config.custom_sections.filter((section) => section.visible).map((section) => (
-          <section
-            key={section.id}
-            data-storefront-reveal
-            style={{order: 65}}
-            className={
-              section.style === 'dark'
-                ? 'bg-slate-950 py-14 text-white sm:py-16'
-                : section.style === 'brand'
-                  ? 'py-14 sm:py-16'
-                  : section.style === 'surface'
-                    ? 'border-y border-slate-100 bg-slate-50 py-14 sm:py-16'
-                    : 'border-b border-slate-100 bg-white py-14 sm:py-16'
-            }
-          >
-            {section.layout === 'banner' ? (
-              <div
-                className="mx-auto max-w-7xl px-4 sm:px-6"
-                style={section.style === 'brand'
-                  ? {backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)', padding: '2.5rem', borderRadius: '1.25rem'}
-                  : undefined}
-              >
-                <h2 className="text-3xl font-extrabold">{text(section.title_ar, section.title_en)}</h2>
-                <p className="mt-4 max-w-2xl text-sm leading-8 opacity-90">{text(section.text_ar, section.text_en)}</p>
-                {section.button_url && (
-                  <a href={section.button_url} className="mt-5 inline-flex rounded-lg bg-white px-5 py-3 text-sm font-bold" style={{color: branding.primary_color}}>
-                    {text(section.button_label_ar, section.button_label_en)}
-                  </a>
-                )}
+        {/* ============ Services / coverage / custom (optional) ============ */}
+        {services.length > 0 && (
+          <section id="services" data-storefront-reveal className="border-t border-slate-200 bg-white py-14">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6">
+              <h2 className="text-2xl font-extrabold" style={{color: branding.secondary_color}}>{text('خدمات الشحن', 'Shipping services')}</h2>
+              <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {services.map((service) => (
+                  <article key={service.id} className="rounded-xl border border-slate-200 p-5">
+                    <p className="text-sm font-bold text-slate-900">{service.name}</p>
+                    <p className="mt-1 text-xs text-slate-500">{service.estimated_days_min}–{service.estimated_days_max} {text('يوم عمل', 'working days')}</p>
+                  </article>
+                ))}
               </div>
-            ) : section.layout === 'text' ? (
-              <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-                <h2 className="text-3xl font-extrabold" style={{color: section.style === 'dark' ? '#fff' : branding.secondary_color}}>{text(section.title_ar, section.title_en)}</h2>
-                <p className="mt-4 whitespace-pre-line text-sm leading-8 opacity-80">{text(section.text_ar, section.text_en)}</p>
-              </div>
-            ) : section.layout === 'cards' ? (
-              <div className="mx-auto max-w-7xl px-4 sm:px-6">
-                <div className="max-w-2xl">
-                  <h2 className="text-3xl font-extrabold" style={{color: section.style === 'dark' ? '#fff' : branding.secondary_color}}>{text(section.title_ar, section.title_en)}</h2>
-                  <p className="mt-3 text-sm leading-7 opacity-80">{text(section.text_ar, section.text_en)}</p>
-                </div>
-                <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {text(section.text_ar, section.text_en)
-                    .split('\n')
-                    .filter((line) => line.trim())
-                    .map((line) => (
-                      <article key={line} className="rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-[0_12px_35px_-30px_rgba(15,23,42,.5)]">
-                        <span className="mb-3 block h-1 w-10 rounded-full" style={{backgroundColor: branding.primary_color}} />
-                        <p className="text-sm font-semibold leading-7">{line}</p>
-                      </article>
-                    ))}
-                </div>
-              </div>
-            ) : (
-              <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-2">
-              <div className={section.layout === 'split' && section.image_side === 'left' ? 'lg:order-2' : ''}>
-                <h2 className="text-3xl font-extrabold" style={{color: branding.secondary_color}}>{text(section.title_ar, section.title_en)}</h2>
-                <p className="mt-4 whitespace-pre-line text-sm leading-8 text-slate-600">{text(section.text_ar, section.text_en)}</p>
-                {section.button_url && (
-                  <a href={section.button_url} className="mt-5 inline-flex rounded-lg px-5 py-3 text-sm font-bold" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
-                    {text(section.button_label_ar, section.button_label_en)}
-                  </a>
-                )}
-              </div>
-              {section.image_path && (
-                <img src={section.image_path} alt="" className={`h-72 w-full rounded-xl object-cover ${section.image_side === 'left' ? 'lg:order-1' : ''}`} />
-              )}
-              </div>
-            )}
-          </section>
-        ))}
-
-        {isVisible('contact') && (
-          <section id="contact" data-storefront-reveal style={{order: 85}} className="bg-slate-50 py-10">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-5 px-4 text-sm text-slate-600 sm:px-6">
-              {config.contact_accounts.filter((account) => account.visible).map((account) => (
-                <span key={account.id} className="inline-flex items-center gap-2">
-                  {account.kind === 'email' ? <Mail className="h-4 w-4" /> : <Phone className="h-4 w-4" />}
-                  <span>{text(account.label_ar, account.label_en)}: <span dir="ltr">{account.value}</span></span>
-                </span>
-              ))}
-              {!config.contact_accounts.some((account) => account.visible) && tenant.public_support_phone && (
-                <span className="inline-flex items-center gap-2"><Phone className="h-4 w-4" /><span dir="ltr">{tenant.public_support_phone}</span></span>
-              )}
-              {!config.contact_accounts.some((account) => account.visible) && tenant.public_support_email && (
-                <span className="inline-flex items-center gap-2"><Mail className="h-4 w-4" /><span dir="ltr">{tenant.public_support_email}</span></span>
-              )}
             </div>
           </section>
         )}
+
+        {config.custom_sections.filter((section) => section.visible).map((section) => (
+          <section key={section.id} data-storefront-reveal className="border-t border-slate-200 bg-white py-14 sm:py-16">
+            <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-2">
+              <div className={section.image_side === 'left' ? 'lg:order-2' : ''}>
+                <h2 className="text-2xl font-extrabold sm:text-3xl" style={{color: branding.secondary_color}}>{text(section.title_ar, section.title_en)}</h2>
+                <p className="mt-4 whitespace-pre-line text-sm leading-8 text-slate-600">{text(section.text_ar, section.text_en)}</p>
+                {section.button_url && (
+                  <a href={section.button_url} className="mt-5 inline-flex h-10 items-center rounded-lg px-5 text-sm font-bold" style={{backgroundColor: branding.primary_color, color: 'var(--tenant-brand-contrast)'}}>
+                    {text(section.button_label_ar, section.button_label_en)}
+                  </a>
+                )}
+              </div>
+              {section.image_path ? (
+                <img src={section.image_path} alt="" className={`h-72 w-full rounded-2xl border border-slate-200 object-cover ${section.image_side === 'left' ? 'lg:order-1' : ''}`} />
+              ) : null}
+            </div>
+          </section>
+        ))}
+
+        {/* ============ Company details + map ============ */}
+        <section id="contact" data-storefront-reveal className="border-t border-slate-200 bg-white py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="grid gap-8 lg:grid-cols-2">
+              <div>
+                <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl" style={{color: branding.secondary_color}}>
+                  {text('تفاصيل الشركة', 'Company details')}
+                </h2>
+                <p className="mt-2 text-sm leading-7 text-slate-600">
+                  {text('بيانات التواصل والمقر الرسمي للشركة.', 'Company contact details and head office location.')}
+                </p>
+                <div className="mt-6 space-y-3">
+                  {companyAddress && (
+                    <div className="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{color: branding.primary_color}} />
+                      <div>
+                        <p className="text-[11px] font-bold text-slate-400">{text('المقر', 'Address')}</p>
+                        <p className="mt-0.5 text-[13px] font-semibold text-slate-800">{companyAddress}</p>
+                      </div>
+                    </div>
+                  )}
+                  {supportPhone && (
+                    <a href={`tel:${supportPhone}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-4 transition-colors hover:border-slate-300">
+                      <Phone className="h-4 w-4 shrink-0" style={{color: branding.primary_color}} />
+                      <div>
+                        <p className="text-[11px] font-bold text-slate-400">{text('الهاتف', 'Phone')}</p>
+                        <p className="mt-0.5 text-[13px] font-semibold text-slate-800" dir="ltr">{supportPhone}</p>
+                      </div>
+                    </a>
+                  )}
+                  {supportEmail && (
+                    <a href={`mailto:${supportEmail}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-4 transition-colors hover:border-slate-300">
+                      <Mail className="h-4 w-4 shrink-0" style={{color: branding.primary_color}} />
+                      <div>
+                        <p className="text-[11px] font-bold text-slate-400">{text('البريد الإلكتروني', 'Email')}</p>
+                        <p className="mt-0.5 text-[13px] font-semibold text-slate-800" dir="ltr">{supportEmail}</p>
+                      </div>
+                    </a>
+                  )}
+                  {contactAccounts.map((account) => (
+                    <div key={account.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-4">
+                      {account.kind === 'email' ? <Mail className="h-4 w-4 shrink-0" style={{color: branding.primary_color}} /> : <Phone className="h-4 w-4 shrink-0" style={{color: branding.primary_color}} />}
+                      <div>
+                        <p className="text-[11px] font-bold text-slate-400">{text(account.label_ar, account.label_en)}</p>
+                        <p className="mt-0.5 text-[13px] font-semibold text-slate-800" dir="ltr">{account.value}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {mapQuery ? (
+                <div className="overflow-hidden rounded-2xl border border-slate-200">
+                  <iframe
+                    title={text('موقع الشركة على خرائط جوجل', 'Company location on Google Maps')}
+                    src={`https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=14&output=embed`}
+                    className="h-full min-h-[320px] w-full"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </section>
       </main>
 
+      {/* ============ Footer ============ */}
       {config.footer_visible && (
-        <footer className="border-t border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div>
-              <p className="text-sm font-extrabold text-slate-900">{tenant.name}</p>
-              <p className="mt-1 text-xs leading-6 text-slate-500">
-                {text(config.footer_text_ar, config.footer_text_en) || text('خدمات الشحن والتوصيل والتتبع.', 'Shipping, delivery and tracking services.')}
-              </p>
+        <footer className="border-t border-slate-800 bg-slate-950 text-slate-300">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                {branding.logo_path ? (
+                  <span className="inline-flex rounded-xl bg-white p-2">
+                    <img src={branding.logo_path} alt={tenant.name} className="h-8 w-auto max-w-36 object-contain" />
+                  </span>
+                ) : (
+                  <span className="text-base font-extrabold text-white">{tenant.name}</span>
+                )}
+                <p className="mt-4 text-[12px] leading-6 text-slate-400">
+                  {text(config.footer_text_ar, config.footer_text_en) || text('خدمات الشحن والتوصيل والتتبع.', 'Shipping, delivery and tracking services.')}
+                </p>
+                <div className="mt-4 flex items-center gap-2">
+                  {config.social_links.filter((link) => link.visible).map((link) => {
+                    const Icon = socialIcon(link.platform);
+                    return (
+                      <a key={link.id} href={link.url} target="_blank" rel="noreferrer" aria-label={link.platform} className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-700 text-slate-300 transition-colors hover:border-slate-500 hover:text-white">
+                        <Icon className="h-3.5 w-3.5" />
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{text('روابط سريعة', 'Quick links')}</p>
+                <ul className="mt-3 space-y-2 text-[12px]">
+                  <li><a href="#tracking-inline" className="hover:text-white">{text('تتبع شحنتك', 'Track shipment')}</a></li>
+                  {joinSectionVisible && <li><a href="#join" className="hover:text-white">{text('انضم معنا', 'Join us')}</a></li>}
+                  <li><a href="#faq" className="hover:text-white">{text('الأسئلة الشائعة', 'FAQ')}</a></li>
+                  <li><Link to={`${basePath}/login`} className="hover:text-white">{text('تسجيل الدخول', 'Sign in')}</Link></li>
+                </ul>
+              </div>
+
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{text('تواصل معنا', 'Contact us')}</p>
+                <ul className="mt-3 space-y-2 text-[12px]">
+                  {supportPhone && (
+                    <li>
+                      <a href={`tel:${supportPhone}`} className="inline-flex items-center gap-2 hover:text-white">
+                        <Phone className="h-3.5 w-3.5" /><span dir="ltr">{supportPhone}</span>
+                      </a>
+                    </li>
+                  )}
+                  {supportEmail && (
+                    <li>
+                      <a href={`mailto:${supportEmail}`} className="inline-flex items-center gap-2 hover:text-white">
+                        <Mail className="h-3.5 w-3.5" /><span dir="ltr">{supportEmail}</span>
+                      </a>
+                    </li>
+                  )}
+                  {whatsappNumber && (
+                    <li>
+                      <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-white">
+                        <MessageCircle className="h-3.5 w-3.5" />WhatsApp
+                      </a>
+                    </li>
+                  )}
+                  {companyAddress && <li className="text-slate-400">{companyAddress}</li>}
+                </ul>
+              </div>
+
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{text('قانوني', 'Legal')}</p>
+                <ul className="mt-3 space-y-2 text-[12px]">
+                  <li><Link to={`${basePath}/privacy`} className="hover:text-white">{text('سياسة الخصوصية', 'Privacy policy')}</Link></li>
+                  <li><Link to={`${basePath}/privacy#terms`} className="hover:text-white">{text('الشروط والأحكام', 'Terms and conditions')}</Link></li>
+                </ul>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              {config.social_links.filter((link) => link.visible).map((link) => {
-                const Icon = socialIcon(link.platform);
-                return (
-                  <a key={link.id} href={link.url} target="_blank" rel="noreferrer" aria-label={link.platform} className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900">
-                    <Icon className="h-4 w-4" />
-                  </a>
-                );
-              })}
+
+            <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-slate-800 pt-6 text-[11px] text-slate-500 sm:flex-row">
+              <p>© {new Date().getFullYear()} {tenant.name}. {text('جميع الحقوق محفوظة.', 'All rights reserved.')}</p>
+              <p>{text('شعار الشركة وبيانات التواصل الرسمية.', 'Official company logo and contact details.')}</p>
             </div>
           </div>
         </footer>
       )}
+
+      {/* ============ Floating WhatsApp ============ */}
+      {whatsappNumber ? (
+        <a
+          href={`https://wa.me/${whatsappNumber}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={text('تواصل معنا على واتساب', 'Contact us on WhatsApp')}
+          className="fixed bottom-5 end-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_14px_30px_-10px_rgba(37,211,102,.75)] transition-transform hover:scale-105"
+        >
+          <MessageCircle className="h-6 w-6" />
+        </a>
+      ) : null}
     </div>
   );
 }

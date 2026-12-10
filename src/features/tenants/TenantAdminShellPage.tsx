@@ -539,7 +539,7 @@ export function TenantAdminShellPage() {
   const isStaffAdmin = !isClientAccount && !isCourierAccount;
 
   const homeLink: SidebarLink | null = isClientAccount
-    ? {to: basePath, label: t('لوحة التاجر'), icon: LayoutDashboard, end: true}
+    ? {to: basePath, label: t('بوابة العميل'), icon: LayoutDashboard, end: true}
     : isCourierAccount
       ? {to: courierPortalPath, label: t('بوابة المندوب'), icon: Truck}
       : {to: basePath, label: t('لوحة التحكم'), icon: LayoutDashboard, end: true};
@@ -608,7 +608,7 @@ export function TenantAdminShellPage() {
           ...(isStaffAdmin ? [{id: 'security', label: 'الأمان', icon: Shield, items: securityLinks}] : []),
         ];
 
-  const roleLabel = isClientAccount ? 'بوابة التاجر' : isCourierAccount ? 'بوابة المندوب' : 'لوحة الشركة';
+  const roleLabel = isClientAccount ? 'بوابة العميل' : isCourierAccount ? 'بوابة المندوب' : 'لوحة الشركة';
   const displayName = profile?.display_name?.trim() || activeMembership.username;
   const avatar = profile?.avatar_path ?? null;
 
@@ -865,9 +865,49 @@ export function TenantAdminShellPage() {
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
+          <main className={`mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6 ${isClientAccount ? 'pb-24 md:pb-6' : ''}`}>
             <Outlet />
           </main>
+
+          {isClientAccount ? (
+            <nav
+              aria-label="شريط التنقل السفلي لبوابة العميل"
+              className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden print:hidden"
+            >
+              <div className="grid grid-cols-5">
+                {[
+                  {to: basePath, label: 'الرئيسية', icon: LayoutDashboard, end: true},
+                  {to: `${basePath}/portal/shipments`, label: 'شحناتي', icon: Package},
+                  {to: `${basePath}/portal/pickups`, label: 'الالتقاط', icon: ClipboardList},
+                  {to: `${basePath}/portal/finance`, label: 'المالية', icon: Wallet},
+                  {to: `${basePath}/settings`, label: 'حسابي', icon: CircleUserRound},
+                ].map((tab) => {
+                  const active = tab.end
+                    ? location.pathname === tab.to || location.pathname === `${tab.to}/`
+                    : location.pathname.startsWith(tab.to);
+                  const Icon = tab.icon;
+                  return (
+                    <Link
+                      key={tab.to}
+                      to={tab.to}
+                      className={`flex flex-col items-center gap-1 px-1 py-2 text-[10px] font-bold transition-colors ${
+                        active ? 'text-[var(--tenant-brand)]' : 'text-slate-500'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-8 w-12 items-center justify-center rounded-lg ${
+                          active ? 'bg-[var(--tenant-brand)]/10' : ''
+                        }`}
+                      >
+                        <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.4 : 1.9} />
+                      </span>
+                      {tab.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </nav>
+          ) : null}
 
           <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
             <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>

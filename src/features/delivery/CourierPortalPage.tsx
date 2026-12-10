@@ -158,7 +158,9 @@ export function CourierPortalPage() {
   const [dateTo, setDateTo] = useState(() => new Date().toISOString().slice(0, 10));
   const [mapDateFrom, setMapDateFrom] = useState(() => new Date().toISOString().slice(0, 10));
   const [mapDateTo, setMapDateTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [offlineNotice, setOfflineNotice] = useState(false);
   const courierId = boundCourierId ?? feed?.courier?.id ?? null;
+  const feedCacheKey = `courier-feed:${tenant.id}:${boundCourierId ?? 'self'}`;
 
   const load = useCallback(async () => {
     if (!isBoundCourierAccount) {
@@ -175,6 +177,12 @@ export function CourierPortalPage() {
         getTenantMapsSettings(tenant.id).catch(() => null),
       ]);
       setFeed(tasks);
+      setOfflineNotice(false);
+      try {
+        localStorage.setItem(feedCacheKey, JSON.stringify({savedAt: Date.now(), tasks}));
+      } catch {
+        // Storage can be full or blocked; the live feed still works.
+      }
       setExceptionReasons(reasons.filter((reason) => reason.is_active));
       if (deliveryPolicy) setPolicy(deliveryPolicy);
       if (mapSettings) {
@@ -203,11 +211,26 @@ export function CourierPortalPage() {
         setPayouts(payoutRows.filter((row) => row.courier_id === resolvedCourierId));
       }
     } catch (err) {
+      // Offline start: show the last saved task list instead of a full error.
+      try {
+        const cached = localStorage.getItem(feedCacheKey);
+        if (cached) {
+          const parsed = JSON.parse(cached) as {tasks?: CourierPortalTasksFeed};
+          if (parsed.tasks) {
+            setFeed(parsed.tasks);
+            setOfflineNotice(true);
+            setError(null);
+            return;
+          }
+        }
+      } catch {
+        // Ignore a broken cache and show the normal error below.
+      }
       setError(err instanceof Error ? err.message : 'تعذر تحميل مهام المندوب.');
     } finally {
       setLoading(false);
     }
-  }, [tenant.id, boundCourierId, isBoundCourierAccount]);
+  }, [tenant.id, boundCourierId, isBoundCourierAccount, feedCacheKey]);
 
   useEffect(() => {
     void load();
@@ -533,7 +556,7 @@ export function CourierPortalPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-24 md:pb-0">
       {busy ? <LoadingOverlay label="جارٍ حفظ حركة الشحنة" /> : null}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -568,6 +591,11 @@ export function CourierPortalPage() {
         </div>
       </section>
 
+      {offlineNotice ? (
+        <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
+          لا يوجد اتصال بالإنترنت. هذه آخر نسخة محفوظة من مهامك، وتظهر عند عودة الاتصال.
+        </div>
+      ) : null}
       {error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div> : null}
       {feedback ? <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{feedback}</div> : null}
 
@@ -608,7 +636,7 @@ export function CourierPortalPage() {
         })}
       </section>
 
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5">
+      <div className="hidden flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 md:flex">
         {(
           [
             {key: 'shipments', label: 'بيانات الشحنات', icon: Package},
@@ -631,6 +659,40 @@ export function CourierPortalPage() {
           </button>
         ))}
       </div>
+
+      <nav
+        aria-label="شريط التنقل السفلي لبوابة المندوب"
+        className="mobile-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden"
+      >
+        <div className="grid grid-cols-4">
+          {(
+            [
+              {key: 'shipments', label: 'الشحنات', icon: Package},
+              {key: 'map', label: 'المسار', icon: MapPin},
+              {key: 'settlement', label: 'التسوية', icon: FileSpreadsheet},
+              {key: 'statement', label: 'كشف الحساب', icon: Wallet},
+            ] as const
+          ).map((tab) => {
+            const active = view === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setView(tab.key)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-col items-center gap-1 px-1 py-2 text-[10px] font-bold transition-colors ${
+                  active ? 'text-[var(--tenant-brand)]' : 'text-slate-500'
+                }`}
+              >
+                <span className={`flex h-8 w-12 items-center justify-center rounded-lg ${active ? 'bg-[var(--tenant-brand)]/10' : ''}`}>
+                  <tab.icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.4 : 1.9} />
+                </span>
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {view === 'map' ? (
         <section className="space-y-3">

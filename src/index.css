@@ -1096,3 +1096,39 @@ html[lang="en"] .report-surface table {
 .tenant-app-shell[data-app-theme="dark"] main [class*="bg-[#2"][class*="rounded-"]:not([class*="border"]) {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
 }
+
+/* ------------------------------------------------------------------ */
+/* Installed app mode: full screen, no zoom, no pull-to-refresh        */
+/* ------------------------------------------------------------------ */
+
+html.app-standalone,
+html.app-standalone body {
+  height: 100%;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: none;
+}
+
+html.app-standalone body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Keep text entry usable inside the app. */
+html.app-standalone input,
+html.app-standalone textarea,
+html.app-standalone select,
+html.app-standalone [contenteditable="true"],
+html.app-standalone .select-text {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html.app-standalone .tenant-app-shell main {
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+}
+
+html.app-standalone .mobile-tabbar {
+  padding-bottom: env(safe-area-inset-bottom);
+}

@@ -298,14 +298,14 @@ describe('Phase 11: Client Portal, Pickup Requests, Statement & Public Storefron
       expect(screen.getByText('شحن وتوصيل سريع لجميع المحافظات خلال 24 ساعة.')).toBeInTheDocument();
     });
     expect(screen.getByText('توصيل قياسي')).toBeInTheDocument();
-    expect(screen.getByText('19999')).toBeInTheDocument();
+    expect(screen.getAllByText('19999').length).toBeGreaterThan(0);
 
-    fireEvent.change(screen.getByLabelText('اسم المتجر / النشاط *'), {target: {value: 'متجر الزهور'}});
+    fireEvent.change(screen.getByLabelText('اسم النشاط *'), {target: {value: 'متجر الزهور'}});
     fireEvent.change(screen.getByLabelText('البريد الإلكتروني *'), {target: {value: 'flowers@store.test'}});
     fireEvent.change(screen.getByLabelText('رقم الهاتف / الموبايل *'), {target: {value: '01012345678'}});
     fireEvent.change(screen.getByLabelText('عنوان الالتقاط بالتفصيل *'), {target: {value: 'شارع الطيران مدينة نصر'}});
 
-    fireEvent.click(screen.getByRole('button', {name: 'إرسال طلب تسجيل التاجر'}));
+    fireEvent.click(screen.getByRole('button', {name: 'إنشاء حساب جديد'}));
 
     await waitFor(() => {
       expect(mockSubmitClientRegistrationRequest).toHaveBeenCalledWith(
@@ -318,7 +318,7 @@ describe('Phase 11: Client Portal, Pickup Requests, Statement & Public Storefron
         }),
       );
     });
-    expect(screen.getByText(/تم قبول وتفعيل ملف التاجر تلقائيًا بكود \(CL-0001\)/)).toBeInTheDocument();
+    expect(screen.getByText(/تم قبول الحساب وتفعيله تلقائيًا بكود \(CL-0001\)/)).toBeInTheDocument();
   });
 
   it('renders dedicated Client Portal sidebar, KPIs, and period switching when logged in as client', async () => {

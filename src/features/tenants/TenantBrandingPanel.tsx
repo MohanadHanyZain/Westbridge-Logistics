@@ -748,6 +748,80 @@ export function TenantBrandingPanel({tenantId, tenantName, canEdit}: TenantBrand
               <Field label="Tracking button"><input className="field" dir="ltr" disabled={!canEdit} value={config.tracking_button_en} onChange={(event) => updateConfig({tracking_button_en: event.target.value})} /></Field>
               <Field label="نص الفوتر بالعربية"><textarea className="field" rows={2} disabled={!canEdit} value={config.footer_text_ar} onChange={(event) => updateConfig({footer_text_ar: event.target.value})} /></Field>
               <Field label="Footer in English"><textarea className="field" rows={2} dir="ltr" disabled={!canEdit} value={config.footer_text_en} onChange={(event) => updateConfig({footer_text_en: event.target.value})} /></Field>
+              <Field label="نص زر الهيرو بالعربية (ابدأ الشحن معنا)"><input className="field" disabled={!canEdit} value={config.hero_cta_label_ar} onChange={(event) => updateConfig({hero_cta_label_ar: event.target.value})} /></Field>
+              <Field label="Hero button in English"><input className="field" dir="ltr" disabled={!canEdit} value={config.hero_cta_label_en} onChange={(event) => updateConfig({hero_cta_label_en: event.target.value})} /></Field>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-bold text-slate-900">بيانات الشركة والخريطة والواتساب</p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                تظهر هذه البيانات في قسم تفاصيل الشركة وفي الفوتر، وزر واتساب يظهر عائمًا على الموقع.
+              </p>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <Field label="رقم واتساب الشركة (بكود الدولة)">
+                  <input
+                    className="field"
+                    dir="ltr"
+                    inputMode="tel"
+                    placeholder="201012345678"
+                    disabled={!canEdit}
+                    value={config.whatsapp_number}
+                    onChange={(event) => updateConfig({whatsapp_number: event.target.value})}
+                  />
+                </Field>
+                <Field label="نص البحث على خرائط جوجل">
+                  <input
+                    className="field"
+                    disabled={!canEdit}
+                    placeholder="اسم الشركة والعنوان أو رابط المكان"
+                    value={config.company_map_query}
+                    onChange={(event) => updateConfig({company_map_query: event.target.value})}
+                  />
+                </Field>
+                <Field label="عنوان المقر بالعربية">
+                  <input className="field" disabled={!canEdit} value={config.company_address_ar} onChange={(event) => updateConfig({company_address_ar: event.target.value})} />
+                </Field>
+                <Field label="Address in English">
+                  <input className="field" dir="ltr" disabled={!canEdit} value={config.company_address_en} onChange={(event) => updateConfig({company_address_en: event.target.value})} />
+                </Field>
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-slate-200 p-4">
+              <p className="text-xs font-bold text-slate-900">نص سياسة الخصوصية</p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                يظهر في صفحة سياسة الخصوصية. اتركه فارغًا لاستخدام النص الافتراضي للمنصة.
+              </p>
+              <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                <Field label="سياسة الخصوصية بالعربية">
+                  <textarea className="field" rows={5} disabled={!canEdit} value={config.privacy_text_ar} onChange={(event) => updateConfig({privacy_text_ar: event.target.value})} />
+                </Field>
+                <Field label="Privacy policy in English">
+                  <textarea className="field" rows={5} dir="ltr" disabled={!canEdit} value={config.privacy_text_en} onChange={(event) => updateConfig({privacy_text_en: event.target.value})} />
+                </Field>
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-slate-200 p-4">
+              <p className="text-xs font-bold text-slate-900">شريط الأرقام والإنجازات</p>
+              <div className="mt-3">
+                <ArrayEditor
+                  items={config.stats}
+                  disabled={!canEdit}
+                  addLabel="إضافة رقم"
+                  onAdd={() => updateConfig({stats: [...config.stats, {id: uid(), value_ar: '0', value_en: '0', label_ar: 'وصف الرقم', label_en: 'Number label', visible: true}]})}
+                  render={(item, index) => (
+                    <div className="grid gap-2 sm:grid-cols-[110px_110px_1fr_1fr_auto_auto]">
+                      <input className="field" disabled={!canEdit} value={item.value_ar} onChange={(event) => updateConfig({stats: config.stats.map((row, i) => i === index ? {...row, value_ar: event.target.value} : row)})} placeholder="الرقم" />
+                      <input className="field" dir="ltr" disabled={!canEdit} value={item.value_en} onChange={(event) => updateConfig({stats: config.stats.map((row, i) => i === index ? {...row, value_en: event.target.value} : row)})} placeholder="Value" />
+                      <input className="field" disabled={!canEdit} value={item.label_ar} onChange={(event) => updateConfig({stats: config.stats.map((row, i) => i === index ? {...row, label_ar: event.target.value} : row)})} placeholder="الوصف بالعربية" />
+                      <input className="field" dir="ltr" disabled={!canEdit} value={item.label_en} onChange={(event) => updateConfig({stats: config.stats.map((row, i) => i === index ? {...row, label_en: event.target.value} : row)})} placeholder="Label in English" />
+                      <button type="button" disabled={!canEdit} onClick={() => updateConfig({stats: config.stats.map((row, i) => i === index ? {...row, visible: !row.visible} : row)})} className="rounded-lg border border-slate-200 px-2 text-[11px]">{item.visible ? 'ظاهر' : 'مخفي'}</button>
+                      <button type="button" disabled={!canEdit} onClick={() => updateConfig({stats: config.stats.filter((_, i) => i !== index)})} className="rounded-lg border border-red-200 px-2 text-red-700"><Trash2 className="h-4 w-4" /></button>
+                    </div>
+                  )}
+                />
+              </div>
             </div>
 
             <div className="mt-5">

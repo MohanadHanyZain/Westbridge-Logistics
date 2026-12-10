@@ -79,6 +79,7 @@ import {CompanyProfilePage} from '@/features/settings/CompanyProfilePage';
 import {PlatformTenantsPage} from '@/features/tenants/PlatformTenantsPage';
 import {TenantAdminShellPage} from '@/features/tenants/TenantAdminShellPage';
 import {TenantPublicPage} from '@/features/tenants/TenantPublicPage';
+import {TenantPrivacyPage} from '@/features/tenants/TenantPrivacyPage';
 import {AuthProvider} from '@/lib/auth';
 import {TenantRuntimeProvider} from '@/lib/tenant/TenantRuntimeContext';
 import {getActiveTenantSlug} from '@/lib/tenant/runtimeState';
@@ -205,6 +206,7 @@ function PathModeRoutes() {
       <Route path="/auth/set-password" element={<SetPasswordPage />} />
       <Route path="/c/:companySlug" element={<TenantPublicPage />} />
       <Route path="/c/:companySlug/portal" element={<ClientPortalEntryRedirect />} />
+      <Route path="/c/:companySlug/privacy" element={<TenantPrivacyPage />} />
       <Route path="/c/:companySlug/track" element={<PublicTrackingPage />} />
       <Route path="/c/:companySlug/track/:token" element={<PublicTrackingPage />} />
       <Route path="/c/:companySlug/login" element={<TenantLoginPage />} />
@@ -230,6 +232,7 @@ function HostModeRoutes() {
       <Route path="/auth/set-password" element={<SetPasswordPage />} />
       <Route path="/" element={<TenantPublicPage />} />
       <Route path="/portal" element={<Navigate to="/app" replace />} />
+      <Route path="/privacy" element={<TenantPrivacyPage />} />
       <Route path="/track" element={<PublicTrackingPage />} />
       <Route path="/track/:token" element={<PublicTrackingPage />} />
       <Route path="/login" element={<TenantLoginPage />} />

@@ -23,11 +23,25 @@ function cleanColor(value) {
   return /^#[0-9a-f]{6}$/i.test(raw) ? raw : '#2876D2';
 }
 
-function cleanLogo(value) {
+function originOf(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+  const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+  if (!host) return '';
+  return `${proto === 'http' ? 'http' : 'https'}://${host}`;
+}
+
+/**
+ * Accept both absolute and root-relative logo paths. A relative path such as
+ * /storage/logo.png is resolved against the request host, so the manifest can
+ * always point at the company logo instead of the platform fallback icon.
+ */
+function cleanLogo(value, req) {
   const raw = String(value || '').trim();
   if (!raw) return '';
+  const origin = originOf(req);
   try {
-    const url = new URL(raw);
+    if (raw.startsWith('/')) return origin ? `${origin}${raw}` : '';
+    const url = new URL(raw, origin || undefined);
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
     return url.toString();
   } catch {
@@ -48,7 +62,7 @@ export default function handler(req, res) {
   const name = (rawName || 'شركة الشحن').slice(0, 60);
   const shortName = (String(req.query.short || '').trim() || name).slice(0, 12);
   const color = cleanColor(req.query.color);
-  const logo = cleanLogo(req.query.logo);
+  const logo = cleanLogo(req.query.logo, req);
 
   const base = slug ? `/c/${slug}` : '';
 

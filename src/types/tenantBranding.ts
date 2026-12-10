@@ -30,6 +30,15 @@ export type SurfaceRadius = 'compact' | 'standard' | 'rounded';
 export type SectionSpacing = 'compact' | 'standard' | 'wide';
 export type ContentAnimation = 'none' | 'fade' | 'rise';
 
+export interface StorefrontStat {
+  readonly id: string;
+  readonly value_ar: string;
+  readonly value_en: string;
+  readonly label_ar: string;
+  readonly label_en: string;
+  readonly visible: boolean;
+}
+
 export interface StorefrontLink {
   readonly id: string;
   readonly label_ar: string;
@@ -135,6 +144,15 @@ export interface TenantStorefrontConfig {
   readonly hero_title_en: string;
   readonly hero_subtitle_ar: string;
   readonly hero_subtitle_en: string;
+  readonly hero_cta_label_ar: string;
+  readonly hero_cta_label_en: string;
+  readonly stats: readonly StorefrontStat[];
+  readonly whatsapp_number: string;
+  readonly company_address_ar: string;
+  readonly company_address_en: string;
+  readonly company_map_query: string;
+  readonly privacy_text_ar: string;
+  readonly privacy_text_en: string;
   readonly hero_overlay_color: string;
   readonly hero_overlay_opacity: number;
   readonly hero_shadow_color: string;
