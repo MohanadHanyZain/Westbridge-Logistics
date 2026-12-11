@@ -11,6 +11,7 @@ export interface TenantCompanyProfile {
   readonly tax_card_number: string | null;
   readonly report_header: string | null;
   readonly report_footer: string | null;
+  readonly hide_platform_footer?: boolean;
   readonly updated_at?: string;
 }
 
@@ -26,6 +27,7 @@ export interface TenantCompanyProfileInput {
   readonly tax_card_number: string;
   readonly report_header: string;
   readonly report_footer: string;
+  readonly hide_platform_footer: boolean;
 }
 
 export const EMPTY_COMPANY_PROFILE: TenantCompanyProfileInput = {
@@ -40,4 +42,5 @@ export const EMPTY_COMPANY_PROFILE: TenantCompanyProfileInput = {
   tax_card_number: '',
   report_header: '',
   report_footer: '',
+  hide_platform_footer: false,
 };

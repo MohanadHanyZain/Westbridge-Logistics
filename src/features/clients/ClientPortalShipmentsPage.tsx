@@ -164,7 +164,7 @@ export function ClientPortalShipmentsPage({mode = 'list'}: {readonly mode?: Clie
         sender_name: printItem.sender_name ?? '—',
         sender_mobile: printItem.sender_mobile ?? null,
         sender_geo_label: printItem.sender_geo_label ?? null,
-        client_name: printItem.client_name ?? 'حسابي',
+        client_name: printItem.client_name ?? '—',
         recipient_name: printItem.recipient_name ?? '—',
         recipient_mobile: printItem.recipient_mobile ?? '—',
         recipient_address: printItem.recipient_address ?? '—',

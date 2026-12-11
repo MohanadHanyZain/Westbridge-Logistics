@@ -61,6 +61,7 @@ export async function saveTenantCompanyProfile(
       tax_card_number: input.tax_card_number.trim(),
       report_header: input.report_header.trim(),
       report_footer: input.report_footer.trim(),
+      hide_platform_footer: input.hide_platform_footer,
     },
   });
   if (error || !data) {
@@ -88,5 +89,6 @@ export function companyProfileToInput(
     tax_card_number: profile?.tax_card_number ?? '',
     report_header: profile?.report_header ?? '',
     report_footer: profile?.report_footer ?? '',
+    hide_platform_footer: profile?.hide_platform_footer ?? false,
   };
 }

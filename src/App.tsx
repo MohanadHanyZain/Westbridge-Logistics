@@ -14,6 +14,7 @@ import {
 import {HomeHubPage} from '@/app/HomeHubPage';
 import {AppErrorBoundary} from '@/components/common/AppErrorBoundary';
 import {DirectionProvider} from '@/components/common/DirectionProvider';
+import {OfflineNotice} from '@/components/common/OfflineNotice';
 import {BranchesPage} from '@/features/branches/BranchesPage';
 import {ClientDetailPage} from '@/features/clients/ClientDetailPage';
 import {ClientPortalDashboardPage} from '@/features/clients/ClientPortalDashboardPage';
@@ -267,6 +268,7 @@ export default function App() {
         <AuthProvider>
           <TenantRuntimeProvider>
             <BrowserRouter>
+              <OfflineNotice />
               <AppRoutes />
             </BrowserRouter>
           </TenantRuntimeProvider>

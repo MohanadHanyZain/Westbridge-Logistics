@@ -422,7 +422,7 @@ export function ReturnsWorkflowPage({
                 onChange={(e) => setNewMovementTypeId(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
               >
-                {movementTypes.map((m) => (
+                {movementTypes.filter((m) => m.direction === 'return').map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
                   </option>

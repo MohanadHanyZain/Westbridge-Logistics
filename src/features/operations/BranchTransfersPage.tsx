@@ -510,7 +510,7 @@ export function BranchTransfersPage() {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                 >
                   <option value="">نقل صادر بين الفروع (MOV-003)</option>
-                  {movementTypes.map((m) => (
+                  {movementTypes.filter((m) => m.direction === 'internal').map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.code} · {m.name}
                     </option>

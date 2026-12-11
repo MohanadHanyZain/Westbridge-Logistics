@@ -157,8 +157,15 @@ function RequestDetail({
           <p>التسليم: <strong>{CLIENT_REQUEST_DELIVERY_LABELS[request.delivery_method]}</strong></p>
           <p>العميل: <strong>{request.client_name ?? '—'}</strong></p>
           <p>التاريخ: {formatDateTime(request.created_at)}</p>
-          <p>المندوب: <strong>{request.courier_name ?? '—'}</strong></p>
-          <p>تاريخ التسليم: {request.delivery_date ? formatDateTime(request.delivery_date) : '—'}</p>
+          <p>المندوب: <strong>{request.courier_name ?? request.courier_name_snapshot ?? '—'}</strong></p>
+          <p>
+            تاريخ التسليم:{' '}
+            {request.delivered_at
+              ? formatDateTime(request.delivered_at)
+              : request.delivery_date
+                ? formatDateTime(request.delivery_date)
+                : '—'}
+          </p>
         </div>
         {request.notes ? <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">{request.notes}</p> : null}
 

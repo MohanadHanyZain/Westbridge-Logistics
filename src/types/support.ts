@@ -102,8 +102,10 @@ export interface ClientRequestRecord {
   readonly notes: string | null;
   readonly status: ClientRequestStatus;
   readonly delivery_date: string | null;
+  readonly delivered_at?: string | null;
   readonly courier_id: string | null;
   readonly courier_name: string | null;
+  readonly courier_name_snapshot?: string | null;
   readonly return_manifest_id: string | null;
   readonly created_at: string;
   readonly completed_at: string | null;

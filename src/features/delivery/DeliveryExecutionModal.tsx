@@ -147,6 +147,8 @@ export function DeliveryExecutionModal({
   const canPartialDeliver = hasMultiplePieces && isPartialEligibleType;
   const isCourierContext = Boolean(courierId);
   const canForceReturn = !isCourierContext || nextAttemptNumber >= maxAttempts;
+  // Photo proof is required for every outcome except a full successful delivery.
+  const proofRequired = outcome !== 'delivered';
 
   const handleProofChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -168,8 +170,8 @@ export function DeliveryExecutionModal({
     e.preventDefault();
     setError(null);
 
-    if (!proofFile) {
-      setError('صورة الإثبات إجبارية. صوّر الشحنة أو المستند الآن قبل الحفظ.');
+    if (proofRequired && !proofFile) {
+      setError('صورة الإثبات إجبارية لهذه النتيجة. صوّر الشحنة أو المستند الآن قبل الحفظ.');
       return;
     }
 
@@ -218,11 +220,12 @@ export function DeliveryExecutionModal({
             : null,
         pod_method: podMethod,
         pod_recipient_name: isDeliverySuccess ? podRecipientName.trim() || null : null,
-        pod_signature_data: proofFile.name,
+        pod_signature_data: proofFile?.name ?? null,
         pod_otp_verified: false,
         notes: notes.trim() || null,
       });
 
+      if (proofFile) {
       try {
         const draft = await uploadPrivateAttachment(
           tenantId,
@@ -240,6 +243,7 @@ export function DeliveryExecutionModal({
         });
       } catch {
         // The result is saved. The photo may fail if storage is not ready.
+      }
       }
 
       if (capturedGps) {

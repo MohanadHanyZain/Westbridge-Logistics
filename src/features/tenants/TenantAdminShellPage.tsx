@@ -892,9 +892,11 @@ export function TenantAdminShellPage() {
             <Outlet />
           </main>
 
-          <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
-            <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>
-          </footer>
+          {companyProfile?.hide_platform_footer === true ? null : (
+            <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
+              <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>
+            </footer>
+          )}
         </div>
       </div>
     </TenantWorkspaceProvider>

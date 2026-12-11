@@ -10,7 +10,7 @@ import {
 import type {TenantCompanyProfileInput} from '@/types/companyProfile';
 
 const FIELDS: ReadonlyArray<{
-  readonly key: Exclude<keyof TenantCompanyProfileInput, 'report_header' | 'report_footer'>;
+  readonly key: Exclude<keyof TenantCompanyProfileInput, 'report_header' | 'report_footer' | 'hide_platform_footer'>;
   readonly label: string;
   readonly placeholder?: string;
   readonly type?: string;
@@ -41,6 +41,9 @@ export function CompanyProfilePage() {
   }, [companyProfile, tenant.name]);
 
   const update = (key: keyof TenantCompanyProfileInput, value: string) =>
+    setForm((current) => ({...current, [key]: value}));
+
+  const updateFlag = (key: keyof TenantCompanyProfileInput, value: boolean) =>
     setForm((current) => ({...current, [key]: value}));
 
   const handleSubmit = async (event: FormEvent) => {
@@ -152,6 +155,23 @@ export function CompanyProfilePage() {
                   className="store-field"
                   placeholder="مثال: هذا المستند صادر إلكترونيًا من منظومة ركيز"
                 />
+              </label>
+              <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+                <input
+                  type="checkbox"
+                  checked={form.hide_platform_footer}
+                  onChange={(event) => updateFlag('hide_platform_footer', event.target.checked)}
+                  disabled={!isAdmin}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="block text-xs font-bold text-slate-800">
+                    إخفاء تذييل «تطوير شركة ركيز»
+                  </span>
+                  <span className="block text-[11px] text-slate-500">
+                    استخدمه عند تسليم المنظومة باسم شركة العميل (White-Label).
+                  </span>
+                </span>
               </label>
             </div>
           </section>

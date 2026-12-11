@@ -439,8 +439,9 @@ export function CourierPortalPage() {
 
   const submitPickup = async () => {
     if (!pickupShipment) return;
-    if (!pickupProof) {
-      setError('صورة الإثبات إجبارية: صوّر الشحنة أو باب التاجر قبل الحفظ.');
+    // A failed pickup needs a photo. A successful pickup is optional.
+    if (pickupOutcome === 'pickup_failed' && !pickupProof) {
+      setError('صورة الإثبات إجبارية عند تعذر الالتقاط: صوّر باب التاجر قبل الحفظ.');
       return;
     }
     setPickupBusy(true);
@@ -459,6 +460,7 @@ export function CourierPortalPage() {
       });
       await locationPromise;
 
+      if (pickupProof) {
       try {
         const draft = await uploadPrivateAttachment(
           tenant.id,
@@ -476,6 +478,7 @@ export function CourierPortalPage() {
         });
       } catch {
         // The pickup result stays saved even when the photo upload fails.
+      }
       }
 
       setPickupShipment(null);

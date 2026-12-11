@@ -510,3 +510,41 @@ export async function getPlatformTenantSupportSnapshot(
   return data as PlatformSupportSnapshot;
 }
 
+export interface PlatformBroadcastResult {
+  readonly broadcast_id: string;
+  readonly recipients: number;
+  readonly push_queued: number;
+}
+
+export interface PlatformBroadcastInput {
+  readonly title: string;
+  readonly body: string;
+  readonly actionPath?: string;
+  readonly tenantId?: string | null;
+  readonly audience?: 'all' | 'tenant_admins';
+}
+
+/** Send one platform notification to the users of one company or of all companies. */
+export async function sendPlatformBroadcast(
+  input: PlatformBroadcastInput,
+): Promise<PlatformBroadcastResult> {
+  const client = getSupabaseClient();
+  if (!client) {
+    throw new Error('إعدادات الاتصال بقاعدة البيانات غير مهيأة.');
+  }
+
+  const {data, error} = await client.rpc('platform_broadcast_notification', {
+    p_title: input.title.trim(),
+    p_body: input.body.trim(),
+    p_action_path: (input.actionPath ?? '/').trim() || '/',
+    p_tenant_id: input.tenantId ?? null,
+    p_audience: input.audience ?? 'all',
+  });
+
+  if (error || !data) {
+    throw new Error(error?.message ?? 'تعذر إرسال الإشعار.');
+  }
+
+  const row = (Array.isArray(data) ? data[0] : data) as PlatformBroadcastResult;
+  return row;
+}

@@ -89,11 +89,54 @@ async function userFromToken(token) {
   }
 }
 
-function deliveryPayload(note) {
+/** The company logo and name, so each push looks like the company brand. */
+async function loadTenantBrands(tenantIds) {
+  const ids = [...new Set((tenantIds || []).filter(Boolean))];
+  const brands = new Map();
+  if (ids.length === 0) return brands;
+
+  try {
+    const rows = await rest(
+      `tenants?select=id,name,brand_logo_path&id=in.(${ids.join(',')})`,
+    );
+    for (const row of rows || []) brands.set(row.id, {name: row.name, logo: row.brand_logo_path});
+  } catch {
+    // Branding is optional; the default icon is used without it.
+  }
+
+  try {
+    const rows = await rest(
+      `tenant_branding?select=tenant_id,logo_path&tenant_id=in.(${ids.join(',')})`,
+    );
+    for (const row of rows || []) {
+      if (!row.logo_path) continue;
+      const current = brands.get(row.tenant_id) || {};
+      brands.set(row.tenant_id, {...current, logo: row.logo_path});
+    }
+  } catch {
+    // Ignore a missing branding table.
+  }
+
+  return brands;
+}
+
+function absoluteUrl(value, base) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try {
+    return new URL(raw, base).toString();
+  } catch {
+    return '';
+  }
+}
+
+function deliveryPayload(note, brand, base) {
+  const logo = absoluteUrl(brand?.logo, base);
   return JSON.stringify({
     title: note.title || 'إشعار جديد',
     body: note.body || '',
     url: note.action_path || '/',
+    ...(logo ? {icon: logo, badge: logo} : {}),
   });
 }
 
@@ -173,11 +216,12 @@ async function sendTestPush(req, res, caller, tenantId) {
   const {publicKey, privateKey, subject} = vapidKeys();
   webpush.setVapidDetails(subject, publicKey, privateKey);
 
-  const payload = JSON.stringify({
-    title: 'إشعار تجريبي',
-    body: 'الإشعارات تعمل على هذا الجهاز.',
-    url: '/',
-  });
+  const brands = await loadTenantBrands([tenantId]);
+  const payload = deliveryPayload(
+    {title: 'إشعار تجريبي', body: 'الإشعارات تعمل على هذا الجهاز.', action_path: '/'},
+    tenantId ? brands.get(tenantId) : null,
+    supabaseBase(),
+  );
 
   const result = await sendToDevices(webpush, devices, payload);
   res.status(200).json({
@@ -329,6 +373,9 @@ async function handler(req, res) {
     }
   }
 
+  const brands = await loadTenantBrands([...notes.values()].map((row) => row.tenant_id));
+  const base = String(process.env.PUBLIC_APP_URL || process.env.VITE_PUBLIC_APP_URL || 'https://rakeez-lg.vercel.app').replace(/\/+$/, '');
+
   const byUser = new Map();
   for (const sub of subscriptions || []) {
     const list = byUser.get(sub.user_id) || [];
@@ -368,7 +415,11 @@ async function handler(req, res) {
       continue;
     }
 
-    const result = await sendToDevices(webpush, subs, deliveryPayload(note));
+    const result = await sendToDevices(
+      webpush,
+      subs,
+      deliveryPayload(note, brands.get(note.tenant_id), base),
+    );
 
     await rest(`notification_deliveries?id=eq.${delivery.id}`, {
       method: 'PATCH',

@@ -31,6 +31,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   ShieldCheck,
   Sliders,
   Palette,
@@ -38,7 +39,7 @@ import {
   XCircle,
 } from 'lucide-react';
 
-type PlatformTab = 'companies' | 'storefront' | 'plans' | 'domains' | 'support' | 'launch';
+type PlatformTab = 'companies' | 'storefront' | 'plans' | 'domains' | 'support' | 'broadcast' | 'launch';
 
 function getTenantStatusLabel(status: TenantStatus): {label: string; className: string} {
   switch (status) {
@@ -143,6 +144,15 @@ export function PlatformTenantsPage() {
   const [domainType, setDomainType] = useState<DomainType>('custom');
   const [domainPrimary, setDomainPrimary] = useState(false);
   const [savingDomain, setSavingDomain] = useState(false);
+
+  // Platform broadcast notifications
+  const [broadcastTitle, setBroadcastTitle] = useState('');
+  const [broadcastBody, setBroadcastBody] = useState('');
+  const [broadcastPath, setBroadcastPath] = useState('/');
+  const [broadcastTenantId, setBroadcastTenantId] = useState('');
+  const [broadcastAudience, setBroadcastAudience] = useState<'all' | 'tenant_admins'>('all');
+  const [sendingBroadcast, setSendingBroadcast] = useState(false);
+  const [broadcastResult, setBroadcastResult] = useState<string | null>(null);
 
   // Support access form & diagnostic snapshot
   const [supportTenantId, setSupportTenantId] = useState('');
@@ -681,6 +691,7 @@ export function PlatformTenantsPage() {
               {id: 'storefront', label: 'تصميم مواقع الشركات', icon: Palette},
               {id: 'domains', label: 'النطاقات المخصصة والفرعية', icon: Globe},
               {id: 'support', label: 'دخول الدعم المسبب', icon: ShieldCheck},
+              {id: 'broadcast', label: 'إشعارات المنصة', icon: Send},
               {id: 'launch', label: 'النسخ الاحتياطي والإطلاق', icon: DatabaseBackup},
             ] as const
           ).map((tab) => {
@@ -1912,6 +1923,115 @@ export function PlatformTenantsPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {activeTab === 'broadcast' && isSuperAdmin && (
+          <section aria-label="إرسال إشعار لكل المستخدمين" className="rounded-xl border border-slate-200 bg-white p-6">
+            <h2 className="text-base font-semibold text-slate-900">إشعار لكل المستخدمين</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              يظهر الإشعار داخل المنظومة وعلى أجهزة الهاتف المسجلة، بشعار الشركة واسمها عند اختيار شركة
+              محددة.
+            </p>
+
+            {broadcastResult ? (
+              <p role="status" className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                {broadcastResult}
+              </p>
+            ) : null}
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-semibold text-slate-600">
+                الشركة المستقبلة
+                <select
+                  value={broadcastTenantId}
+                  onChange={(event) => setBroadcastTenantId(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                >
+                  <option value="">كل شركات الشحن</option>
+                  {directory.map((item) => (
+                    <option key={item.tenant.id} value={item.tenant.id}>
+                      {item.tenant.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                المستلمون
+                <select
+                  value={broadcastAudience}
+                  onChange={(event) => setBroadcastAudience(event.target.value as 'all' | 'tenant_admins')}
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                >
+                  <option value="all">كل المستخدمين</option>
+                  <option value="tenant_admins">مديرو الشركات فقط</option>
+                </select>
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                عنوان الإشعار
+                <input
+                  value={broadcastTitle}
+                  onChange={(event) => setBroadcastTitle(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                  placeholder="مثال: تحديث جديد في المنظومة"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600">
+                رابط عند الضغط
+                <input
+                  value={broadcastPath}
+                  onChange={(event) => setBroadcastPath(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                  dir="ltr"
+                  placeholder="/"
+                />
+              </label>
+              <label className="block text-xs font-semibold text-slate-600 sm:col-span-2">
+                تفاصيل الإشعار
+                <textarea
+                  rows={4}
+                  value={broadcastBody}
+                  onChange={(event) => setBroadcastBody(event.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
+                  placeholder="اكتب نص الإشعار كما سيظهر للمستخدم."
+                />
+              </label>
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                disabled={sendingBroadcast || broadcastTitle.trim().length < 2 || broadcastBody.trim().length < 2}
+                onClick={() => {
+                  setSendingBroadcast(true);
+                  setBroadcastResult(null);
+                  void tenantService
+                    .sendPlatformBroadcast({
+                      title: broadcastTitle,
+                      body: broadcastBody,
+                      actionPath: broadcastPath,
+                      tenantId: broadcastTenantId || null,
+                      audience: broadcastAudience,
+                    })
+                    .then(async (result) => {
+                      setBroadcastResult(
+                        `تم إرسال الإشعار إلى ${result.recipients} مستخدمًا، وتم تجهيز ${result.push_queued} إشعار هاتف.`,
+                      );
+                      setBroadcastTitle('');
+                      setBroadcastBody('');
+                      await fetch('/api/push-dispatch', {cache: 'no-store'}).catch(() => undefined);
+                    })
+                    .catch((err: unknown) => {
+                      setBroadcastResult(err instanceof Error ? err.message : 'تعذر إرسال الإشعار.');
+                    })
+                    .finally(() => setSendingBroadcast(false));
+                }}
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-60"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {sendingBroadcast ? 'جارٍ الإرسال...' : 'إرسال الإشعار'}
+              </button>
+            </div>
+          </section>
         )}
 
         {activeTab === 'launch' && <LaunchReadinessPanel isSuperAdmin={isSuperAdmin} />}
