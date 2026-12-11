@@ -41,6 +41,13 @@ import {
 
 type PlatformTab = 'companies' | 'storefront' | 'plans' | 'domains' | 'support' | 'broadcast' | 'launch';
 
+function generateOwnerPassword(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const bytes = new Uint32Array(12);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (value) => chars[value % chars.length]).join('');
+}
+
 function getTenantStatusLabel(status: TenantStatus): {label: string; className: string} {
   switch (status) {
     case 'active':
@@ -103,6 +110,14 @@ export function PlatformTenantsPage() {
   const [ownerDisplayName, setOwnerDisplayName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [ownerUsername, setOwnerUsername] = useState('admin');
+  // Handover mode: create the account with a ready password instead of sending an invite email.
+  const [manualHandover, setManualHandover] = useState(true);
+  const [ownerPassword, setOwnerPassword] = useState(() => generateOwnerPassword());
+  const [handoverInfo, setHandoverInfo] = useState<{
+    slug: string;
+    username: string;
+    password: string;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formFeedback, setFormFeedback] = useState<{type: 'error' | 'success'; text: string} | null>(
     null,
@@ -299,6 +314,16 @@ export function PlatformTenantsPage() {
       return;
     }
 
+    if (manualHandover && ownerPassword.trim().length < 8) {
+      setFormFeedback({type: 'error', text: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.'});
+      return;
+    }
+
+    if (!manualHandover && !ownerEmail.trim()) {
+      setFormFeedback({type: 'error', text: 'بريد المالك مطلوب لإرسال الدعوة.'});
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await tenantService.onboardNewTenant({
@@ -306,16 +331,25 @@ export function PlatformTenantsPage() {
         code,
         slug,
         name,
-        ownerEmail,
+        ownerEmail: ownerEmail.trim() || undefined,
         ownerUsername,
         ownerDisplayName,
+        ownerPassword: manualHandover ? ownerPassword.trim() : undefined,
       });
+
+      if (manualHandover) {
+        setHandoverInfo({slug: slug.trim().toLowerCase(), username: ownerUsername.trim().toLowerCase(), password: ownerPassword.trim()});
+      } else {
+        setHandoverInfo(null);
+      }
 
       setFormFeedback({
         type: 'success',
         text: res.already_existed
           ? 'تم استرجاع الشركة المنشأة مسبقًا بنفس مفتاح عدم التكرار.'
-          : 'تم تأسيس الشركة وإرسال رابط الدعوة لبريد المالك بنجاح.',
+          : manualHandover
+            ? 'تم تأسيس الشركة وإنشاء حساب المالك. سلّم البيانات الموضحة أدناه للمالك.'
+            : 'تم تأسيس الشركة وإرسال رابط الدعوة لبريد المالك بنجاح.',
       });
 
       setCode('');
@@ -324,6 +358,7 @@ export function PlatformTenantsPage() {
       setOwnerDisplayName('');
       setOwnerEmail('');
       setOwnerUsername('admin');
+      setOwnerPassword(generateOwnerPassword());
       setIdempotencyKey(crypto.randomUUID());
       await loadAllPlatformData();
     } catch (err) {
@@ -735,9 +770,11 @@ export function PlatformTenantsPage() {
 
         {showCreateForm && activeTab === 'companies' && (
           <section aria-label="نموذج تأسيس شركة جديدة" className="rounded-xl border border-slate-200 bg-white p-6">
-            <h2 className="text-base font-semibold text-slate-900">تأسيس شركة شحن جديدة (يدوي + دعوة المالك)</h2>
+            <h2 className="text-base font-semibold text-slate-900">تأسيس شركة شحن جديدة</h2>
             <p className="mt-1 text-xs text-slate-500">
-              يُنشأ حساب مالك واحد فقط ويرسل له رابط تفعيل آمن عبر البريد الإلكتروني دون كلمة مرور ثابتة.
+              {manualHandover
+                ? 'يُنشأ حساب المالك بكلمة مرور جاهزة تُسلّمها له بنفسك. لا يُرسل أي بريد.'
+                : 'يُنشأ حساب مالك واحد فقط ويرسل له رابط تفعيل آمن عبر البريد الإلكتروني.'}
             </p>
 
             <form onSubmit={handleOnboardSubmit} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -805,12 +842,12 @@ export function PlatformTenantsPage() {
 
               <div>
                 <label htmlFor="owner-email" className="block text-xs font-medium text-slate-700">
-                  بريد المالك الإلكتروني (للدعوة)
+                  {manualHandover ? 'بريد المالك (اختياري)' : 'بريد المالك الإلكتروني (للدعوة)'}
                 </label>
                 <input
                   id="owner-email"
                   type="email"
-                  required
+                  required={!manualHandover}
                   dir="ltr"
                   value={ownerEmail}
                   onChange={(e) => setOwnerEmail(e.target.value)}
@@ -835,6 +872,49 @@ export function PlatformTenantsPage() {
                 />
               </div>
 
+              <div className="md:col-span-3">
+                <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    checked={manualHandover}
+                    onChange={(e) => setManualHandover(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300"
+                  />
+                  <span className="text-xs text-slate-700">
+                    تسليم الحساب بكلمة مرور جاهزة (بدون إرسال دعوة على البريد)
+                  </span>
+                </label>
+              </div>
+
+              {manualHandover && (
+                <div className="md:col-span-3">
+                  <label htmlFor="owner-password" className="block text-xs font-medium text-slate-700">
+                    كلمة مرور المالك
+                  </label>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <input
+                      id="owner-password"
+                      type="text"
+                      required
+                      dir="ltr"
+                      value={ownerPassword}
+                      onChange={(e) => setOwnerPassword(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono-tabular text-sm focus:border-slate-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setOwnerPassword(generateOwnerPassword())}
+                      className="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      توليد كلمة مرور
+                    </button>
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-slate-500">
+                    من 8 أحرف على الأقل. اكتبها في مكان آمن قبل التسليم.
+                  </p>
+                </div>
+              )}
+
               <div className="flex items-center justify-between pt-2 md:col-span-3">
                 <p className="font-mono-tabular text-xs text-slate-500">
                   مفتاح عدم التكرار: {idempotencyKey.slice(0, 8)}...
@@ -845,7 +925,11 @@ export function PlatformTenantsPage() {
                   disabled={submitting}
                   className="rounded-lg bg-slate-900 px-5 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
                 >
-                  {submitting ? 'جاري التأسيس وإرسال الدعوة...' : 'تأسيس الشركة وإرسال الدعوة'}
+                  {submitting
+                    ? 'جاري التأسيس...'
+                    : manualHandover
+                      ? 'تأسيس الشركة وإنشاء حساب المالك'
+                      : 'تأسيس الشركة وإرسال الدعوة'}
                 </button>
               </div>
             </form>
@@ -859,6 +943,35 @@ export function PlatformTenantsPage() {
               >
                 {formFeedback.text}
               </p>
+            )}
+
+            {handoverInfo && (
+              <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                <h3 className="text-sm font-semibold text-emerald-900">بيانات دخول المالك</h3>
+                <p className="mt-1 text-[11px] text-emerald-800">
+                  سلّم هذه البيانات للمالك. لا تُرسل تلقائيًا.
+                </p>
+                <dl className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+                  <div className="rounded-lg bg-white/70 px-3 py-2">
+                    <dt className="text-[11px] text-emerald-800">معرّف الشركة (Slug)</dt>
+                    <dd className="mt-0.5 select-all font-mono-tabular text-slate-900">
+                      {handoverInfo.slug}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-white/70 px-3 py-2">
+                    <dt className="text-[11px] text-emerald-800">اسم المستخدم</dt>
+                    <dd className="mt-0.5 select-all font-mono-tabular text-slate-900">
+                      {handoverInfo.username}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-white/70 px-3 py-2">
+                    <dt className="text-[11px] text-emerald-800">كلمة المرور</dt>
+                    <dd className="mt-0.5 select-all font-mono-tabular text-slate-900">
+                      {handoverInfo.password}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
             )}
           </section>
         )}

@@ -137,15 +137,20 @@ export interface OnboardTenantInput {
   readonly code: string;
   readonly slug: string;
   readonly name: string;
-  readonly ownerEmail: string;
+  readonly ownerEmail?: string;
   readonly ownerUsername: string;
   readonly ownerDisplayName: string;
+  /** When set, the owner account is created with this password and no invite email is sent. */
+  readonly ownerPassword?: string;
 }
 
 export interface OnboardTenantResponse {
   readonly tenant_id: string;
   readonly membership_id?: string;
   readonly already_existed: boolean;
+  readonly invite_sent?: boolean;
+  readonly owner_email?: string;
+  readonly owner_username?: string;
 }
 
 export type SubscriptionStatus = 'trial' | 'active' | 'past_due' | 'suspended' | 'cancelled';
