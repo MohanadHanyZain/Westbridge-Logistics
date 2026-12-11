@@ -125,10 +125,10 @@ function SidebarRow({
       className={({isActive}) =>
         [
           'group relative flex items-center rounded-lg transition-colors duration-150',
-          depth ? 'px-2.5 py-1.5 text-[12px] leading-5' : 'gap-2.5 px-2.5 py-2 text-[12.5px] leading-5',
+          depth ? 'px-2.5 py-1 text-[12px] leading-5' : 'gap-2.5 px-2.5 py-1.5 text-[12.5px] leading-5',
           isActive
-            ? 'bg-white font-bold text-[var(--tenant-brand)] shadow-[0_1px_2px_rgba(15,23,42,0.05)]'
-            : 'font-medium text-slate-600 hover:bg-white/70 hover:text-[var(--tenant-brand)]',
+            ? 'font-bold text-[var(--tenant-brand)]'
+            : 'font-medium text-slate-600 hover:text-[var(--tenant-brand)]',
         ].join(' ')
       }
     >
@@ -648,8 +648,8 @@ export function TenantAdminShellPage() {
     );
 
   const renderSidebar = (onNavigate: () => void) => (
-    <div className="app-sidebar-surface flex h-full min-h-0 flex-col overflow-hidden">
-      <div className="flex h-14 shrink-0 items-center border-b border-slate-200/70 px-3.5">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
+      <div className="flex h-12 shrink-0 items-center border-b border-slate-200 px-4">
         <Link to={basePath} className="flex min-w-0 items-center gap-2.5">
           {tenantBranding?.logo_path ? (
             <img src={tenantBranding.logo_path} alt={tenant.name} className="h-8 w-auto max-w-24 object-contain" />
@@ -676,9 +676,9 @@ export function TenantAdminShellPage() {
               ? 'القائمة الجانبية للمندوب'
               : 'القائمة الجانبية للشركة'
         }
-        className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-2"
+        className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1"
       >
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
 
           {groups.map((group) => {
@@ -690,9 +690,9 @@ export function TenantAdminShellPage() {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleSection(group.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[12px] font-semibold leading-5 transition-colors ${
-                    isOpen ? 'bg-white/70 text-slate-800' : 'text-slate-500'
-                  } hover:bg-white/70 hover:text-[var(--tenant-brand)]`}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold leading-5 transition-colors ${
+                    isOpen ? 'text-slate-800' : 'text-slate-500'
+                  } hover:text-[var(--tenant-brand)]`}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
                     <GroupIcon
@@ -710,7 +710,7 @@ export function TenantAdminShellPage() {
                 </button>
 
                 {isOpen ? (
-                  <div className="ms-2.5 mt-0.5 space-y-0.5 border-s border-slate-300/60 ps-2.5">
+                  <div className="ms-2 space-y-px border-s border-slate-200/80 ps-2">
                     {group.items.map((item) => (
                       <SidebarRow
                         key={`${group.id}-${item.to}-${item.label}`}
@@ -737,7 +737,7 @@ export function TenantAdminShellPage() {
             />
           ) : null}
 
-          <div className="mt-1 border-t border-slate-300/50 pt-2">
+          <div className="pt-0.5">
             <SidebarRow
               item={{
                 to: `${basePath}/settings`,
@@ -768,13 +768,13 @@ export function TenantAdminShellPage() {
         data-app-theme={theme}
         className="tenant-app-shell flex min-h-screen text-slate-900"
       >
-        <aside className="app-sidebar-surface sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-l border-slate-200/70 lg:block print:hidden">
+        <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-l border-slate-200 bg-white shadow-[1px_0_0_rgba(15,23,42,.04)] lg:block print:hidden">
           {renderSidebar(() => setSidebarOpen(false))}
         </aside>
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="app-sidebar-surface w-[280px] border-l border-slate-200/70 shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
+            <div className="w-[280px] border-l border-slate-200 bg-white shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"
