@@ -33,7 +33,7 @@
   }
 
   body {
-    background-color: #F3F6FA;
+    background-color: #ffffff;
     color: #202B3C;
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -569,10 +569,10 @@ html[dir="ltr"] .mr-auto {
   --tenant-brand-soft: #E8F1FC;
   --tenant-brand-contrast: #ffffff;
   --tenant-accent: #20B9B0;
-  --app-canvas: #F3F6FA;
+  --app-canvas: #ffffff;
   --app-surface: #ffffff;
-  --app-surface-raised: #F8FAFC;
-  --app-border: #E2E8F0;
+  --app-surface-raised: #F1F5F8;
+  --app-border: #E9EFF5;
   --app-text: #202B3C;
   --app-text-muted: #475569;
   --app-field: #F7F9FC;
@@ -717,9 +717,9 @@ html[dir="ltr"] .mr-auto {
 
 /* Card and page surfaces tuned for the light theme */
 .surface-card {
-  border-color: #e6e9ef;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  border-color: #e9eff5;
+  background: #F1F5F8;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
 .surface-card:hover {
@@ -750,7 +750,34 @@ html[dir="ltr"] .mr-auto {
 }
 
 .tenant-app-shell {
-  --app-canvas: color-mix(in srgb, var(--tenant-brand) 3%, #f3f6fa);
+  --app-canvas: #ffffff;
+}
+
+/* Sidebar and content cards: quiet blue-gray fill on a white page. */
+.app-sidebar-surface {
+  background-color: #F1F5F8;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .app-sidebar-surface {
+  background-color: var(--app-surface);
+}
+
+.tenant-app-shell[data-app-theme="light"] main [class*="bg-white"][class*="rounded-xl"],
+.tenant-app-shell[data-app-theme="light"] main [class*="bg-white"][class*="rounded-2xl"],
+.tenant-app-shell[data-app-theme="light"] main [class*="bg-white"][class*="rounded-lg"][class*=" p-4"],
+.tenant-app-shell[data-app-theme="light"] main [class*="bg-white"][class*="rounded-lg"][class*=" p-5"] {
+  background-color: #F1F5F8;
+  border-color: #E9EFF5;
+}
+
+.tenant-app-shell[data-app-theme="light"] main [class*="bg-white"][class*="rounded-"][class*="hover:bg-slate-50"]:hover,
+.tenant-app-shell[data-app-theme="light"] main [class*="bg-white"][class*="rounded-"][class*="hover:bg-slate-100"]:hover {
+  background-color: #E9EFF5;
+}
+
+/* Dialogs keep a white panel whatever the page canvas is. */
+.tenant-app-shell main [role="dialog"] [class*="bg-white"] {
+  background-color: #ffffff;
 }
 
 .tenant-app-shell[data-app-theme="dark"] .brand-card {
