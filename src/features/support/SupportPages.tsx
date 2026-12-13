@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {buildTenantBasePath} from '@/config/brand';
 import {listClients} from '@/features/clients/clientsService';
 import {listTenantUsersDirectory} from '@/features/security/securityService';
@@ -146,7 +147,9 @@ export function SupportDepartmentsPage() {
                   <td data-label="الاسم" className="px-4 py-3 font-semibold">{row.name}</td>
                   <td data-label="الكود" className="px-4 py-3 font-mono-tabular">{row.code}</td>
                   <td data-label="عدد الشكاوي" className="px-4 py-3">{row.ticket_count ?? 0}</td>
-                  <td data-label="فعال" className="px-4 py-3">{row.is_active ? 'نعم' : 'لا'}</td>
+                  <td data-label="فعال" className="px-4 py-3">
+                    <ActiveStatus active={row.is_active} />
+                  </td>
                   <td data-label="إجراء" className="px-4 py-3">
                     <div className="flex gap-1">
                       <button type="button" onClick={() => openForm(row)} className="rounded border border-slate-200 px-2 py-1 text-[11px]">تعديل</button>

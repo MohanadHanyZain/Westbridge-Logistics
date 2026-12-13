@@ -46,16 +46,23 @@ export function LoadingState({label = 'جارٍ التحميل', size = 'md', cl
   );
 }
 
-/** Full-viewport loading surface used while an account or a portal is being resolved. */
-export function PageLoader({label = 'جارٍ التحميل', className = ''}: {readonly label?: string; readonly className?: string}) {
+/** Full-page loading surface used while an account or a portal is being resolved.
+ *  It shows rectangular skeleton blocks only, with no caption text. */
+export function PageLoader({
+  label = 'جارٍ التحميل',
+  className = '',
+}: {
+  readonly label?: string;
+  readonly className?: string;
+}) {
   return (
-    <div className={`flex min-h-screen items-center justify-center bg-[#F3F6FA] ${className}`}>
-      <div className="flex flex-col items-center gap-4">
-        <div className="app-loading-panel">
-          <BrandDots />
-          <p className="text-sm font-semibold text-slate-500">{label}</p>
-        </div>
-      </div>
+    <div className={`flex min-h-screen items-center justify-center bg-[#F3F6FA] px-6 ${className}`}>
+      <span role="status" aria-live="polite" aria-label={label} className="w-full max-w-md space-y-3">
+        <span className="app-skeleton block h-9 w-40" />
+        <span className="app-skeleton block h-3 w-full" />
+        <span className="app-skeleton block h-3 w-5/6" />
+        <span className="app-skeleton block h-3 w-2/3" />
+      </span>
     </div>
   );
 }

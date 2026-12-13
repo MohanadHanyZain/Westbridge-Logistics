@@ -1,3 +1,4 @@
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {
@@ -19,7 +20,7 @@ import type {
   ChartOfAccountRecord,
   TenantMemberOption,
 } from '@/types/definitions';
-import {CheckCircle2, Edit3, Plus, UserCheck, Wallet, XCircle} from 'lucide-react';
+import {Edit3, Plus, UserCheck, Wallet} from 'lucide-react';
 
 export function CashboxesPage() {
   const {tenant, isAdmin} = useTenantWorkspace();
@@ -314,10 +315,7 @@ export function CashboxesPage() {
                       <td className="px-4 py-3 font-mono-tabular text-xs font-medium text-slate-900">{box.code}</td>
                       <td className="px-4 py-3">
                         <p className="font-medium text-slate-900">{box.name}</p>
-                        <span className={`inline-flex items-center gap-1 text-xs ${box.is_active ? 'text-emerald-700' : 'text-slate-400'}`}>
-                          {box.is_active ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
-                          {box.is_active ? 'فعالة' : 'معطلة'}
-                        </span>
+                        <ActiveStatus active={box.is_active} activeLabel="فعالة" inactiveLabel="معطلة" />
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">
                         <p>{branchMap.get(box.branch_id) ?? '—'}</p>
@@ -405,9 +403,7 @@ export function CashboxesPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className={`text-xs font-medium ${c.is_active ? 'text-emerald-700' : 'text-slate-400'}`}>
-                        {c.is_active ? 'فعال' : 'معطل'}
-                      </span>
+                      <ActiveStatus active={c.is_active} activeLabel="فعال" inactiveLabel="معطل" />
                       {isAdmin && (
                         <button
                           type="button"

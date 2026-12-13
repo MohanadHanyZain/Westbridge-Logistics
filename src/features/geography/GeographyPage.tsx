@@ -1,4 +1,4 @@
-import {LoadingState} from '@/components/ui/LoadingState';
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {
   generateNextCode,
@@ -19,7 +19,7 @@ import type {
   GovernorateRecord,
   RegionRecord,
 } from '@/types/definitions';
-import {CheckCircle2, Edit3, MapPin, Plus, Search, XCircle} from 'lucide-react';
+import {Edit3, MapPin, Plus, Search} from 'lucide-react';
 import {translateUi, useLocale} from '@/lib/i18n';
 
 export function GeographyPage() {
@@ -106,6 +106,18 @@ export function GeographyPage() {
     () => cities.filter((c) => c.governorate_id === selectedGovId),
     [cities, selectedGovId],
   );
+
+  const cityCountByGov = useMemo(() => {
+    const counts = new Map<string, number>();
+    cities.forEach((c) => counts.set(c.governorate_id, (counts.get(c.governorate_id) ?? 0) + 1));
+    return counts;
+  }, [cities]);
+
+  const regionCountByGov = useMemo(() => {
+    const counts = new Map<string, number>();
+    regions.forEach((r) => counts.set(r.governorate_id, (counts.get(r.governorate_id) ?? 0) + 1));
+    return counts;
+  }, [regions]);
 
   const govRegions = useMemo(() => {
     const q = regionSearch.trim().toLowerCase();
@@ -358,49 +370,96 @@ export function GeographyPage() {
             />
           </div>
 
-          <div className="max-h-[34rem] overflow-y-auto rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
-            {loading ? (
-              <p className="p-4 text-center text-xs text-slate-500"><LoadingState label={t('جارٍ التحميل')} /></p>
-            ) : filteredGovernorates.length === 0 ? (
-              <p className="p-4 text-center text-xs text-slate-500">{t('لا توجد محافظات مطابقة.')}</p>
-            ) : (
-              filteredGovernorates.map((gov) => {
-                const selected = gov.id === selectedGovId;
-                return (
-                  <button
-                    key={gov.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedGovId(gov.id);
-                      setShowGovernorateList(false);
-                    }}
-                    className={`flex w-full items-center justify-between px-4 py-3 text-right transition-colors ${
-                      selected ? 'bg-slate-900 text-white' : 'hover:bg-slate-50 text-slate-900'
-                    }`}
-                  >
-                    <div>
-                      <p className="text-sm font-medium">{gov.name}</p>
-                      <p className={`mt-0.5 font-mono-tabular text-xs ${selected ? 'text-slate-300' : 'text-slate-500'}`}>
-                        {gov.code} · {gov.default_branch_id ? branchMap.get(gov.default_branch_id) : t('بدون فرع')}
-                      </p>
-                    </div>
-                    <span
-                      className={`text-xs font-medium ${
-                        gov.is_active
-                          ? selected
-                            ? 'text-emerald-300'
-                            : 'text-emerald-700'
-                          : selected
-                            ? 'text-slate-400'
-                            : 'text-slate-400'
+          <div className="safe-mobile-table overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <table className="w-full border-collapse text-right text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
+                  <th className="px-4 py-3">{t('الكود')}</th>
+                  <th className="px-4 py-3">{t('المحافظة')}</th>
+                  <th className="px-4 py-3">{t('الفرع')}</th>
+                  <th className="px-4 py-3">{t('المدن')}</th>
+                  <th className="px-4 py-3">{t('المناطق')}</th>
+                  <th className="px-4 py-3">{t('الحالة')}</th>
+                  <th className="px-4 py-3">{t('الإجراءات')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loading ? (
+                  Array.from({length: 6}, (_, index) => (
+                    <tr key={index}>
+                      <td colSpan={7} className="px-4 py-3">
+                        <span className="app-skeleton block h-6 w-full" />
+                      </td>
+                    </tr>
+                  ))
+                ) : filteredGovernorates.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-500">
+                      {t('لا توجد محافظات مطابقة.')}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredGovernorates.map((gov) => (
+                    <tr
+                      key={gov.id}
+                      className={`cursor-pointer transition-colors hover:bg-slate-50/70 ${
+                        gov.id === selectedGovId ? 'bg-slate-50' : ''
                       }`}
+                      onClick={() => {
+                        setSelectedGovId(gov.id);
+                        setShowGovernorateList(false);
+                      }}
                     >
-                      {t(gov.is_active ? 'فعال' : 'معطل')}
-                    </span>
-                  </button>
-                );
-              })
-            )}
+                      <td data-label={t('الكود')} className="px-4 py-3 font-mono-tabular text-xs font-medium text-slate-900">
+                        {gov.code}
+                      </td>
+                      <td data-label={t('المحافظة')} className="px-4 py-3 font-medium text-slate-900">
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setSelectedGovId(gov.id);
+                            setShowGovernorateList(false);
+                          }}
+                          className="font-medium text-slate-900 hover:underline"
+                        >
+                          {gov.name}
+                        </button>
+                      </td>
+                      <td data-label={t('الفرع')} className="px-4 py-3 text-xs text-slate-600">
+                        {gov.default_branch_id ? branchMap.get(gov.default_branch_id) : t('بدون فرع')}
+                      </td>
+                      <td data-label={t('المدن')} className="px-4 py-3 font-mono-tabular text-xs text-slate-600">
+                        {cityCountByGov.get(gov.id) ?? 0}
+                      </td>
+                      <td data-label={t('المناطق')} className="px-4 py-3 font-mono-tabular text-xs text-slate-600">
+                        {regionCountByGov.get(gov.id) ?? 0}
+                      </td>
+                      <td data-label={t('الحالة')} className="px-4 py-3">
+                        <ActiveStatus
+                          active={gov.is_active}
+                          activeLabel={t('فعال')}
+                          inactiveLabel={t('معطل')}
+                        />
+                      </td>
+                      <td data-label={t('الإجراءات')} className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setSelectedGovId(gov.id);
+                            setShowGovernorateList(false);
+                          }}
+                          className="text-xs font-medium text-slate-700 underline underline-offset-4 hover:text-slate-900"
+                        >
+                          {t('عرض المناطق')}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>}
 
@@ -611,18 +670,7 @@ export function GeographyPage() {
                               {reg.default_branch_id ? branchMap.get(reg.default_branch_id) : '—'}
                             </td>
                             <td data-label="الحالة" className="px-4 py-3">
-                              <span
-                                className={`inline-flex items-center gap-1 text-xs font-medium ${
-                                  reg.is_active ? 'text-emerald-700' : 'text-slate-500'
-                                }`}
-                              >
-                                {reg.is_active ? (
-                                  <CheckCircle2 className="h-3.5 w-3.5" />
-                                ) : (
-                                  <XCircle className="h-3.5 w-3.5" />
-                                )}
-                                {t(reg.is_active ? 'فعال' : 'غير فعال')}
-                              </span>
+                              <ActiveStatus active={reg.is_active} activeLabel={t('فعال')} inactiveLabel={t('غير فعال')} />
                             </td>
                             <td data-label="الإجراءات" className="px-4 py-3">
                               {isAdmin && (

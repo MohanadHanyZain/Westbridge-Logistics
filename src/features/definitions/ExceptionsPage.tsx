@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {DataTable, type DataTableColumn} from '@/components/ui/DataTable';
 import {FilterBar} from '@/components/ui/FilterBar';
 import {
@@ -8,7 +9,7 @@ import {
 } from '@/features/definitions/definitionsService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import type {DeliveryExceptionReasonRecord, ExceptionCategory} from '@/types/definitions';
-import {CheckCircle2, Edit3, Plus, XCircle} from 'lucide-react';
+import {Edit3, Plus} from 'lucide-react';
 
 const CATEGORY_LABELS: Record<ExceptionCategory, string> = {
   delivery_failed: 'تعذر تسليم',
@@ -135,14 +136,7 @@ export function ExceptionsPage() {
       key: 'status',
       header: 'الحالة',
       render: (r) => (
-        <span
-          className={`inline-flex items-center gap-1 text-xs font-medium ${
-            r.is_active ? 'text-emerald-700' : 'text-slate-500'
-          }`}
-        >
-          {r.is_active ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
-          {r.is_active ? 'فعال' : 'غير فعال'}
-        </span>
+        <ActiveStatus active={r.is_active} activeLabel="فعال" inactiveLabel="غير فعال" />
       ),
     },
     {

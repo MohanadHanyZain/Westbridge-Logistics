@@ -1,5 +1,5 @@
 import {InstallAppSection} from '@/components/common/InstallAppSection';
-import {LoadingState} from '@/components/ui/LoadingState';
+import {ScreenSkeleton} from '@/components/ui/Skeleton';
 import {applyTenantPwa} from '@/lib/pwa/tenantPwa';
 import {useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
@@ -103,6 +103,7 @@ export function TenantPublicPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    const startedAt = Date.now();
     void (async () => {
       try {
         let payload: Awaited<ReturnType<typeof tenantService.fetchPublicTenantStorefront>> = null;
@@ -144,7 +145,12 @@ export function TenantPublicPage() {
       } catch {
         if (active) setTenant(null);
       } finally {
-        if (active) setLoading(false);
+        // Keep the skeleton on screen for a short, steady moment so it does not flash.
+        const elapsed = Date.now() - startedAt;
+        const remaining = Math.max(0, 900 - elapsed);
+        window.setTimeout(() => {
+          if (active) setLoading(false);
+        }, remaining);
       }
     })();
     return () => {
@@ -261,11 +267,7 @@ export function TenantPublicPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 text-sm text-slate-600">
-        <LoadingState label={text('جارٍ تحميل موقع الشركة', 'Loading company website')} />
-      </div>
-    );
+    return <ScreenSkeleton />;
   }
 
   if (!tenant) {

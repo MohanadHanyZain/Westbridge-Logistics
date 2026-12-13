@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {DataTable, type DataTableColumn} from '@/components/ui/DataTable';
 import {buildTenantBasePath} from '@/config/brand';
 import {generateNextCode} from '@/features/definitions/definitionsService';
@@ -128,9 +129,7 @@ export function PriceListsPage() {
       key: 'status',
       header: 'الحالة',
       render: (r) => (
-        <span className={`text-xs font-medium ${r.is_active ? 'text-emerald-700' : 'text-slate-500'}`}>
-          {r.is_active ? 'فعالة' : 'موقوفة'}
-        </span>
+        <ActiveStatus active={r.is_active} activeLabel="فعالة" inactiveLabel="موقوفة" />
       ),
     },
     {

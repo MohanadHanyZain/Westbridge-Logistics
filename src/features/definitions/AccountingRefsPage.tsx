@@ -1,3 +1,4 @@
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {
@@ -300,7 +301,9 @@ export function AccountingRefsPage({initialTab = 'movements'}: {readonly initial
                         <td className="px-4 py-3 font-mono-tabular text-xs font-medium">{m.code}</td>
                         <td className="px-4 py-3 font-medium text-slate-900">{m.name}</td>
                         <td className="px-4 py-3 text-xs text-slate-600">{DIRECTION_LABELS[m.direction]}</td>
-                        <td className="px-4 py-3 text-xs text-emerald-700">{m.is_active ? 'فعال' : 'معطل'}</td>
+                        <td className="px-4 py-3">
+                          <ActiveStatus active={m.is_active} activeLabel="فعال" inactiveLabel="معطل" />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -368,7 +371,9 @@ export function AccountingRefsPage({initialTab = 'movements'}: {readonly initial
                         <td className="px-4 py-3 font-mono-tabular text-xs font-medium">{j.code}</td>
                         <td className="px-4 py-3 font-medium text-slate-900">{j.name}</td>
                         <td className="px-4 py-3 text-xs text-slate-600">{JOURNAL_CAT_LABELS[j.journal_category]}</td>
-                        <td className="px-4 py-3 text-xs text-emerald-700">{j.is_active ? 'فعال' : 'معطل'}</td>
+                        <td className="px-4 py-3">
+                          <ActiveStatus active={j.is_active} activeLabel="فعال" inactiveLabel="معطل" />
+                        </td>
                       </tr>
                     ))}
                   </tbody>

@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {ConfirmDialog} from '@/components/ui/ConfirmDialog';
 import {DataTable, type DataTableColumn} from '@/components/ui/DataTable';
 import {FilterBar} from '@/components/ui/FilterBar';
@@ -463,9 +464,7 @@ export function ClientsListPage({initialMode = 'list'}: ClientsListPageProps) {
       key: 'status',
       header: 'الحالة',
       render: (r) => (
-        <span className={`text-xs font-medium ${r.is_active ? 'text-emerald-700' : 'text-slate-500'}`}>
-          {r.is_active ? 'فعال' : 'موقوف'}
-        </span>
+        <ActiveStatus active={r.is_active} activeLabel="فعال" inactiveLabel="موقوف" />
       ),
     },
     {

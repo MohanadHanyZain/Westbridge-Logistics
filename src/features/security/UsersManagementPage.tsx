@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {ConfirmDialog} from '@/components/ui/ConfirmDialog';
 import {DataTable, type DataTableColumn} from '@/components/ui/DataTable';
 import {FilterBar} from '@/components/ui/FilterBar';
@@ -298,9 +299,7 @@ export function UsersManagementPage() {
       key: 'status',
       header: 'الحالة',
       render: (r) => (
-        <span className={`text-xs font-medium ${r.is_active ? 'text-emerald-700' : 'text-red-700'}`}>
-          {r.is_active ? 'فعال' : 'موقوف'}
-        </span>
+        <ActiveStatus active={r.is_active} activeLabel="فعال" inactiveLabel="موقوف" />
       ),
     },
     {

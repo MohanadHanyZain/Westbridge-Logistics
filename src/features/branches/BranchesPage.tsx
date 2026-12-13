@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {ConfirmDialog} from '@/components/ui/ConfirmDialog';
 import {DataTable, type DataTableColumn} from '@/components/ui/DataTable';
 import {FilterBar} from '@/components/ui/FilterBar';
@@ -20,7 +21,7 @@ import type {
   GovernorateRecord,
   RegionRecord,
 } from '@/types/definitions';
-import {Archive, CheckCircle2, Edit3, Plus, Star, XCircle} from 'lucide-react';
+import {Archive, Edit3, Plus, Star} from 'lucide-react';
 
 export function BranchesPage() {
   const {tenant, isAdmin} = useTenantWorkspace();
@@ -220,14 +221,7 @@ export function BranchesPage() {
       key: 'status',
       header: 'الحالة',
       render: (b) => (
-        <span
-          className={`inline-flex items-center gap-1 text-xs font-medium ${
-            b.is_active ? 'text-emerald-700' : 'text-slate-500'
-          }`}
-        >
-          {b.is_active ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
-          {b.is_active ? 'فعال' : 'غير فعال'}
-        </span>
+        <ActiveStatus active={b.is_active} activeLabel="فعال" inactiveLabel="غير فعال" />
       ),
     },
     {

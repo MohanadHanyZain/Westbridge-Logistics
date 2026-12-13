@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
+import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {buildTenantBasePath} from '@/config/brand';
 import {listBranches} from '@/features/definitions/definitionsService';
 import {listCouriers} from '@/features/couriers/couriersService';
@@ -245,9 +246,11 @@ export function StorageProductsPage() {
                     <button
                       type="button"
                       onClick={() => void setStorageProductActive(tenant.id, product, !product.is_active).then(load)}
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${product.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}
+                      aria-label={product.is_active ? 'فعال' : 'غير فعال'}
+                      title={product.is_active ? 'فعال — اضغط للتعطيل' : 'غير فعال — اضغط للتفعيل'}
+                      className="rounded border border-slate-200 px-1.5 py-0.5 hover:bg-slate-50"
                     >
-                      {product.is_active ? 'فعال' : 'غير فعال'}
+                      <ActiveStatus active={product.is_active} />
                     </button>
                   </td>
                   <td data-label="إجراء" className="px-4 py-3">

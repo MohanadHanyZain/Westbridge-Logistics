@@ -1,4 +1,3 @@
-import {LoadingState} from '@/components/ui/LoadingState';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {listClients} from '@/features/clients/clientsService';
 import {listChartOfAccounts} from '@/features/definitions/definitionsService';
@@ -341,13 +340,13 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
       )}
 
       {!prepaidCollections && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-900 bg-slate-900 p-4 text-white">
-          <div className="flex items-center justify-between text-xs text-slate-300">
-            <span>إجمالي النقدية بالخزائن</span>
-            <Wallet className="h-4 w-4" />
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">إجمالي النقدية بالخزائن</span>
+            <Wallet className="h-4 w-4 text-slate-400" />
           </div>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold">{formatCurrency(totalBalance, tenant.default_currency)}</p>
-          <p className="mt-1 text-[11px] text-slate-400">{cashboxes.length} خزينة نشطة بالشركة</p>
+          <p className="mt-2 font-mono-tabular text-lg font-bold text-slate-900">{formatCurrency(totalBalance, tenant.default_currency)}</p>
+          <p className="mt-1 text-[11px] text-slate-500">{cashboxes.length} خزينة نشطة بالشركة</p>
         </div>
 
         {cashboxes.map((cb) => (
@@ -417,11 +416,13 @@ export function FinanceCashboxesPage({prepaidCollections = false}: FinanceCashbo
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
-                    <LoadingState label="جارٍ تحميل سجل الحركات" />
-                  </td>
-                </tr>
+                Array.from({length: 6}, (_, index) => (
+                  <tr key={index}>
+                    <td colSpan={7} className="px-3 py-2">
+                      <span className="app-skeleton block h-6 w-full" />
+                    </td>
+                  </tr>
+                ))
               ) : transactions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
