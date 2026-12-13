@@ -82,22 +82,36 @@ interface SidebarGroup {
   readonly items: readonly SidebarLink[];
 }
 
-function getOpenSection(pathname: string): string | null {
-  if (pathname.includes('/finance/cashboxes')) return 'definitions';
-  if (pathname.includes('/definitions/')) return 'definitions';
-  if (pathname.includes('/pickups')) return 'pickups';
-  if (pathname.includes('/operations/pickup')) return 'operations';
-  if (pathname.includes('/shipments')) return 'shipments';
-  if (pathname.includes('/operations') || pathname.includes('/portal/pickups')) return 'operations';
-  if (pathname.includes('/pricing') || pathname.includes('/clients')) return 'clients';
-  if (pathname.includes('/couriers')) return 'couriers';
-  if (pathname.includes('/finance') || pathname.includes('/portal/finance')) return 'finance';
-  if (pathname.includes('/accounting') || pathname.includes('/reports')) return 'accounting';
-  if (pathname.includes('/storage')) return 'storage';
-  if (pathname.includes('/support')) return 'support';
-  if (pathname.includes('/requests')) return 'requests';
-  if (pathname.includes('/security')) return 'security';
-  return null;
+/** Sections that hold the current page. A page can sit in two sections (for example
+ *  client settlements under both "العملاء" and "العمليات المالية"), so we return a list.
+ *  Pages that live outside any section (like "النقل بين الفروع") return an empty list. */
+function getOpenSections(pathname: string): string[] {
+  const sections: string[] = [];
+  const add = (...ids: string[]) => {
+    for (const id of ids) if (!sections.includes(id)) sections.push(id);
+  };
+
+  if (pathname.includes('/finance/cashboxes') || pathname.includes('/definitions/')) add('definitions');
+  if (pathname.includes('/clients/settlements')) add('clients', 'finance');
+  if (pathname.includes('/couriers/settlements')) add('couriers', 'finance');
+  if (pathname.includes('/operations/pickup')) add('operations');
+  else if (pathname.includes('/pickups') || pathname.includes('/storage/pickups')) add('pickups');
+  if (pathname.includes('/shipments')) add('shipments');
+  if (
+    !pathname.includes('/operations/transfers') &&
+    (pathname.includes('/operations/') || pathname.includes('/portal/pickups'))
+  ) {
+    add('operations');
+  }
+  if (pathname.includes('/pricing') || pathname.includes('/clients')) add('clients');
+  if (pathname.includes('/couriers')) add('couriers');
+  if (pathname.includes('/finance') || pathname.includes('/portal/finance')) add('finance');
+  if (pathname.includes('/accounting') || pathname.includes('/reports')) add('accounting');
+  if (pathname.includes('/storage')) add('storage');
+  if (pathname.includes('/support')) add('support');
+  if (pathname.includes('/requests')) add('requests');
+  if (pathname.includes('/security')) add('security');
+  return sections;
 }
 
 function initials(name: string): string {
@@ -162,9 +176,7 @@ export function TenantAdminShellPage() {
   const {memberships, profile, signOut} = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [openSection, setOpenSection] = useState<string | null>(() =>
-    getOpenSection(location.pathname),
-  );
+  const [openSections, setOpenSections] = useState<string[]>(() => getOpenSections(location.pathname));
   const [theme, setTheme] = useState<'light' | 'dark'>(
     () => (typeof localStorage !== 'undefined' && localStorage.getItem('shipflow_theme') === 'dark' ? 'dark' : 'light'),
   );
@@ -203,7 +215,12 @@ export function TenantAdminShellPage() {
   useEffect(() => {
     setSidebarOpen(false);
     setAccountOpen(false);
-    setOpenSection(getOpenSection(location.pathname));
+    const matched = getOpenSections(location.pathname);
+    if (matched.length === 0) return;
+    setOpenSections((current) => {
+      const additions = matched.filter((id) => !current.includes(id));
+      return additions.length === 0 ? current : [...current, ...additions];
+    });
   }, [location.pathname]);
 
   useEffect(() => {
@@ -357,7 +374,9 @@ export function TenantAdminShellPage() {
     (roleKey === 'company_owner' || roleKey === 'company_admin');
 
   const toggleSection = (section: string) => {
-    setOpenSection((current) => current === section ? null : section);
+    setOpenSections((current) =>
+      current.includes(section) ? current.filter((id) => id !== section) : [...current, section],
+    );
   };
 
   const can = useCallback(
@@ -682,7 +701,7 @@ export function TenantAdminShellPage() {
           {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
 
           {groups.map((group) => {
-            const isOpen = openSection === group.id;
+            const isOpen = openSections.includes(group.id);
             const GroupIcon = group.icon;
             return (
               <div key={group.id} className="app-sidebar-group">
