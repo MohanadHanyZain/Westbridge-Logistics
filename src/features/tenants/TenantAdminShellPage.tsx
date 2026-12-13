@@ -125,7 +125,7 @@ function SidebarRow({
       className={({isActive}) =>
         [
           'group relative flex items-center rounded-lg transition-colors duration-150',
-          depth ? 'px-2.5 py-1 text-[13px] leading-5' : 'gap-2.5 px-2.5 py-1.5 text-[13.5px] leading-5',
+          depth ? 'px-2.5 py-1 text-[12px] leading-5' : 'gap-2.5 px-2.5 py-1.5 text-[12.5px] leading-5',
           isActive
             ? 'font-bold text-[var(--tenant-brand)]'
             : 'font-medium text-slate-600 hover:text-[var(--tenant-brand)]',
@@ -143,7 +143,7 @@ function SidebarRow({
           {!depth ? (
             <Icon
               strokeWidth={1.9}
-              className={`h-[19px] w-[19px] shrink-0 transition-colors ${
+              className={`h-[17px] w-[17px] shrink-0 transition-colors ${
                 isActive ? 'text-[var(--tenant-brand)]' : 'text-slate-400 group-hover:text-[var(--tenant-brand)]'
               }`}
             />
@@ -690,14 +690,14 @@ export function TenantAdminShellPage() {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleSection(group.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-semibold leading-5 transition-colors ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold leading-5 transition-colors ${
                     isOpen ? 'text-slate-800' : 'text-slate-500'
                   } hover:text-[var(--tenant-brand)]`}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
                     <GroupIcon
                       strokeWidth={1.9}
-                      className={`h-[17px] w-[17px] shrink-0 ${isOpen ? 'text-[var(--tenant-brand)]' : 'text-slate-400'}`}
+                      className={`h-4 w-4 shrink-0 ${isOpen ? 'text-[var(--tenant-brand)]' : 'text-slate-400'}`}
                     />
                     <span className="truncate">{t(group.label)}</span>
                   </span>
