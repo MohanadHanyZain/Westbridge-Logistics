@@ -823,11 +823,23 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
         )}
       </div>
 
-      <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white min-[641px]:block">
-        <table data-responsive-table="true" className="min-w-full divide-y divide-slate-200 text-right text-xs">
+      <div className="hidden rounded-xl border border-slate-200 bg-white min-[641px]:block">
+        <table data-responsive-table="true" className="w-full table-fixed divide-y divide-slate-200 text-right text-xs">
+          <colgroup>
+            <col className="w-[3%]" />
+            <col className="w-[14%]" />
+            <col className="w-[9%]" />
+            <col className="w-[11%]" />
+            <col className="w-[14%]" />
+            <col className="w-[11%]" />
+            <col className="w-[7%]" />
+            <col className="w-[12%]" />
+            <col className="w-[9%]" />
+            <col className="w-[10%]" />
+          </colgroup>
           <thead className="bg-slate-50 text-slate-600">
             <tr>
-              <th className="px-3 py-3 font-medium">
+              <th className="px-2 py-3 font-medium">
                 <input
                   type="checkbox"
                   aria-label="تحديد جميع الشحنات"
@@ -836,15 +848,15 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                   className="h-3.5 w-3.5 rounded border-slate-300"
                 />
               </th>
-              <th className="px-4 py-3 font-medium">رقم الشحنة والباركود</th>
-              <th className="px-4 py-3 font-medium">التاريخ</th>
-              <th className="px-4 py-3 font-medium">العميل / الراسل</th>
-              <th className="px-4 py-3 font-medium">المرسل إليه والوجهة</th>
-              <th className="px-4 py-3 font-medium">الخدمة والدفع</th>
-              <th className="px-4 py-3 font-medium">الوزن والقطع</th>
-              <th className="px-4 py-3 font-medium">الشحن والتحصيل</th>
-              <th className="px-4 py-3 font-medium">الحالة</th>
-              <th className="px-4 py-3 font-medium">الإجراء</th>
+              <th className="px-2 py-3 font-medium">رقم الشحنة والباركود</th>
+              <th className="px-2 py-3 font-medium">التاريخ</th>
+              <th className="px-2 py-3 font-medium">العميل / الراسل</th>
+              <th className="px-2 py-3 font-medium">المرسل إليه والوجهة</th>
+              <th className="px-2 py-3 font-medium">الخدمة والدفع</th>
+              <th className="px-2 py-3 font-medium">الوزن والقطع</th>
+              <th className="px-2 py-3 font-medium">الشحن والتحصيل</th>
+              <th className="px-2 py-3 font-medium">الحالة</th>
+              <th className="px-2 py-3 font-medium">الإجراء</th>
             </tr>
           </thead>
 
@@ -852,7 +864,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
             {loading ? (
               Array.from({length: 4}).map((_, idx) => (
                 <tr key={idx}>
-                  <td colSpan={10} className="px-4 py-4">
+                  <td colSpan={10} className="px-2 py-4">
                     <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
                   </td>
                 </tr>
@@ -882,7 +894,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
 
                 return (
                   <tr key={shp.id} className="hover:bg-slate-50/70">
-                    <td data-label="تحديد" className="px-3 py-3">
+                    <td data-label="تحديد" className="px-2 py-3">
                       <input
                         type="checkbox"
                         aria-label={`تحديد ${shp.shipment_number}`}
@@ -892,16 +904,16 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                       />
                     </td>
 
-                    <td data-label="رقم الشحنة والباركود" className="px-4 py-3 align-top">
+                    <td data-label="رقم الشحنة والباركود" className="px-2 py-3 align-top">
                       <Link
                         to={`${basePath}/shipments/${shp.id}`}
                         className="font-mono-tabular font-semibold text-slate-900 hover:underline"
                       >
                         {shp.shipment_number}
                       </Link>
-                      <div className="mt-1 flex items-center gap-1.5 font-mono-tabular text-[11px] text-slate-500">
+                      <div className="mt-1 flex items-center gap-1 font-mono-tabular text-[10.5px] text-slate-500">
                         <Barcode className="h-3 w-3 shrink-0" />
-                        <span>{shp.barcode_token}</span>
+                        <span className="min-w-0 truncate">{shp.barcode_token}</span>
                         <button
                           type="button"
                           title="نسخ الباركود"
@@ -922,64 +934,64 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                       )}
                     </td>
 
-                    <td data-label="التاريخ" className="px-4 py-3 align-top font-mono-tabular text-slate-600 whitespace-nowrap">
-                      <div>{shp.pickup_date}</div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">{formatDateTime(shp.created_at)}</div>
+                    <td data-label="التاريخ" className="px-2 py-3 align-top font-mono-tabular text-[11px] text-slate-600">
+                      <div className="break-words">{shp.pickup_date}</div>
+                      <div className="mt-0.5 break-words text-[10px] text-slate-400">{formatDateTime(shp.created_at)}</div>
                     </td>
 
-                    <td data-label="العميل / الراسل" className="px-4 py-3 align-top">
-                      <div className="font-medium text-slate-900">
+                    <td data-label="العميل / الراسل" className="px-2 py-3 align-top">
+                      <div className="break-words font-medium text-slate-900">
                         {clientNameMap.get(shp.client_id) ?? 'عميل مسجل'}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-slate-500">
+                      <div className="mt-0.5 break-words text-[11px] text-slate-500">
                         {shp.sender_name ?? '—'} · {branchNameMap.get(shp.origin_branch_id) ?? 'الفرع'}
                       </div>
                     </td>
 
-                    <td data-label="المرسل إليه والوجهة" className="px-4 py-3 align-top">
-                      <div className="font-medium text-slate-900">{shp.recipient_name ?? '—'}</div>
-                      <div className="mt-0.5 text-[11px] text-slate-500">
+                    <td data-label="المرسل إليه والوجهة" className="px-2 py-3 align-top">
+                      <div className="break-words font-medium text-slate-900">{shp.recipient_name ?? '—'}</div>
+                      <div className="mt-0.5 break-words text-[11px] text-slate-500">
                         {destGov} · {destReg}
                       </div>
-                      <div className="mt-0.5 font-mono-tabular text-[11px] text-slate-500">
+                      <div className="mt-0.5 break-words font-mono-tabular text-[11px] text-slate-500">
                         {shp.recipient_mobile ?? '—'}
                       </div>
                     </td>
 
-                    <td data-label="الخدمة والدفع" className="px-4 py-3 align-top">
-                      <div className="text-slate-900">
+                    <td data-label="الخدمة والدفع" className="px-2 py-3 align-top">
+                      <div className="break-words text-slate-900">
                         {serviceNameMap.get(shp.service_id) ?? '—'} · {shp.shipment_type_code}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-slate-500">
+                      <div className="mt-0.5 break-words text-[11px] text-slate-500">
                         {PAYMENT_TERM_LABELS[shp.payment_term_code]}
                       </div>
                     </td>
 
-                    <td data-label="الوزن والقطع" className="px-4 py-3 align-top font-mono-tabular text-slate-700 whitespace-nowrap">
+                    <td data-label="الوزن والقطع" className="px-2 py-3 align-top font-mono-tabular text-[11px] text-slate-700">
                       <div>{shp.chargeable_weight_kg} كجم</div>
-                      <div className="mt-0.5 text-[11px] text-slate-500">{shp.pieces_count} قطعة</div>
+                      <div className="mt-0.5 text-[10px] text-slate-500">{shp.pieces_count} قطعة</div>
                     </td>
 
-                    <td data-label="الشحن والتحصيل" className="px-4 py-3 align-top font-mono-tabular whitespace-nowrap">
-                      <div className="font-semibold text-slate-900">
+                    <td data-label="الشحن والتحصيل" className="px-2 py-3 align-top font-mono-tabular text-[11px]">
+                      <div className="break-words font-semibold text-slate-900">
                         تحصيل: {Number(shp.recipient_collect_amount).toFixed(2)}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-slate-500">
+                      <div className="mt-0.5 break-words text-[10px] text-slate-500">
                         رسوم: {Number(shp.total_shipping_fee).toFixed(2)} · صافي: {Number(shp.client_net_payout).toFixed(2)}
                       </div>
                     </td>
 
-                    <td data-label="الحالة" className="px-4 py-3 align-top whitespace-nowrap">
-                      <span className={`font-semibold ${getStatusAccentClass(shp.operational_status)}`}>
+                    <td data-label="الحالة" className="px-2 py-3 align-top">
+                      <span className={`break-words font-semibold ${getStatusAccentClass(shp.operational_status)}`}>
                         {SHIPMENT_STATUS_LABELS[shp.operational_status]}
                       </span>
-                      <div className="mt-0.5 text-[11px] text-slate-500">
+                      <div className="mt-0.5 break-words text-[11px] text-slate-500">
                         {branchNameMap.get(shp.current_branch_id) ?? '—'}
                       </div>
                     </td>
 
-                    <td data-label="الإجراء" className="px-4 py-3 align-top whitespace-nowrap">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <td data-label="الإجراء" className="px-2 py-3 align-top">
+                      <div className="flex flex-col items-stretch gap-1">
                         {(preset === 'out-for-delivery' || preset === 'rescheduled') &&
                           (shp.operational_status === 'out_for_delivery' ||
                             shp.operational_status === 'rescheduled' ||
@@ -988,14 +1000,14 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                             <button
                               type="button"
                               onClick={() => setExecShipment(shp)}
-                              className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                              className="rounded-md bg-slate-900 px-2 py-1 text-[11px] font-medium text-white hover:bg-slate-800"
                             >
                               تسجيل النتيجة
                             </button>
                           )}
                         <Link
                           to={`${basePath}/shipments/${shp.id}`}
-                          className="inline-flex items-center rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          className="inline-flex items-center justify-center rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
                         >
                           التفاصيل
                         </Link>

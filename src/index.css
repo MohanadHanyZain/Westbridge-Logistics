@@ -869,28 +869,16 @@ html[dir="ltr"] .mr-auto {
   }
 }
 
-/* Tables: keep the last action column fully visible and responsive.
-   Only from tablet width up, so phones get the stacked card layout instead. */
-@media (min-width: 641px) {
-  .shipments-table {
-    min-width: 1040px;
-  }
+/* Shipment tables fit the available width: no horizontal scrollbar, the action
+   column stays visible, and long values wrap inside their cell. */
+.shipments-table {
+  width: 100%;
+  table-layout: fixed;
+}
 
-  .shipments-table th:last-child,
-  .shipments-table td:last-child {
-    position: sticky;
-    inset-inline-end: 0;
-    background: #ffffff;
-    box-shadow: -8px 0 12px -12px rgba(15, 23, 42, 0.28);
-  }
-
-  .shipments-table thead th:last-child {
-    background: #f8fafc;
-  }
-
-  .shipments-table tbody tr:hover td:last-child {
-    background: #f8fafc;
-  }
+.shipments-table th,
+.shipments-table td {
+  overflow-wrap: anywhere;
 }
 
 .tenant-app-shell[data-app-theme="dark"] .shipments-table th:last-child,

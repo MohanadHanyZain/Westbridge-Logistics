@@ -467,27 +467,30 @@ export function CourierSettlementsPage() {
                     key={row.courier_id}
                     type="button"
                     onClick={() => setSelectedCourierId(row.courier_id)}
-                    className={`flex w-full items-start justify-between gap-3 px-4 py-3 text-right transition-colors ${
-                      isSelected ? 'bg-slate-900 text-white' : 'hover:bg-slate-50'
+                    aria-pressed={isSelected}
+                    className={`flex w-full items-start justify-between gap-3 border-s-2 px-4 py-3 text-right transition-colors ${
+                      isSelected
+                        ? 'border-s-slate-900 bg-slate-100 text-slate-900'
+                        : 'border-s-transparent hover:bg-slate-50'
                     }`}
                   >
                     <div>
-                      <p className="text-xs font-bold">
-                        <span className="font-mono-tabular opacity-75">{row.code}</span> · {row.name}
+                      <p className="text-xs font-bold text-slate-900">
+                        <span className="font-mono-tabular text-slate-500">{row.code}</span> · {row.name}
                       </p>
-                      <p className={`mt-0.5 text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
                         {row.branch_id ? branchMap.get(row.branch_id) ?? '—' : 'غير محدد'} ·{' '}
                         {rec ? routeMap.get(rec.default_route_id) ?? '—' : '—'}
                       </p>
-                      <p className={`mt-0.5 text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
                         {rec ? commMap.get(rec.commission_list_id) ?? '—' : '—'} · {row.shipment_custody_count} طرد بالعهدة
                       </p>
                     </div>
                     <div className="shrink-0 text-left">
-                      <p className={`font-mono-tabular text-xs font-bold ${isSelected ? 'text-emerald-300' : 'text-emerald-700'}`}>
+                      <p className="font-mono-tabular text-xs font-bold text-emerald-700">
                         عمولة: {formatCurrency(row.payable_commission_amount, tenant.default_currency)}
                       </p>
-                      <p className={`mt-0.5 font-mono-tabular text-[11px] ${isSelected ? 'text-amber-300' : 'text-amber-700'}`}>
+                      <p className="mt-0.5 font-mono-tabular text-[11px] text-amber-700">
                         نقدية غير موردة: {formatCurrency(row.uncollected_cash_amount, tenant.default_currency)}
                       </p>
                     </div>

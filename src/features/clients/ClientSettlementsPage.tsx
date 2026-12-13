@@ -381,20 +381,23 @@ export function ClientSettlementsPage() {
                     key={row.client_id}
                     type="button"
                     onClick={() => handleSelectClient(row.client_id)}
-                    className={`flex w-full items-start justify-between gap-3 px-4 py-3 text-right transition-colors ${
-                      isSelected ? 'bg-slate-900 text-white' : 'hover:bg-slate-50'
+                    aria-pressed={isSelected}
+                    className={`flex w-full items-start justify-between gap-3 border-s-2 px-4 py-3 text-right transition-colors ${
+                      isSelected
+                        ? 'border-s-slate-900 bg-slate-100 text-slate-900'
+                        : 'border-s-transparent hover:bg-slate-50'
                     }`}
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-bold">
-                        <span className="font-mono-tabular opacity-75">{row.code}</span> · {row.name}
+                      <p className="text-xs font-bold text-slate-900">
+                        <span className="font-mono-tabular text-slate-500">{row.code}</span> · {row.name}
                       </p>
-                      <p className={`mt-0.5 text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
                         {PAYOUT_LABELS[row.payout_method]} ·{' '}
                         {row.default_price_mode === 'shipping_included' ? 'شامل الشحن' : 'غير شامل الشحن'}
                         {tax ? ` · ${tax.name}` : ''}
                       </p>
-                      <p className={`mt-0.5 text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                      <p className="mt-0.5 text-[11px] text-slate-500">
                         {row.unsettled_shipments_count} شحنة للتسوية
                         {row.awaiting_courier_collection_count > 0
                           ? ` (${row.awaiting_courier_collection_count} بانتظار توريد المندوب)`
@@ -404,13 +407,7 @@ export function ClientSettlementsPage() {
                     <div className="shrink-0 text-left">
                       <p
                         className={`font-mono-tabular text-xs font-bold ${
-                          isSelected
-                            ? row.ready_net_balance >= 0
-                              ? 'text-emerald-300'
-                              : 'text-amber-300'
-                            : row.ready_net_balance >= 0
-                              ? 'text-emerald-700'
-                              : 'text-red-700'
+                          row.ready_net_balance >= 0 ? 'text-emerald-700' : 'text-red-700'
                         }`}
                       >
                         {formatCurrency(row.ready_net_balance, tenant.default_currency)}
