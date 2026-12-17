@@ -18,6 +18,11 @@ import type {
   TenantRecord,
   TenantStatus,
 } from '@/types/tenant';
+import {
+  listContactRequests,
+  updateContactRequestStatus,
+  type ContactRequestRecord,
+} from '@/features/platform/contactRequestsService';
 import {LaunchReadinessPanel} from '@/features/launch/LaunchReadinessPanel';
 import {TenantBrandingPanel} from '@/features/tenants/TenantBrandingPanel';
 import {
@@ -27,6 +32,7 @@ import {
   DatabaseBackup,
   ExternalLink,
   Globe,
+  Inbox,
   LogOut,
   Plus,
   RefreshCw,
@@ -39,7 +45,7 @@ import {
   XCircle,
 } from 'lucide-react';
 
-type PlatformTab = 'companies' | 'storefront' | 'plans' | 'domains' | 'support' | 'broadcast' | 'launch';
+type PlatformTab = 'companies' | 'storefront' | 'plans' | 'domains' | 'support' | 'broadcast' | 'requests' | 'launch';
 
 function generateOwnerPassword(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
@@ -91,6 +97,9 @@ export function PlatformTenantsPage() {
   const [plans, setPlans] = useState<readonly SubscriptionPlanRecord[]>([]);
   const [domains, setDomains] = useState<readonly TenantDomainRecord[]>([]);
   const [supportSessions, setSupportSessions] = useState<readonly PlatformSupportAccessRecord[]>([]);
+  const [contactRequests, setContactRequests] = useState<readonly ContactRequestRecord[]>([]);
+  const [contactRequestsLoading, setContactRequestsLoading] = useState(false);
+  const [contactRequestsError, setContactRequestsError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -176,6 +185,32 @@ export function PlatformTenantsPage() {
   const [supportMode, setSupportMode] = useState<SupportAccessMode>('read_only');
   const [savingSupport, setSavingSupport] = useState(false);
   const [supportSnapshot, setSupportSnapshot] = useState<PlatformSupportSnapshot | null>(null);
+
+  const loadContactRequests = useCallback(async () => {
+    setContactRequestsLoading(true);
+    setContactRequestsError(null);
+    try {
+      const rows = await listContactRequests();
+      setContactRequests(rows);
+    } catch (err) {
+      setContactRequestsError(err instanceof Error ? err.message : 'تعذر تحميل طلبات التواصل.');
+    } finally {
+      setContactRequestsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'requests') void loadContactRequests();
+  }, [activeTab, loadContactRequests]);
+
+  const handleContactRequestStatus = async (id: string, status: ContactRequestRecord['status']) => {
+    try {
+      await updateContactRequestStatus(id, status);
+      await loadContactRequests();
+    } catch (err) {
+      setContactRequestsError(err instanceof Error ? err.message : 'تعذر تحديث حالة الطلب.');
+    }
+  };
 
   const loadAllPlatformData = useCallback(async () => {
     setLoading(true);
@@ -727,6 +762,7 @@ export function PlatformTenantsPage() {
               {id: 'domains', label: 'النطاقات المخصصة والفرعية', icon: Globe},
               {id: 'support', label: 'دخول الدعم المسبب', icon: ShieldCheck},
               {id: 'broadcast', label: 'إشعارات المنصة', icon: Send},
+              {id: 'requests', label: 'طلبات التواصل', icon: Inbox},
               {id: 'launch', label: 'النسخ الاحتياطي والإطلاق', icon: DatabaseBackup},
             ] as const
           ).map((tab) => {
@@ -1274,10 +1310,24 @@ export function PlatformTenantsPage() {
                                 {isSuperAdmin && tenant.status !== 'archived' && (
                                   <button
                                     type="button"
-                                    onClick={() => void handleToggleStatus(tenant)}
-                                    className="text-xs font-medium text-slate-700 underline underline-offset-4 hover:text-slate-900"
+                                    onClick={() => {
+                                      if (
+                                        tenant.status === 'active' &&
+                                        !window.confirm(
+                                          `إيقاف خدمة «${tenant.name}»؟ لن تستطيع الشركة استخدام المنظومة حتى التجديد.`,
+                                        )
+                                      ) {
+                                        return;
+                                      }
+                                      void handleToggleStatus(tenant);
+                                    }}
+                                    className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                                      tenant.status === 'active'
+                                        ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                                        : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                    }`}
                                   >
-                                    {tenant.status === 'active' ? 'إيقاف' : 'تفعيل'}
+                                    {tenant.status === 'active' ? 'إيقاف الخدمة' : 'تفعيل الخدمة'}
                                   </button>
                                 )}
                               </div>
@@ -2144,6 +2194,97 @@ export function PlatformTenantsPage() {
                 {sendingBroadcast ? 'جارٍ الإرسال...' : 'إرسال الإشعار'}
               </button>
             </div>
+          </section>
+        )}
+
+        {activeTab === 'requests' && (
+          <section aria-label="طلبات التواصل من الموقع العام" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">طلبات التواصل الواردة</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  طلبات شراء المنظومة المرسلة من صفحة إنفوريكس العامة.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadContactRequests()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                تحديث
+              </button>
+            </div>
+
+            {contactRequestsError && (
+              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+                {contactRequestsError}
+              </p>
+            )}
+
+            {contactRequestsLoading ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-6 text-xs text-slate-500">
+                <LoadingState label="جارٍ تحميل الطلبات" />
+              </div>
+            ) : contactRequests.length === 0 ? (
+              <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
+                لا توجد طلبات تواصل حتى الآن.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table className="w-full text-right text-xs">
+                  <thead className="bg-slate-50 text-slate-600">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold">الاسم</th>
+                      <th className="px-4 py-3 font-semibold">الشركة</th>
+                      <th className="px-4 py-3 font-semibold">واتساب</th>
+                      <th className="px-4 py-3 font-semibold">الرسالة</th>
+                      <th className="px-4 py-3 font-semibold">التاريخ</th>
+                      <th className="px-4 py-3 font-semibold">الحالة</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {contactRequests.map((row) => (
+                      <tr key={row.id}>
+                        <td className="px-4 py-3 font-semibold text-slate-900">{row.full_name}</td>
+                        <td className="px-4 py-3 text-slate-700">{row.company_name}</td>
+                        <td className="px-4 py-3 font-mono-tabular text-slate-700" dir="ltr">
+                          <a
+                            href={`https://wa.me/${row.whatsapp.replace(/\D/g, '')}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline underline-offset-2 hover:text-slate-900"
+                          >
+                            {row.whatsapp}
+                          </a>
+                        </td>
+                        <td className="max-w-xs px-4 py-3 text-slate-600">{row.message || '—'}</td>
+                        <td className="px-4 py-3 font-mono-tabular text-slate-600">
+                          {formatDateTime(row.created_at)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <select
+                            aria-label={`حالة طلب ${row.full_name}`}
+                            value={row.status}
+                            onChange={(e) =>
+                              void handleContactRequestStatus(
+                                row.id,
+                                e.target.value as ContactRequestRecord['status'],
+                              )
+                            }
+                            className="rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                          >
+                            <option value="new">جديد</option>
+                            <option value="contacted">تم التواصل</option>
+                            <option value="closed">مغلق</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
         )}
 

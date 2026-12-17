@@ -191,9 +191,16 @@
 }
 
 .tenant-app-shell[data-app-theme="dark"] .text-slate-900,
+.tenant-app-shell[data-app-theme="dark"] .text-slate-950,
 .tenant-app-shell[data-app-theme="dark"] .text-slate-800,
 .tenant-app-shell[data-app-theme="dark"] .text-gray-900,
-.tenant-app-shell[data-app-theme="dark"] .text-gray-800 {
+.tenant-app-shell[data-app-theme="dark"] .text-gray-800,
+.tenant-app-shell[data-app-theme="dark"] .text-black,
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#202B3C]"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#0f172a]"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#111827]"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#1e293b]"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#1f2937]"] {
   color: var(--app-text) !important;
 }
 
@@ -207,11 +214,15 @@
 .tenant-app-shell[data-app-theme="dark"] .text-slate-500,
 .tenant-app-shell[data-app-theme="dark"] .text-slate-400,
 .tenant-app-shell[data-app-theme="dark"] .text-gray-500,
-.tenant-app-shell[data-app-theme="dark"] .text-gray-400 {
-  color: #aab4c1 !important;
+.tenant-app-shell[data-app-theme="dark"] .text-gray-400,
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#4A5A6E]"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#6B7C90]"] {
+  color: #b6c0cc !important;
 }
 
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#174A9C]"] {
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#174A9C]"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#174A9c]"],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#2876D2]"] {
   color: #93c5fd !important;
 }
 

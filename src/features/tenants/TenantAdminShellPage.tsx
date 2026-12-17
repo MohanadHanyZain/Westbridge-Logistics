@@ -781,6 +781,46 @@ export function TenantAdminShellPage() {
     navigate('/', {replace: true});
   };
 
+  if (tenant.status === 'suspended') {
+    return (
+      <div dir="rtl" className="flex min-h-screen items-center justify-center bg-[#F3F6FA] px-4 py-12">
+        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm">
+          <img src="/assets/inforix-wordmark.png" alt="Inforix" className="mx-auto h-12 w-auto max-w-56 object-contain" />
+          <div className="mx-auto mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-7 w-7" aria-hidden="true">
+              <path d="M12 9v4" strokeLinecap="round" />
+              <path d="M12 17h.01" strokeLinecap="round" />
+              <path d="M10.3 3.9 2.4 17.5A1.9 1.9 0 0 0 4 20.4h16a1.9 1.9 0 0 0 1.6-2.9L13.7 3.9a1.9 1.9 0 0 0-3.4 0Z" strokeLinejoin="round" />
+            </svg>
+          </div>
+          <h1 className="mt-4 text-xl font-bold text-slate-900">خدمة «{tenant.name}» متوقفة مؤقتًا</h1>
+          <p className="mt-3 text-sm leading-8 text-slate-600">
+            نعتذر عن إيقاف الخدمة لحين تجديد اشتراك المنظومة. بعد تجديد الاشتراك تعود الخدمة
+            إلى العمل تلقائيًا دون فقدان أي بيانات.
+          </p>
+          <p className="mt-2 text-sm leading-8 text-slate-600">
+            لتجديد الاشتراك، تواصل مع فريق إنفوريكس عبر واتساب:
+          </p>
+          <a
+            href="https://wa.me/201016987179"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2876D2] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#174A9C]"
+          >
+            تجديد الاشتراك
+          </a>
+          <button
+            type="button"
+            onClick={() => void handleSignOut()}
+            className="mt-3 block w-full text-xs font-semibold text-slate-500 underline underline-offset-4 hover:text-slate-800"
+          >
+            تسجيل الخروج
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <TenantWorkspaceProvider value={workspaceValue}>
       <div
@@ -913,7 +953,7 @@ export function TenantAdminShellPage() {
 
           {companyProfile?.hide_platform_footer === true ? null : (
             <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
-              <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>
+              <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة إنفوريكس Inforix 2026</p>
             </footer>
           )}
         </div>

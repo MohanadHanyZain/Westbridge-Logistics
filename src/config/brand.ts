@@ -88,8 +88,8 @@ const envCurrency = sanitizeCurrency(readRawEnv('VITE_DEFAULT_CURRENCY'));
 const envTimezone = sanitizeTimezone(readRawEnv('VITE_DEFAULT_TIMEZONE'));
 
 export const BRAND_CONFIG: BrandConfig = {
-  appName: envBrandName || 'ركيز',
-  appNameEn: 'Raakez',
+  appName: envBrandName || 'إنفوريكس',
+  appNameEn: 'Inforix',
   appTagline: 'منظومة متكاملة لإدارة شركات الشحن والتوصيل ونقل الطرود والخدمات البريدية',
   defaultLocale: envLocale,
   defaultCurrency: envCurrency,
@@ -97,8 +97,8 @@ export const BRAND_CONFIG: BrandConfig = {
   defaultDirection: 'rtl',
   defaultLanguage: 'ar',
   tenantRoutePrefix: '/c',
-  baseDomain: 'rakeez-lg.co',
-  website: 'https://rakeez-lg.vercel.app',
+  baseDomain: 'inforix.vercel.app',
+  website: 'https://inforix.vercel.app',
   supportEmail: 'info@rakeez-lg.co',
   supportPhone: '+20 101 698 7179',
 };

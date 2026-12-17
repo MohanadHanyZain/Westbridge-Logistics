@@ -153,7 +153,7 @@ export function CompanyProfilePage() {
                   onChange={(event) => update('report_footer', event.target.value)}
                   disabled={!isAdmin}
                   className="store-field"
-                  placeholder="مثال: هذا المستند صادر إلكترونيًا من منظومة ركيز"
+                  placeholder="مثال: هذا المستند صادر إلكترونيًا من منظومة إنفوريكس"
                 />
               </label>
               <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
@@ -166,7 +166,7 @@ export function CompanyProfilePage() {
                 />
                 <span>
                   <span className="block text-xs font-bold text-slate-800">
-                    إخفاء تذييل «تطوير شركة ركيز»
+                    إخفاء تذييل «تطوير شركة إنفوريكس»
                   </span>
                   <span className="block text-[11px] text-slate-500">
                     استخدمه عند تسليم المنظومة باسم شركة العميل (White-Label).

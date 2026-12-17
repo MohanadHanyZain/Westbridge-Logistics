@@ -30,6 +30,7 @@ import {
   Globe,
   Instagram,
   Linkedin,
+  LogIn,
   Mail,
   MapPin,
   Menu,
@@ -347,6 +348,13 @@ export function TenantPublicPage() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              to={`${basePath}/login`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-[12px] font-bold text-slate-800 transition-colors hover:border-slate-900 hover:text-slate-950"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              {text('تسجيل الدخول', 'Sign in')}
+            </Link>
             <button
               type="button"
               onClick={() => changeLocale(locale === 'ar' ? 'en' : 'ar')}
@@ -396,6 +404,14 @@ export function TenantPublicPage() {
                   {text(link.label_ar, link.label_en)}
                 </a>
               ))}
+              <Link
+                to={`${basePath}/login`}
+                onClick={() => setMenuOpen(false)}
+                className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2.5 text-center text-sm font-bold text-slate-800"
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                {text('تسجيل الدخول', 'Sign in')}
+              </Link>
               <a
                 href="#tracking-inline"
                 onClick={() => setMenuOpen(false)}

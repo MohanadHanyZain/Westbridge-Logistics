@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "ركيز لوجيستك",
-  "short_name": "ركيز",
-  "description": "منظومة إدارة شركات الشحن والتوصيل — ركيز لوجيستك",
+  "name": "إنفوريكس | Inforix",
+  "short_name": "إنفوريكس",
+  "description": "منظومة إدارة شركات الشحن والتوصيل — إنفوريكس",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
