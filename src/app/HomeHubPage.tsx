@@ -1,7 +1,7 @@
-import {useRef, useState, type FormEvent} from 'react';
+import {useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {submitContactRequest} from '@/features/platform/contactRequestsService';
-import {DashboardPreview, ModulePreview, type ModulePreviewKind} from '@/app/landing/LandingPreviews';
+import {DashboardPreview} from '@/app/landing/LandingPreviews';
 import {
   AlertCircle,
   ArrowLeft,
@@ -68,22 +68,16 @@ const navLinks = [
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
-interface ProductTab {
-  readonly key: string;
-  readonly label: string;
+interface ProductModule {
   readonly icon: typeof Package;
-  readonly preview: ModulePreviewKind;
   readonly title: string;
   readonly text: string;
   readonly points: readonly string[];
 }
 
-const productTabs: readonly ProductTab[] = [
+const productModules: readonly ProductModule[] = [
   {
-    key: 'dashboard',
-    label: 'لوحة التحكم',
     icon: LayoutDashboard,
-    preview: 'dashboard',
     title: 'تعرف على حالة الشركة اليوم في أول دقيقة',
     text: 'لوحة التحكم تعطيك صورة مباشرة عن الشحنات والأرصدة والمهام المعلقة، بدل أن تجمع الأرقام من أكثر من مكان.',
     points: [
@@ -93,10 +87,7 @@ const productTabs: readonly ProductTab[] = [
     ],
   },
   {
-    key: 'shipments',
-    label: 'إدارة الشحنات',
     icon: Package,
-    preview: 'shipments',
     title: 'من إنشاء الشحنة حتى التسليم أو الإرجاع',
     text: 'كل شحنة لها رقم وبوليصة وحالة واضحة. تابعها خطوة بخطوة، واعرف مكانها ومن المسؤول عنها.',
     points: [
@@ -106,10 +97,7 @@ const productTabs: readonly ProductTab[] = [
     ],
   },
   {
-    key: 'branches',
-    label: 'إدارة الفروع',
     icon: Building2,
-    preview: 'branches',
     title: 'فروع ومخازن ومناطق تغطية منظمة',
     text: 'عرّف فروعك ومخازنك ومناطق كل فرع، لتعرف أين تتحرك الشحنات وأي فرع يخدم أي منطقة.',
     points: [
@@ -119,10 +107,7 @@ const productTabs: readonly ProductTab[] = [
     ],
   },
   {
-    key: 'finance',
-    label: 'الحسابات والتحصيلات',
     icon: Wallet,
-    preview: 'finance',
     title: 'أرصدة العملاء وعهد المناديب واضحة أولًا بأول',
     text: 'تحصيل النقدية والعمولات والتسويات تُسجَّل داخل النظام، فتعرف كم لك وكم عليك دون حسابات يدوية.',
     points: [
@@ -132,10 +117,7 @@ const productTabs: readonly ProductTab[] = [
     ],
   },
   {
-    key: 'couriers',
-    label: 'إدارة المناديب',
     icon: Truck,
-    preview: 'couriers',
     title: 'فريق التوصيل يعمل بقائمة مهام واضحة كل يوم',
     text: 'وزّع الشحنات على المناديب، وتابع ما أنجزه كل مندوب وما حصّله من نقدية، وشاهد العمولات المستحقة.',
     points: [
@@ -145,10 +127,7 @@ const productTabs: readonly ProductTab[] = [
     ],
   },
   {
-    key: 'tracking',
-    label: 'متابعة الشحنات',
     icon: MapPin,
-    preview: 'tracking',
     title: 'العميل يعرف مكان شحنته بنفسه',
     text: 'صفحة تتبع عامة لشركتك تُحدَّث مع كل مرحلة تمر بها الشحنة، فتقل المكالمات على فريقك.',
     points: [
@@ -158,10 +137,7 @@ const productTabs: readonly ProductTab[] = [
     ],
   },
   {
-    key: 'reports',
-    label: 'التقارير والإحصائيات',
     icon: BarChart3,
-    preview: 'reports',
     title: 'أرقام جاهزة تساعدك على القرار',
     text: 'تقارير تنفيذية وتشغيلية توضح حركة الشحنات ونسب التسليم والمرتجعات وأداء الفروع والمناديب.',
     points: [
@@ -266,8 +242,6 @@ function LeadCta({label = 'اطلب عرضًا توضيحيًا'}: {label?: stri
 /* ------------------------------------------------------------------ */
 export function HomeHubPage() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState(productTabs[0].key);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
@@ -276,8 +250,6 @@ export function HomeHubPage() {
   const [fieldErrors, setFieldErrors] = useState<{fullName?: string; companyName?: string; whatsapp?: string}>({});
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{type: 'success' | 'error'; text: string} | null>(null);
-
-  const currentTab = productTabs.find((tab) => tab.key === activeTab) ?? productTabs[0];
 
   const resetForm = () => {
     setFullName('');
@@ -450,84 +422,56 @@ export function HomeHubPage() {
             <div className="max-w-2xl">
               <Eyebrow>جولة في المنظومة</Eyebrow>
               <h2 id="product-title" className="mt-3 text-[1.65rem] font-bold leading-snug sm:text-[2.05rem]" style={{color: heading}}>
-                شاشات تعمل عليها شركة الشحن كل يوم
+                سبعة أقسام تدير بها شركة الشحن كل يوم
               </h2>
               <p className="mt-4 text-[15.5px] leading-8">
-                اختر قسمًا لتشاهد ما يفعله داخل المنظومة، وما الفائدة التي يعطيها لك كصاحب شركة.
+                من إنشاء الشحنة حتى التحصيل والتقرير. تعرّف على كل قسم وما يقدمه لك ولمن حولك.
               </p>
             </div>
 
-            {/* Tabs */}
-            <div className="mt-8 -mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0" role="tablist" aria-label="أقسام المنظومة">
-              <div className="flex w-max gap-2 sm:w-full sm:flex-wrap">
-                {productTabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const selected = tab.key === activeTab;
-                  return (
-                    <button
-                      key={tab.key}
-                      ref={(el) => {
-                        tabRefs.current[tab.key] = el;
-                      }}
-                      type="button"
-                      role="tab"
-                      id={`product-tab-${tab.key}`}
-                      aria-selected={selected}
-                      aria-controls={`product-panel-${tab.key}`}
-                      tabIndex={selected ? 0 : -1}
-                      onClick={() => setActiveTab(tab.key)}
-                      onKeyDown={(event) => {
-                        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-                        event.preventDefault();
-                        const index = productTabs.findIndex((item) => item.key === activeTab);
-                        const delta = event.key === 'ArrowLeft' ? 1 : -1;
-                        const next = productTabs[(index + delta + productTabs.length) % productTabs.length];
-                        setActiveTab(next.key);
-                        tabRefs.current[next.key]?.focus();
-                      }}
-                      className={`inline-flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-[13.5px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#174A9C] focus-visible:ring-offset-1 ${
-                        selected ? 'border-[#174A9C] bg-[#174A9C] text-white' : 'bg-white text-[#44556D] hover:border-[#B9C8DE] hover:text-[#174A9C]'
-                      }`}
-                      style={{borderColor: selected ? primary : border}}
-                    >
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div
-              key={currentTab.key}
-              id={`product-panel-${currentTab.key}`}
-              role="tabpanel"
-              aria-labelledby={`product-tab-${currentTab.key}`}
-              className="mt-8 grid items-center gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-14"
-            >
-              <div>
-                <h3 className="text-[1.25rem] font-bold leading-snug sm:text-[1.45rem]" style={{color: heading}}>
-                  {currentTab.title}
-                </h3>
-                <p className="mt-3 text-[15px] leading-8">{currentTab.text}</p>
-                <ul className="mt-6 space-y-3">
-                  {currentTab.points.map((point) => (
-                    <li key={point} className="flex items-start gap-2.5 text-[14px] leading-7" style={{color: '#33445C'}}>
-                      <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EAF2FF]">
-                        <Check className="h-3 w-3" style={{color: primary}} aria-hidden="true" />
+            <ol className="mt-10 overflow-hidden rounded-2xl border bg-white" style={{borderColor: border}}>
+              {productModules.map((module, index) => {
+                const Icon = module.icon;
+                return (
+                  <li
+                    key={module.title}
+                    className="grid gap-4 border-b p-5 last:border-b-0 sm:p-7 lg:grid-cols-[8.5rem_1fr_1.05fr] lg:items-start lg:gap-8"
+                    style={{borderColor: border}}
+                  >
+                    <div className="flex items-center gap-3 lg:flex-col lg:items-start lg:gap-4">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EAF2FF]" style={{color: primary}}>
+                        <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      {point}
-                    </li>
-                  ))}
-                </ul>
-                <a href="#contact" className="mt-7 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#174A9C] hover:underline">
-                  شاهد هذا القسم على بيانات شركتك
-                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </div>
-              <div className="rounded-2xl border p-4 sm:p-6 lg:p-7" style={{borderColor: border, backgroundColor: surface}}>
-                <ModulePreview kind={currentTab.preview} />
-              </div>
+                      <span className="text-[12px] font-semibold tabular-nums" style={{color: '#8896A8'}}>
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-[1.05rem] font-bold leading-snug sm:text-[1.15rem]" style={{color: heading}}>
+                        {module.title}
+                      </h3>
+                      <p className="mt-2 text-[14px] leading-7">{module.text}</p>
+                    </div>
+
+                    <ul className="space-y-2.5 lg:border-r lg:pr-8" style={{borderColor: border}}>
+                      {module.points.map((point) => (
+                        <li key={point} className="flex items-start gap-2.5 text-[13.5px] leading-7" style={{color: '#33445C'}}>
+                          <Check className="mt-1.5 h-4 w-4 shrink-0" style={{color: primary}} aria-hidden="true" />
+                          {point}
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[14px] leading-7" style={{color: body}}>
+                تفضل أن تشاهد كل قسم على بيانات شركتك؟
+              </p>
+              <LeadCta label="اطلب عرضًا توضيحيًا" />
             </div>
           </div>
         </section>
