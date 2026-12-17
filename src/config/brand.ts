@@ -26,7 +26,7 @@ export const RAAKEZ_PALETTE = {
   primary: '#2876D2',
   accent: '#20B9B0',
   canvas: '#F3F6FA',
-  ink: '#202B3C',
+  ink: '#2E3D52',
 } as const;
 
 function readRawEnv(key: string): string {

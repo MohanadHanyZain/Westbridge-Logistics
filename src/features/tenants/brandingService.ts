@@ -251,7 +251,7 @@ export const STOREFRONT_SECTION_CATALOG: readonly StorefrontSectionMeta[] = [
 
 export const DEFAULT_BRANDING: PublicTenantBranding = {
   primary_color: '#2876D2',
-  secondary_color: '#202B3C',
+  secondary_color: '#2E3D52',
   accent_color: '#20B9B0',
   font_family: 'IBM Plex Sans Arabic',
   logo_path: null,

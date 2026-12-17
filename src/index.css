@@ -19,7 +19,8 @@
     --brand-accent: #20B9B0;
     --brand-soft: #E8F1FC;
     --brand-canvas: #F3F6FA;
-    --brand-ink: #202B3C;
+    --brand-ink: #2E3D52;
+    --app-ink: #2E3D52;
     --tenant-brand: #2876D2;
     --tenant-brand-dark: #174A9C;
     --tenant-brand-soft: #E8F1FC;
@@ -42,9 +43,13 @@
     scroll-behavior: smooth;
   }
 
+  html[data-theme="dark"] {
+    --app-ink: #E8EEF6;
+  }
+
   body {
     background-color: #F3F6FA;
-    color: #202B3C;
+    color: var(--app-ink);
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
@@ -102,6 +107,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Ink text color that stays readable in light and dark themes. */
+.text-ink {
+  color: var(--app-ink);
+}
+
 .font-mono-tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -142,6 +152,7 @@
 }
 
 .tenant-app-shell[data-app-theme="dark"] {
+  --app-ink: #E8EEF6;
   --app-canvas: #0a0c0f;
   --app-surface: #101318;
   --app-surface-raised: #171b21;
@@ -196,11 +207,12 @@
 .tenant-app-shell[data-app-theme="dark"] .text-gray-900,
 .tenant-app-shell[data-app-theme="dark"] .text-gray-800,
 .tenant-app-shell[data-app-theme="dark"] .text-black,
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#202B3C]"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#0f172a]"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#111827]"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#1e293b]"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#1f2937]"] {
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#202B3C]" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#0f172a]" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#111827]" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#1e293b]" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#1f2937]" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#2E3D52]" i] {
   color: var(--app-text) !important;
 }
 
@@ -594,7 +606,8 @@ html[dir="ltr"] .mr-auto {
   --app-surface: #ffffff;
   --app-surface-raised: #F8FAFC;
   --app-border: #E2E8F0;
-  --app-text: #202B3C;
+  --app-ink: #2E3D52;
+  --app-text: #2E3D52;
   --app-text-muted: #475569;
   --app-field: #F7F9FC;
   background-color: var(--app-canvas);
@@ -1105,20 +1118,25 @@ html[lang="en"] .report-surface table {
 /* ------------------------------------------------------------------ */
 
 .tenant-app-shell[data-app-theme="dark"] .text-black,
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#0"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#1"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#2"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#3"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#4"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#5"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#6"] {
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#0" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#1" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#2" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#3" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#4" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#5" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#6" i] {
   color: var(--app-text) !important;
 }
 
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#7"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#8"],
-.tenant-app-shell[data-app-theme="dark"] [class*="text-[#9"] {
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#7" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#8" i],
+.tenant-app-shell[data-app-theme="dark"] [class*="text-[#9" i] {
   color: var(--app-text-muted) !important;
+}
+
+html[data-theme="dark"] .text-ink,
+.tenant-app-shell[data-app-theme="dark"] .text-ink {
+  color: var(--app-ink) !important;
 }
 
 /* A quiet 1px outline on card surfaces that have no border class.
