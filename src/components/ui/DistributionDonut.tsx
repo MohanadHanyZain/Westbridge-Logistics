@@ -118,7 +118,7 @@ export function DistributionDonut({
               cy={big.cy}
               r={big.outer - ringWidth / 2}
               fill="none"
-              stroke="#e8ebf0"
+              className="donut-empty-ring"
               strokeWidth={ringWidth}
             />
           ) : (
@@ -135,10 +135,10 @@ export function DistributionDonut({
             ))
           )}
 
-          <text x={big.cx} y={big.cy - 2} textAnchor="middle" fontSize="40" fontWeight="800" fill="#0f172a">
+          <text x={big.cx} y={big.cy - 2} textAnchor="middle" fontSize="40" fontWeight="800" className="donut-value">
             {formatValue(total)}
           </text>
-          <text x={big.cx} y={big.cy + 24} textAnchor="middle" fontSize="13" fontWeight="600" fill="#64748b">
+          <text x={big.cx} y={big.cy + 24} textAnchor="middle" fontSize="13" fontWeight="600" className="donut-label">
             {centerLabel}
           </text>
 
@@ -155,7 +155,7 @@ export function DistributionDonut({
                 <polyline
                   points={`${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`}
                   fill="none"
-                  stroke="#cbd5e1"
+                  className="donut-leader"
                   strokeWidth="1"
                 />
                 <rect x={rectX} y={p2.y - 13} width={width} height={26} rx={13} fill={slice.color} />
@@ -184,7 +184,7 @@ export function DistributionDonut({
               cy={small.cy}
               r={small.outer - compactRingWidth / 2}
               fill="none"
-              stroke="#e8ebf0"
+              className="donut-empty-ring"
               strokeWidth={compactRingWidth}
             />
           ) : (
@@ -199,10 +199,10 @@ export function DistributionDonut({
               />
             ))
           )}
-          <text x={small.cx} y={small.cy + 2} textAnchor="middle" fontSize="30" fontWeight="800" fill="#0f172a">
+          <text x={small.cx} y={small.cy + 2} textAnchor="middle" fontSize="30" fontWeight="800" className="donut-value">
             {formatValue(total)}
           </text>
-          <text x={small.cx} y={small.cy + 22} textAnchor="middle" fontSize="11" fontWeight="600" fill="#64748b">
+          <text x={small.cx} y={small.cy + 22} textAnchor="middle" fontSize="11" fontWeight="600" className="donut-label">
             {centerLabel}
           </text>
         </svg>

@@ -32,12 +32,12 @@ import {Skeleton} from '@/components/ui/Skeleton';
 import {DistributionDonut, type DonutSlice} from '@/components/ui/DistributionDonut';
 
 const SLICE_COLORS = {
-  pickup: '#F2B44B',
-  warehouse: '#2876D2',
-  outForDelivery: '#20B9B0',
-  delivered: '#174A9C',
-  returns: '#8EA6C0',
-  other: '#CBD5E1',
+  pickup: 'var(--donut-pickup)',
+  warehouse: 'var(--donut-warehouse)',
+  outForDelivery: 'var(--donut-out)',
+  delivered: 'var(--donut-delivered)',
+  returns: 'var(--donut-returns)',
+  other: 'var(--donut-other)',
 } as const;
 
 const SLICE_STATUSES: Record<string, readonly ShipmentOperationalStatus[]> = {

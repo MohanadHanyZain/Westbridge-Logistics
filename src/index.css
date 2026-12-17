@@ -21,6 +21,12 @@
     --brand-canvas: #F3F6FA;
     --brand-ink: #2E3D52;
     --app-ink: #2E3D52;
+    --donut-pickup: #D97706;
+    --donut-warehouse: #2563EB;
+    --donut-out: #0D9488;
+    --donut-delivered: #15803D;
+    --donut-returns: #E11D48;
+    --donut-other: #64748B;
     --tenant-brand: #2876D2;
     --tenant-brand-dark: #174A9C;
     --tenant-brand-soft: #E8F1FC;
@@ -112,6 +118,40 @@
   color: var(--app-ink);
 }
 
+/* Donut chart labels, leader lines and empty ring: readable in both themes. */
+.donut-value {
+  fill: #0f172a;
+}
+
+.donut-label {
+  fill: #64748b;
+}
+
+.donut-empty-ring {
+  fill: none;
+  stroke: #e8ebf0;
+}
+
+.donut-leader {
+  stroke: #cbd5e1;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .donut-value {
+  fill: #f1f5f9;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .donut-label {
+  fill: #b6c0cc;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .donut-empty-ring {
+  stroke: #2b323d;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .donut-leader {
+  stroke: #566170;
+}
+
 .font-mono-tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -153,6 +193,12 @@
 
 .tenant-app-shell[data-app-theme="dark"] {
   --app-ink: #E8EEF6;
+  --donut-pickup: #E5A33F;
+  --donut-warehouse: #3B82F6;
+  --donut-out: #14B8A6;
+  --donut-delivered: #22A85A;
+  --donut-returns: #F05572;
+  --donut-other: #8B9BB0;
   --app-canvas: #0a0c0f;
   --app-surface: #101318;
   --app-surface-raised: #171b21;
