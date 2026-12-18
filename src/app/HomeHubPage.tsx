@@ -28,7 +28,7 @@ import {
   Youtube,
 } from 'lucide-react';
 
-const brandWordmark = '/assets/inforix-wordmark.png';
+const brandWordmark = '/assets/rakeez-wordmark.png';
 const introVideoId = 'c9Rf4-FT-Zs';
 
 /* ------------------------------------------------------------------ */
@@ -44,12 +44,12 @@ const socials = [
   {
     label: 'فيسبوك',
     icon: Facebook,
-    href: 'https://www.facebook.com/profile.php?id=61597439563160',
+    href: 'https://www.facebook.com/profile.php?id=61597488442738',
   },
   {
     label: 'يوتيوب',
     icon: Youtube,
-    href: 'https://www.youtube.com/@InforixTechnologies',
+    href: 'https://www.youtube.com/@RakeezTechnologies',
   },
   {
     label: 'واتساب',
@@ -306,8 +306,8 @@ export function HomeHubPage() {
       {/* ============================== Header ============================== */}
       <header className="sticky top-0 z-40 border-b bg-white/95 backdrop-blur" style={{borderColor: border}}>
         <div className="mx-auto flex h-[72px] max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-          <Link to="/" className="flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#174A9C]" aria-label="Inforix — الرئيسية">
-            <img src={brandWordmark} alt="Inforix" className="h-12 w-auto max-w-64 object-contain sm:h-16" />
+          <Link to="/" className="flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#174A9C]" aria-label="ركيز — الرئيسية">
+            <img src={brandWordmark} alt="ركيز" className="h-12 w-auto max-w-64 object-contain sm:h-16" />
           </Link>
 
           <nav className="hidden items-center gap-8 lg:flex" aria-label="التنقل الرئيسي">
@@ -385,7 +385,7 @@ export function HomeHubPage() {
                 <br className="hidden sm:block" /> في لوحة واحدة.
               </h1>
               <p className="mt-5 max-w-xl text-[16px] leading-8" style={{color: body}}>
-                Inforix تساعدك على إدارة شركة الشحن من مكان واحد: الشحنات والفروع والمناديب والعملاء والتحصيل، مع موقع لشركتك وتطبيق للعميل وتطبيق للمندوب.
+                ركيز تساعدك على إدارة شركة الشحن من مكان واحد: الشحنات والفروع والمناديب والعملاء والتحصيل، مع موقع لشركتك وتطبيق للعميل وتطبيق للمندوب.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <LeadCta />
@@ -410,7 +410,7 @@ export function HomeHubPage() {
             <div className="relative">
               <DashboardPreview />
               <p className="mt-3 text-center text-[11.5px]" style={{color: '#8896A8'}}>
-                معاينة توضيحية من لوحة تحكم Inforix
+                معاينة توضيحية من لوحة تحكم ركيز
               </p>
             </div>
           </div>
@@ -480,7 +480,7 @@ export function HomeHubPage() {
         <section id="features" className="scroll-mt-20 border-b py-16 sm:py-20 lg:py-24" style={{borderColor: border, backgroundColor: surface}} aria-labelledby="features-title">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             <div className="max-w-2xl">
-              <Eyebrow>لماذا Inforix</Eyebrow>
+              <Eyebrow>لماذا ركيز</Eyebrow>
               <h2 id="features-title" className="mt-3 text-[1.65rem] font-bold leading-snug sm:text-[2.05rem]" style={{color: heading}}>
                 أربع مشاكل يومية، وحل واحد متكامل
               </h2>
@@ -600,7 +600,7 @@ export function HomeHubPage() {
               <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-[#0B1220]">
                 <iframe
                   src={`https://www.youtube.com/embed/${introVideoId}?rel=0&modestbranding=1`}
-                  title="فيديو تعريفي بمنظومة Inforix لإدارة شركات الشحن"
+                  title="فيديو تعريفي بمنظومة ركيز لإدارة شركات الشحن"
                   className="absolute inset-0 h-full w-full"
                   loading="lazy"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -823,8 +823,8 @@ export function HomeHubPage() {
         <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-14">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.8fr_0.9fr_1fr]">
             <div>
-              <Link to="/" className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#174A9C]" aria-label="Inforix — الرئيسية">
-                <img src={brandWordmark} alt="Inforix" className="h-14 w-auto max-w-64 object-contain sm:h-16" />
+              <Link to="/" className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#174A9C]" aria-label="ركيز — الرئيسية">
+                <img src={brandWordmark} alt="ركيز" className="h-14 w-auto max-w-64 object-contain sm:h-16" />
               </Link>
               <p className="mt-4 max-w-xs text-[13.5px] leading-7">
                 منظومة متكاملة لإدارة شركات الشحن والتوصيل: لوحة إدارة الشركة، تطبيق العميل، تطبيق المندوب، والموقع وخدمة التتبع.
@@ -876,7 +876,7 @@ export function HomeHubPage() {
           </div>
 
           <div className="mt-10 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between" style={{borderColor: border}}>
-            <p className="text-[12.5px]" style={{color: '#7A8899'}}>© {new Date().getFullYear()} Inforix. جميع الحقوق محفوظة.</p>
+            <p className="text-[12.5px]" style={{color: '#7A8899'}}>© {new Date().getFullYear()} ركيز. جميع الحقوق محفوظة.</p>
             <div className="flex items-center gap-2.5">
               {socials.map(({label, icon: Icon, href}) => (
                 <a

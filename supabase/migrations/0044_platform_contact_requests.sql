@@ -1,4 +1,4 @@
--- Platform contact requests submitted from the public Inforix landing page.
+-- Platform contact requests submitted from the public Rakeez landing page.
 -- Anyone may submit a request; only platform admins can read or update them.
 
 CREATE TABLE IF NOT EXISTS public.platform_contact_requests (

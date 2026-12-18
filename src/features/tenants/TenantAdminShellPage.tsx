@@ -785,7 +785,7 @@ export function TenantAdminShellPage() {
     return (
       <div dir="rtl" className="flex min-h-screen items-center justify-center bg-[#F3F6FA] px-4 py-12">
         <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm">
-          <img src="/assets/inforix-wordmark.png" alt="Inforix" className="mx-auto h-12 w-auto max-w-56 object-contain" />
+          <img src="/assets/rakeez-wordmark.png" alt="ركيز" className="mx-auto h-12 w-auto max-w-56 object-contain" />
           <div className="mx-auto mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-700">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-7 w-7" aria-hidden="true">
               <path d="M12 9v4" strokeLinecap="round" />
@@ -799,7 +799,7 @@ export function TenantAdminShellPage() {
             إلى العمل تلقائيًا دون فقدان أي بيانات.
           </p>
           <p className="mt-2 text-sm leading-8 text-slate-600">
-            لتجديد الاشتراك، تواصل مع فريق إنفوريكس عبر واتساب:
+            لتجديد الاشتراك، تواصل مع فريق ركيز عبر واتساب:
           </p>
           <a
             href="https://wa.me/201016987179"
@@ -953,7 +953,7 @@ export function TenantAdminShellPage() {
 
           {companyProfile?.hide_platform_footer === true ? null : (
             <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
-              <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة إنفوريكس Inforix 2026</p>
+              <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>
             </footer>
           )}
         </div>

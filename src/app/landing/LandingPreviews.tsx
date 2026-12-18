@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 /**
- * Illustrative UI previews built from the real Inforix screens.
+ * Illustrative UI previews built from the real Rakeez screens.
  * They are rendered with HTML/CSS (not images) to keep the landing page fast.
  */
 
@@ -69,7 +69,7 @@ function MiniKpi({label, value, hint, tone = 'blue'}: {label: string; value: str
 /** Main dashboard preview used in the hero and in the product tour. */
 export function DashboardPreview({compact = false}: {compact?: boolean}) {
   return (
-    <Frame title="inforix.vercel.app / لوحة التحكم">
+    <Frame title="rakeez-lg.vercel.app / لوحة التحكم">
       <div className="flex">
         <aside className="hidden w-16 shrink-0 flex-col items-center gap-3 border-l border-[#EEF2F7] bg-[#F9FBFD] py-4 sm:flex" aria-hidden="true">
           <span className="h-7 w-7 rounded-lg bg-[#174A9C]" />
