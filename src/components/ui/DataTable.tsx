@@ -41,49 +41,56 @@ export function DataTable<T>({
 
   if (error) {
     return (
-      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <div
+        role="alert"
+        className="ds-banner ds-banner--critical"
+      >
         {error}
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="ds-card overflow-hidden">
       <div className="safe-mobile-table overflow-x-auto">
-        <table data-responsive-table="true" className="w-full border-collapse text-right text-sm">
+        <table data-responsive-table="true" className="w-full border-collapse text-right text-[13px]">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
+            <tr className="border-b border-[var(--p-color-border)] bg-[var(--p-color-bg-surface-secondary)] text-xs font-semibold text-[var(--p-color-text-secondary)]">
               {columns.map((col) => (
-                <th key={col.key} className={`px-4 py-3 font-medium ${col.className ?? ''}`}>
+                <th key={col.key} className={`px-3 py-2.5 font-semibold ${col.className ?? ''}`}>
                   {col.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[var(--p-color-border-secondary)]">
             {loading ? (
-            <>
-              {[0, 1, 2, 3, 4].map((row) => (
-                <tr key={row}>
-                  {columns.map((col) => (
-                    <td key={col.key} className="px-4 py-4">
-                      <Skeleton className="h-4 w-full max-w-40" />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </>
+              <>
+                {[0, 1, 2, 3, 4].map((row) => (
+                  <tr key={row}>
+                    {columns.map((col) => (
+                      <td key={col.key} className="px-3 py-3.5">
+                        <Skeleton className="h-4 w-full max-w-40" />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </>
             ) : pagedRows.length === 0 ? (
               <tr>
-              <td colSpan={columns.length}>
-                <EmptyState title={emptyMessage} />
+                <td colSpan={columns.length}>
+                  <EmptyState title={emptyMessage} />
                 </td>
               </tr>
             ) : (
               pagedRows.map((row) => (
-                <tr key={rowKey(row)} className="hover:bg-slate-50/70">
+                <tr key={rowKey(row)} className="hover:bg-[var(--p-color-bg-surface-hover)]">
                   {columns.map((col) => (
-                    <td key={col.key} data-label={col.header} className={`px-4 py-3 ${col.className ?? ''}`}>
+                    <td
+                      key={col.key}
+                      data-label={col.header}
+                      className={`px-3 py-2.5 align-middle text-[var(--p-color-text)] ${col.className ?? ''}`}
+                    >
                       {col.render(row)}
                     </td>
                   ))}
@@ -95,7 +102,7 @@ export function DataTable<T>({
       </div>
 
       {!loading && rows.length > pageSize && (
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-600">
+        <div className="flex items-center justify-between border-t border-[var(--p-color-border)] bg-[var(--p-color-bg-surface-secondary)] px-3 py-2 text-xs text-[var(--p-color-text-secondary)]">
           <span className="font-mono-tabular">
             صفحة {safePage} من {totalPages} · إجمالي {rows.length} سجل
           </span>
@@ -104,7 +111,7 @@ export function DataTable<T>({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              className="ds-btn ds-btn--secondary ds-btn--slim"
             >
               <ChevronRight className="h-3.5 w-3.5" />
               السابق
@@ -113,7 +120,7 @@ export function DataTable<T>({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              className="ds-btn ds-btn--secondary ds-btn--slim"
             >
               التالي
               <ChevronLeft className="h-3.5 w-3.5" />

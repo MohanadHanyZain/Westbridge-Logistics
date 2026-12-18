@@ -95,7 +95,7 @@ export function ActionMenu({
         onClick={() => setOpen((value) => !value)}
         className={
           triggerClassName ??
-          'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+          'inline-flex h-8 w-8 items-center justify-center rounded-[var(--p-border-radius-200)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] text-[var(--p-color-icon)] shadow-[var(--p-shadow-button)] hover:bg-[var(--p-color-bg-surface-hover)]'
         }
       >
         {triggerContent ?? <MoreVertical className="h-4 w-4" />}
@@ -108,7 +108,7 @@ export function ActionMenu({
               role="menu"
               dir="rtl"
               style={{position: 'fixed', top: position.top, left: position.left, width: menuWidth, zIndex: 200}}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-[0_18px_45px_-18px_rgba(15,23,42,.55)]"
+              className="overflow-hidden rounded-[var(--p-border-radius-300)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] py-1 shadow-[var(--p-shadow-400)]"
             >
               {items.map((item) => (
                 <button
@@ -120,10 +120,10 @@ export function ActionMenu({
                     setOpen(false);
                     item.onSelect();
                   }}
-                  className={`flex w-full items-center gap-2 px-3 py-2 text-right text-[12px] font-medium transition-colors disabled:opacity-40 ${
+                  className={`flex w-full items-center gap-2 px-3 py-2 text-right text-[13px] font-medium transition-colors disabled:opacity-40 ${
                     item.tone === 'danger'
-                      ? 'text-red-700 hover:bg-red-50'
-                      : 'text-slate-700 hover:bg-slate-50'
+                      ? 'text-[var(--p-color-text-critical)] hover:bg-[var(--p-color-bg-surface-critical)]'
+                      : 'text-[var(--p-color-text)] hover:bg-[var(--p-color-bg-surface-hover)]'
                   }`}
                 >
                   {item.icon}

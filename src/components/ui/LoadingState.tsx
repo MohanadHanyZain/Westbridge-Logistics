@@ -56,7 +56,7 @@ export function PageLoader({
   readonly className?: string;
 }) {
   return (
-    <div className={`flex min-h-screen items-center justify-center bg-[#F3F6FA] px-6 ${className}`}>
+    <div className={`flex min-h-screen items-center justify-center bg-[var(--p-color-bg)] px-6 ${className}`}>
       <span role="status" aria-live="polite" aria-label={label} className="w-full max-w-md space-y-3">
         <span className="app-skeleton block h-9 w-40" />
         <span className="app-skeleton block h-3 w-full" />
@@ -70,7 +70,7 @@ export function PageLoader({
 /** Skeleton-safe loading row for bordered panels. */
 export function PanelLoader({label, className = ''}: {readonly label?: string; readonly className?: string}) {
   return (
-    <div className={`rounded-xl border border-slate-200 bg-white p-8 ${className}`}>
+    <div className={`ds-card p-8 ${className}`}>
       <LoadingState label={label} />
     </div>
   );

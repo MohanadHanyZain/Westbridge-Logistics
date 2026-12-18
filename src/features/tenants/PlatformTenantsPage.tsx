@@ -666,7 +666,7 @@ export function PlatformTenantsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="polaris-scope min-h-screen bg-[var(--p-color-bg)] text-[var(--p-color-text)]">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4">
           <Link to="/" className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">

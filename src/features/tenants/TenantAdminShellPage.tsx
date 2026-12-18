@@ -138,27 +138,21 @@ function SidebarRow({
       onClick={onNavigate}
       className={({isActive}) =>
         [
-          'group relative flex items-center rounded-lg transition-colors duration-150',
-          depth ? 'px-2.5 py-1 text-[12px] leading-5' : 'gap-2.5 px-2.5 py-1.5 text-[12.5px] leading-5',
+          'group relative flex items-center rounded-[var(--p-border-radius-200)] transition-colors duration-100',
+          depth ? 'gap-2 px-2.5 py-1.5 text-[13px] leading-5' : 'gap-2.5 px-2.5 py-1.5 text-[13px] leading-5',
           isActive
-            ? 'font-bold text-[var(--tenant-brand)]'
-            : 'font-medium text-slate-600 hover:text-[var(--tenant-brand)]',
+            ? 'bg-[var(--p-color-bg-surface-selected)] font-semibold text-[var(--p-color-text)]'
+            : 'font-medium text-[var(--p-color-text)] hover:bg-[var(--p-color-bg-surface-hover)]',
         ].join(' ')
       }
     >
       {({isActive}) => (
         <>
-          <span
-            aria-hidden="true"
-            className={`absolute inset-y-1 start-0 w-[2px] rounded-full bg-[var(--tenant-brand)] transition-opacity duration-150 ${
-              isActive ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
           {!depth ? (
             <Icon
               strokeWidth={1.9}
               className={`h-[17px] w-[17px] shrink-0 transition-colors ${
-                isActive ? 'text-[var(--tenant-brand)]' : 'text-slate-400 group-hover:text-[var(--tenant-brand)]'
+                isActive ? 'text-[var(--p-color-text)]' : 'text-[var(--p-color-icon-secondary)] group-hover:text-[var(--p-color-text)]'
               }`}
             />
           ) : null}
@@ -667,8 +661,8 @@ export function TenantAdminShellPage() {
     );
 
   const renderSidebar = (onNavigate: () => void) => (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
-      <div className="flex h-12 shrink-0 items-center border-b border-slate-200 px-4">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--p-color-bg-surface)]">
+      <div className="flex h-14 shrink-0 items-center border-b border-[var(--p-color-border)] px-4">
         <Link to={basePath} className="flex min-w-0 items-center gap-2.5">
           {tenantBranding?.logo_path ? (
             <img src={tenantBranding.logo_path} alt={tenant.name} className="h-8 w-auto max-w-24 object-contain" />
@@ -695,7 +689,7 @@ export function TenantAdminShellPage() {
               ? 'القائمة الجانبية للمندوب'
               : 'القائمة الجانبية للشركة'
         }
-        className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1"
+        className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-2"
       >
         <div className="space-y-0.5">
           {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
@@ -709,27 +703,27 @@ export function TenantAdminShellPage() {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleSection(group.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold leading-5 transition-colors ${
-                    isOpen ? 'text-slate-800' : 'text-slate-500'
-                  } hover:text-[var(--tenant-brand)]`}
+                  className={`flex w-full items-center justify-between gap-2 rounded-[var(--p-border-radius-200)] px-2.5 py-1.5 text-[13px] font-medium leading-5 transition-colors hover:bg-[var(--p-color-bg-surface-hover)] ${
+                    isOpen ? 'font-semibold text-[var(--p-color-text)]' : 'text-[var(--p-color-text)]'
+                  }`}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
                     <GroupIcon
                       strokeWidth={1.9}
-                      className={`h-4 w-4 shrink-0 ${isOpen ? 'text-[var(--tenant-brand)]' : 'text-slate-400'}`}
+                      className={`h-4 w-4 shrink-0 ${isOpen ? 'text-[var(--p-color-text)]' : 'text-[var(--p-color-icon-secondary)]'}`}
                     />
                     <span className="truncate">{t(group.label)}</span>
                   </span>
                   <ChevronDown
                     strokeWidth={2}
-                    className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-[var(--tenant-brand)]' : ''
+                    className={`h-3.5 w-3.5 shrink-0 text-[var(--p-color-icon-secondary)] transition-transform duration-200 ${
+                      isOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
 
                 {isOpen ? (
-                  <div className="ms-2 space-y-px border-s border-slate-200/80 ps-2">
+                  <div className="ms-2 space-y-0.5 border-s border-[var(--p-color-border)] ps-2">
                     {group.items.map((item) => (
                       <SidebarRow
                         key={`${group.id}-${item.to}-${item.label}`}
@@ -774,7 +768,7 @@ export function TenantAdminShellPage() {
   );
 
   const iconButtonClass =
-    'relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-[var(--tenant-brand)]';
+    'relative flex h-8 w-8 items-center justify-center rounded-[var(--p-border-radius-200)] text-[var(--p-color-icon)] transition-colors hover:bg-[var(--p-color-bg-surface-hover)] hover:text-[var(--p-color-text)]';
 
   const handleSignOut = async () => {
     await signOut();
@@ -783,8 +777,8 @@ export function TenantAdminShellPage() {
 
   if (tenant.status === 'suspended') {
     return (
-      <div dir="rtl" className="flex min-h-screen items-center justify-center bg-[#F3F6FA] px-4 py-12">
-        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm">
+      <div dir="rtl" className="polaris-scope flex min-h-screen items-center justify-center bg-[var(--p-color-bg)] px-4 py-12">
+        <div className="w-full max-w-lg rounded-[var(--p-border-radius-300)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] p-7 text-center shadow-[var(--p-shadow-200)]">
           <img src="/assets/rakeez-wordmark.png" alt="ركيز" className="mx-auto h-12 w-auto max-w-56 object-contain" />
           <div className="mx-auto mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-700">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-7 w-7" aria-hidden="true">
@@ -805,7 +799,7 @@ export function TenantAdminShellPage() {
             href="https://wa.me/201016987179"
             target="_blank"
             rel="noreferrer"
-            className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2876D2] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#174A9C]"
+            className="ds-btn ds-btn--primary mt-5 min-h-[2.25rem] px-4"
           >
             تجديد الاشتراك
           </a>
@@ -827,13 +821,13 @@ export function TenantAdminShellPage() {
         data-app-theme={theme}
         className="tenant-app-shell flex min-h-screen text-slate-900"
       >
-        <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-l border-slate-200 bg-white shadow-[1px_0_0_rgba(15,23,42,.04)] lg:block print:hidden">
+        <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 overflow-hidden border-l border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] lg:block print:hidden">
           {renderSidebar(() => setSidebarOpen(false))}
         </aside>
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="w-[280px] border-l border-slate-200 bg-white shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
+            <div className="w-[280px] border-l border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] shadow-[var(--p-shadow-500)]">{renderSidebar(() => setSidebarOpen(false))}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"
@@ -844,14 +838,14 @@ export function TenantAdminShellPage() {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur print:hidden">
+          <header className="sticky top-0 z-30 border-b border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)]/95 backdrop-blur print:hidden">
             <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-2">
                 <button
                   type="button"
                   aria-label="فتح القائمة الجانبية"
                   onClick={() => setSidebarOpen((prev) => !prev)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 lg:hidden"
+                  className="flex h-8 w-8 items-center justify-center rounded-[var(--p-border-radius-200)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] text-[var(--p-color-icon)] shadow-[var(--p-shadow-button)] lg:hidden"
                 >
                   {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
                 </button>
@@ -905,8 +899,8 @@ export function TenantAdminShellPage() {
                       onClick={() => setAccountOpen(false)}
                       className="fixed inset-0 z-40 cursor-default"
                     />
-                    <div className="absolute end-0 top-12 z-50 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_20px_50px_-24px_rgba(32,43,60,.45)]">
-                      <div className="flex items-center gap-3 border-b border-slate-100 bg-[#F3F6FA] px-4 py-3.5">
+                    <div className="absolute end-0 top-12 z-50 w-64 overflow-hidden rounded-[var(--p-border-radius-300)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] shadow-[var(--p-shadow-400)]">
+                      <div className="flex items-center gap-3 border-b border-[var(--p-color-border)] bg-[var(--p-color-bg-surface-secondary)] px-4 py-3.5">
                         {avatarMark('h-11 w-11')}
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-slate-900">{displayName}</p>
@@ -918,7 +912,7 @@ export function TenantAdminShellPage() {
                         <Link
                           to={`${basePath}/settings`}
                           onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                          className="flex items-center gap-2 rounded-[var(--p-border-radius-200)] px-3 py-2 text-[13px] font-medium text-[var(--p-color-text)] hover:bg-[var(--p-color-bg-surface-hover)]"
                         >
                           <CircleUserRound className="h-4 w-4 text-slate-400" />
                           الإعدادات
@@ -926,7 +920,7 @@ export function TenantAdminShellPage() {
                         <Link
                           to={`${basePath}/messaging`}
                           onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                          className="flex items-center gap-2 rounded-[var(--p-border-radius-200)] px-3 py-2 text-[13px] font-medium text-[var(--p-color-text)] hover:bg-[var(--p-color-bg-surface-hover)]"
                         >
                           <MessagesSquare className="h-4 w-4 text-slate-400" />
                           الرسائل
@@ -934,7 +928,7 @@ export function TenantAdminShellPage() {
                         <button
                           type="button"
                           onClick={() => void handleSignOut()}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-red-600 hover:bg-red-50"
+                          className="flex w-full items-center gap-2 rounded-[var(--p-border-radius-200)] px-3 py-2 text-[13px] font-medium text-[var(--p-color-text-critical)] hover:bg-[var(--p-color-bg-surface-critical)]"
                         >
                           <LogOut className="h-4 w-4" />
                           تسجيل الخروج
@@ -952,7 +946,7 @@ export function TenantAdminShellPage() {
           </main>
 
           {companyProfile?.hide_platform_footer === true ? null : (
-            <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
+            <footer className="border-t border-[var(--p-color-border)] px-4 py-3 text-center print:hidden">
               <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>
             </footer>
           )}

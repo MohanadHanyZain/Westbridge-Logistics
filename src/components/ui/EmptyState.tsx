@@ -18,12 +18,12 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div className={`flex flex-col items-center justify-center text-center ${compact ? 'py-8' : 'py-12'}`}>
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-orange-100 bg-orange-50 text-[#2876D2]">
-        {icon ?? <Inbox className="h-5 w-5" />}
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface-secondary)] text-[var(--p-color-icon-secondary)]">
+        {icon ?? <Inbox className="h-4 w-4" />}
       </div>
-      <p className="mt-3 text-sm font-bold text-slate-800">{title}</p>
+      <p className="mt-3 text-[13px] font-semibold text-[var(--p-color-text)]">{title}</p>
       {description && (
-        <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">{description}</p>
+        <p className="mt-1 max-w-sm text-xs leading-relaxed text-[var(--p-color-text-secondary)]">{description}</p>
       )}
       {action && <div className="mt-4">{action}</div>}
     </div>

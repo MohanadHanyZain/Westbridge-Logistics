@@ -24,28 +24,33 @@ export function FilterBar({
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute top-2.5 right-3 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--p-color-icon-secondary)]" />
           <input
             type="search"
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="w-64 rounded-lg border border-slate-200 bg-white py-2 pr-9 pl-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none"
+            className="w-64 pr-9 pl-3 text-[13px]"
           />
         </div>
 
         {statusFilter && onStatusFilterChange && (
-          <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1" role="group" aria-label="تصفية الحالة">
+          <div
+            className="flex items-center gap-1 rounded-[var(--p-border-radius-200)] bg-[var(--p-color-bg-fill-secondary)] p-1"
+            role="group"
+            aria-label="تصفية الحالة"
+          >
             {(['all', 'active', 'inactive'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
+                aria-pressed={statusFilter === st}
                 onClick={() => onStatusFilterChange(st)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`whitespace-nowrap rounded-[var(--p-border-radius-150)] px-3 py-1 text-xs font-medium transition-colors ${
                   statusFilter === st
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[var(--p-color-bg-surface)] text-[var(--p-color-text)] shadow-[var(--p-shadow-button)]'
+                    : 'text-[var(--p-color-text-secondary)] hover:text-[var(--p-color-text)]'
                 }`}
               >
                 {st === 'all' ? 'الكل' : st === 'active' ? 'فعال' : 'غير فعال'}
