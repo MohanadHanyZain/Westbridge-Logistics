@@ -82,36 +82,27 @@ interface SidebarGroup {
   readonly items: readonly SidebarLink[];
 }
 
-/** Sections that hold the current page. A page can sit in two sections (for example
- *  client settlements under both "العملاء" and "العمليات المالية"), so we return a list.
- *  Pages that live outside any section (like "النقل بين الفروع") return an empty list. */
-function getOpenSections(pathname: string): string[] {
-  const sections: string[] = [];
-  const add = (...ids: string[]) => {
-    for (const id of ids) if (!sections.includes(id)) sections.push(id);
-  };
-
-  if (pathname.includes('/finance/cashboxes') || pathname.includes('/definitions/')) add('definitions');
-  if (pathname.includes('/clients/settlements')) add('clients', 'finance');
-  if (pathname.includes('/couriers/settlements')) add('couriers', 'finance');
-  if (pathname.includes('/operations/pickup')) add('operations');
-  else if (pathname.includes('/pickups') || pathname.includes('/storage/pickups')) add('pickups');
-  if (pathname.includes('/shipments')) add('shipments');
-  if (
-    !pathname.includes('/operations/transfers') &&
-    (pathname.includes('/operations/') || pathname.includes('/portal/pickups'))
-  ) {
-    add('operations');
-  }
-  if (pathname.includes('/pricing') || pathname.includes('/clients')) add('clients');
-  if (pathname.includes('/couriers')) add('couriers');
-  if (pathname.includes('/finance') || pathname.includes('/portal/finance')) add('finance');
-  if (pathname.includes('/accounting') || pathname.includes('/reports')) add('accounting');
-  if (pathname.includes('/storage')) add('storage');
-  if (pathname.includes('/support')) add('support');
-  if (pathname.includes('/requests')) add('requests');
-  if (pathname.includes('/security')) add('security');
-  return sections;
+/** Returns the one sidebar section that holds the current page. Only one section
+ *  is open at a time, so the most specific match wins. Pages that live outside
+ *  any section (like "النقل بين الفروع") return null. */
+function getOpenSection(pathname: string): string | null {
+  if (pathname.includes('/finance/cashboxes') || pathname.includes('/definitions/')) return 'definitions';
+  if (pathname.includes('/clients/settlements')) return 'clients';
+  if (pathname.includes('/couriers/settlements')) return 'couriers';
+  if (pathname.includes('/operations/pickup')) return 'operations';
+  if (pathname.includes('/storage/pickups')) return 'storage';
+  if (pathname.includes('/pickups')) return 'pickups';
+  if (pathname.includes('/shipments')) return 'shipments';
+  if (!pathname.includes('/operations/transfers') && pathname.includes('/operations/')) return 'operations';
+  if (pathname.includes('/pricing') || pathname.includes('/clients')) return 'clients';
+  if (pathname.includes('/couriers')) return 'couriers';
+  if (pathname.includes('/finance') || pathname.includes('/portal/finance')) return 'finance';
+  if (pathname.includes('/accounting') || pathname.includes('/reports')) return 'accounting';
+  if (pathname.includes('/storage')) return 'storage';
+  if (pathname.includes('/support')) return 'support';
+  if (pathname.includes('/requests')) return 'requests';
+  if (pathname.includes('/security')) return 'security';
+  return null;
 }
 
 function initials(name: string): string {
@@ -170,7 +161,7 @@ export function TenantAdminShellPage() {
   const {memberships, profile, signOut} = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [openSections, setOpenSections] = useState<string[]>(() => getOpenSections(location.pathname));
+  const [openSection, setOpenSection] = useState<string | null>(() => getOpenSection(location.pathname));
   const [theme, setTheme] = useState<'light' | 'dark'>(
     () => (typeof localStorage !== 'undefined' && localStorage.getItem('shipflow_theme') === 'dark' ? 'dark' : 'light'),
   );
@@ -209,12 +200,8 @@ export function TenantAdminShellPage() {
   useEffect(() => {
     setSidebarOpen(false);
     setAccountOpen(false);
-    const matched = getOpenSections(location.pathname);
-    if (matched.length === 0) return;
-    setOpenSections((current) => {
-      const additions = matched.filter((id) => !current.includes(id));
-      return additions.length === 0 ? current : [...current, ...additions];
-    });
+    const matched = getOpenSection(location.pathname);
+    if (matched) setOpenSection(matched);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -367,10 +354,9 @@ export function TenantAdminShellPage() {
     activeMembership?.account_subject_type === AccountSubjectType.STAFF &&
     (roleKey === 'company_owner' || roleKey === 'company_admin');
 
+  // Only one sidebar section stays open. Opening another one closes the previous.
   const toggleSection = (section: string) => {
-    setOpenSections((current) =>
-      current.includes(section) ? current.filter((id) => id !== section) : [...current, section],
-    );
+    setOpenSection((current) => (current === section ? null : section));
   };
 
   const can = useCallback(
@@ -695,7 +681,7 @@ export function TenantAdminShellPage() {
           {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
 
           {groups.map((group) => {
-            const isOpen = openSections.includes(group.id);
+            const isOpen = openSection === group.id;
             const GroupIcon = group.icon;
             return (
               <div key={group.id} className="app-sidebar-group">
@@ -827,7 +813,7 @@ export function TenantAdminShellPage() {
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="w-[280px] border-l border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] shadow-[var(--p-shadow-500)]">{renderSidebar(() => setSidebarOpen(false))}</div>
+            <div className="w-[280px] max-w-[85vw] shrink-0 border-l border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] shadow-[var(--p-shadow-500)]">{renderSidebar(() => setSidebarOpen(false))}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"
@@ -839,28 +825,28 @@ export function TenantAdminShellPage() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 border-b border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)]/95 backdrop-blur print:hidden">
-            <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
-              <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-6">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
                 <button
                   type="button"
                   aria-label="فتح القائمة الجانبية"
                   onClick={() => setSidebarOpen((prev) => !prev)}
-                  className="flex h-8 w-8 items-center justify-center rounded-[var(--p-border-radius-200)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] text-[var(--p-color-icon)] shadow-[var(--p-shadow-button)] lg:hidden"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--p-border-radius-200)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] text-[var(--p-color-icon)] shadow-[var(--p-shadow-button)] lg:hidden"
                 >
                   {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
                 </button>
-                <Link to={basePath} className="flex min-w-0 items-center gap-2 lg:hidden">
+                <Link to={basePath} className="flex min-w-0 items-center gap-2 overflow-hidden lg:hidden">
                   {tenantBranding?.logo_path ? (
-                    <img src={tenantBranding.logo_path} alt="" className="h-7 w-auto max-w-16 object-contain" />
+                    <img src={tenantBranding.logo_path} alt="" className="h-7 w-auto max-w-12 shrink-0 object-contain sm:max-w-16" />
                   ) : null}
                   <span className="min-w-0">
-                    <span className="block max-w-40 truncate text-[13px] font-extrabold text-slate-900">{tenant.name}</span>
-                    <span className="block text-[10px] font-semibold text-slate-400">{roleLabel}</span>
+                    <span className="block max-w-[6.5rem] truncate text-[13px] font-extrabold text-slate-900 sm:max-w-40">{tenant.name}</span>
+                    <span className="block truncate text-[10px] font-semibold text-slate-400">{roleLabel}</span>
                   </span>
                 </Link>
               </div>
 
-              <div className="relative ms-auto flex items-center gap-0.5">
+              <div className="relative ms-auto flex shrink-0 items-center gap-0.5">
                 <button
                   type="button"
                   onClick={() => setAccountOpen((open) => !open)}
@@ -899,7 +885,7 @@ export function TenantAdminShellPage() {
                       onClick={() => setAccountOpen(false)}
                       className="fixed inset-0 z-40 cursor-default"
                     />
-                    <div className="absolute end-0 top-12 z-50 w-64 overflow-hidden rounded-[var(--p-border-radius-300)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] shadow-[var(--p-shadow-400)]">
+                    <div className="absolute end-0 top-12 z-50 w-64 max-w-[calc(100vw-1rem)] overflow-hidden rounded-[var(--p-border-radius-300)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] shadow-[var(--p-shadow-400)]">
                       <div className="flex items-center gap-3 border-b border-[var(--p-color-border)] bg-[var(--p-color-bg-surface-secondary)] px-4 py-3.5">
                         {avatarMark('h-11 w-11')}
                         <div className="min-w-0">

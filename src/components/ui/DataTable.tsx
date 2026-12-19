@@ -102,11 +102,11 @@ export function DataTable<T>({
       </div>
 
       {!loading && rows.length > pageSize && (
-        <div className="flex items-center justify-between border-t border-[var(--p-color-border)] bg-[var(--p-color-bg-surface-secondary)] px-3 py-2 text-xs text-[var(--p-color-text-secondary)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--p-color-border)] bg-[var(--p-color-bg-surface-secondary)] px-3 py-2 text-xs text-[var(--p-color-text-secondary)]">
           <span className="font-mono-tabular">
             صفحة {safePage} من {totalPages} · إجمالي {rows.length} سجل
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               disabled={safePage <= 1}

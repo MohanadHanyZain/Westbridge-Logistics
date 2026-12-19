@@ -22,8 +22,8 @@ export function FilterBar({
 }: FilterBarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative">
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
+        <div className="relative w-full min-w-0 sm:w-64">
           <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--p-color-icon-secondary)]" />
           <input
             type="search"
@@ -31,7 +31,7 @@ export function FilterBar({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="w-64 pr-9 pl-3 text-[13px]"
+            className="w-full pr-9 pl-3 text-[13px] sm:w-64"
           />
         </div>
 

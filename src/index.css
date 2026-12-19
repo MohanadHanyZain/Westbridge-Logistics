@@ -1207,6 +1207,62 @@ html[data-theme="dark"] .text-ink,
 }
 
 /* ------------------------------------------------------------------ */
+/* Mobile hardening: no horizontal overflow in any app section         */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 1023px) {
+  .tenant-app-shell {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+}
+
+@media (max-width: 640px) {
+  .tenant-app-shell main {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  /* Toolbars and card headers wrap instead of pushing past the screen edge. */
+  .tenant-app-shell main div[class*="flex items-center"],
+  .tenant-app-shell main [class*="justify-between"] {
+    flex-wrap: wrap;
+  }
+
+  .tenant-app-shell main input,
+  .tenant-app-shell main select,
+  .tenant-app-shell main textarea,
+  .tenant-app-shell main img,
+  .tenant-app-shell main video,
+  .tenant-app-shell main canvas,
+  .tenant-app-shell main iframe {
+    max-width: 100%;
+  }
+
+  .tenant-app-shell main .ds-card,
+  .tenant-app-shell main .safe-mobile-table {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody tr {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .tenant-app-shell main table:not([data-no-cards]) tbody td {
+    grid-template-columns: minmax(4.5rem, 0.38fr) minmax(0, 1fr);
+  }
+
+  .tenant-app-shell main pre,
+  .tenant-app-shell main code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Installed app mode: full screen, no zoom, no pull-to-refresh        */
 /* ------------------------------------------------------------------ */
 
