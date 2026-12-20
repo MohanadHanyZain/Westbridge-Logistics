@@ -11,7 +11,7 @@ export function Skeleton({className = '', style}: SkeletonProps) {
     <span
       aria-hidden="true"
       style={style}
-      className={`block animate-pulse rounded-[var(--p-border-radius-100)] bg-[var(--p-color-bg-fill-tertiary)] ${className}`}
+      className={`block animate-pulse rounded-[var(--fiori-radius-100)] bg-[var(--fiori-color-bg-fill-tertiary)] ${className}`}
     />
   );
 }
@@ -78,7 +78,7 @@ export function SkeletonTable({
 }) {
   return (
     <div className={`ds-card overflow-hidden ${className}`}>
-      <div className="flex items-center gap-4 border-b border-[var(--p-color-border)] bg-[var(--p-color-bg-surface-secondary)] px-4 py-3">
+      <div className="flex items-center gap-4 border-b border-[var(--fiori-color-border)] bg-[var(--fiori-color-bg-surface-secondary)] px-4 py-3">
         {Array.from({length: columns}, (_, index) => (
           <SkeletonBar key={index} className="h-2.5 flex-1" />
         ))}

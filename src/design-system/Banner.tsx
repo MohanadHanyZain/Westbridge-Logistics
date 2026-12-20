@@ -10,7 +10,7 @@ const ICONS = {
   critical: AlertCircle,
 } as const;
 
-/** Polaris banner: inline message with a status icon and semantic surface. */
+/** Fiori MessageStrip: inline message with a status icon and semantic surface. */
 export function Banner({
   tone = 'info',
   title,
@@ -36,3 +36,6 @@ export function Banner({
     </div>
   );
 }
+
+/** Alias with the official SAP Fiori component name. */
+export const MessageStrip = Banner;

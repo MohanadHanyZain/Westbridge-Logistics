@@ -95,7 +95,7 @@ export function ActionMenu({
         onClick={() => setOpen((value) => !value)}
         className={
           triggerClassName ??
-          'inline-flex h-8 w-8 items-center justify-center rounded-[var(--p-border-radius-200)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] text-[var(--p-color-icon)] shadow-[var(--p-shadow-button)] hover:bg-[var(--p-color-bg-surface-hover)]'
+          'fiori-shellbar__action'
         }
       >
         {triggerContent ?? <MoreVertical className="h-4 w-4" />}
@@ -108,7 +108,7 @@ export function ActionMenu({
               role="menu"
               dir="rtl"
               style={{position: 'fixed', top: position.top, left: position.left, width: menuWidth, zIndex: 200}}
-              className="overflow-hidden rounded-[var(--p-border-radius-300)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] py-1 shadow-[var(--p-shadow-400)]"
+              className="fiori-menu"
             >
               {items.map((item) => (
                 <button
@@ -120,11 +120,7 @@ export function ActionMenu({
                     setOpen(false);
                     item.onSelect();
                   }}
-                  className={`flex w-full items-center gap-2 px-3 py-2 text-right text-[13px] font-medium transition-colors disabled:opacity-40 ${
-                    item.tone === 'danger'
-                      ? 'text-[var(--p-color-text-critical)] hover:bg-[var(--p-color-bg-surface-critical)]'
-                      : 'text-[var(--p-color-text)] hover:bg-[var(--p-color-bg-surface-hover)]'
-                  }`}
+                  className={`fiori-menu__item ${item.tone === 'danger' ? 'fiori-menu__item--danger' : ''}`}
                 >
                   {item.icon}
                   <span className="truncate">{item.label}</span>

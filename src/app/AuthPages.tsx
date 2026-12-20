@@ -29,7 +29,7 @@ import {BrandSpinner, PageLoader} from '@/components/ui/LoadingState';
 import {KeyRound} from 'lucide-react';
 
 const AUTH_CARD_CLASS =
-  'w-full max-w-[400px] rounded-[var(--p-border-radius-300)] border border-[var(--p-color-border)] bg-[var(--p-color-bg-surface)] p-7 shadow-[var(--p-shadow-400)]';
+  'w-full max-w-[400px] rounded-[var(--fiori-radius-300)] border border-[var(--fiori-color-border)] bg-[var(--fiori-color-bg-surface)] p-7 shadow-[var(--fiori-shadow-400)]';
 
 function AuthBrandMark({
   logoPath,
@@ -84,7 +84,7 @@ export function PlatformLoginPage() {
   };
 
   return (
-    <div className="polaris-scope flex min-h-screen items-center justify-center bg-[var(--p-color-bg)] px-5 py-10">
+    <div className="fiori-scope flex min-h-screen items-center justify-center bg-[var(--fiori-color-bg)] px-5 py-10">
       <div className={AUTH_CARD_CLASS}>
         <div className="flex flex-col items-center text-center">
           <AuthBrandMark logoPath={null} name={BRAND_CONFIG.appName} fallbackColor="#005bd3" />
@@ -290,7 +290,7 @@ export function TenantLoginPage() {
 
   if (!tenant) {
     return (
-      <div className="polaris-scope flex min-h-screen items-center justify-center bg-[var(--p-color-bg)] px-5">
+      <div className="fiori-scope flex min-h-screen items-center justify-center bg-[var(--fiori-color-bg)] px-5">
         <div className={`${AUTH_CARD_CLASS} text-center`}>
           <h1 className="text-lg font-bold text-slate-900">الشركة غير موجودة أو موقوفة</h1>
           <p className="mt-2 text-sm text-slate-600">تأكد من صحة رابط شركة الشحن قبل تسجيل الدخول.</p>
@@ -331,7 +331,7 @@ export function TenantLoginPage() {
         </div>
 
         {registrationAllowed ? (
-          <div className="mt-5 grid grid-cols-2 gap-1 rounded-[var(--p-border-radius-200)] bg-[var(--p-color-bg-fill-secondary)] p-1" role="tablist" aria-label="دخول أو حساب جديد">
+          <div className="mt-5 grid grid-cols-2 gap-1 rounded-[var(--fiori-radius-200)] bg-[var(--fiori-color-bg-fill-secondary)] p-1" role="tablist" aria-label="دخول أو حساب جديد">
             <button
               type="button"
               role="tab"
@@ -582,7 +582,7 @@ export function SetPasswordPage() {
   };
 
   return (
-    <div className="polaris-scope flex min-h-screen items-center justify-center bg-[var(--p-color-bg)] px-5 py-10">
+    <div className="fiori-scope flex min-h-screen items-center justify-center bg-[var(--fiori-color-bg)] px-5 py-10">
       <div className={AUTH_CARD_CLASS}>
         <div className="flex flex-col items-center text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff1ec] text-[#2876D2]">

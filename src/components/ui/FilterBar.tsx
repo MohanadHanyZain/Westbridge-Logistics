@@ -11,6 +11,7 @@ interface FilterBarProps {
   readonly primaryAction?: ReactNode;
 }
 
+/** Fiori list-report filter bar: search field, segmented status filter and actions. */
 export function FilterBar({
   searchValue,
   onSearchChange,
@@ -21,37 +22,29 @@ export function FilterBar({
   primaryAction,
 }: FilterBarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
-        <div className="relative w-full min-w-0 sm:w-64">
-          <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--p-color-icon-secondary)]" />
+    <div className="fiori-filterbar">
+      <div className="fiori-filterbar__group">
+        <div className="fiori-search">
+          <Search className="fiori-search__icon" aria-hidden="true" />
           <input
             type="search"
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="w-full pr-9 pl-3 text-[13px] sm:w-64"
+            className="fiori-search__input"
           />
         </div>
 
         {statusFilter && onStatusFilterChange && (
-          <div
-            className="flex items-center gap-1 rounded-[var(--p-border-radius-200)] bg-[var(--p-color-bg-fill-secondary)] p-1"
-            role="group"
-            aria-label="تصفية الحالة"
-          >
+          <div className="fiori-segmented" role="group" aria-label="تصفية الحالة">
             {(['all', 'active', 'inactive'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 aria-pressed={statusFilter === st}
                 onClick={() => onStatusFilterChange(st)}
-                className={`whitespace-nowrap rounded-[var(--p-border-radius-150)] px-3 py-1 text-xs font-medium transition-colors ${
-                  statusFilter === st
-                    ? 'bg-[var(--p-color-bg-surface)] text-[var(--p-color-text)] shadow-[var(--p-shadow-button)]'
-                    : 'text-[var(--p-color-text-secondary)] hover:text-[var(--p-color-text)]'
-                }`}
+                className="fiori-segmented__btn"
               >
                 {st === 'all' ? 'الكل' : st === 'active' ? 'فعال' : 'غير فعال'}
               </button>

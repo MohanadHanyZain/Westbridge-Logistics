@@ -1,4 +1,4 @@
-import {useEffect, type ReactNode} from 'react';
+import {useEffect, useId, type ReactNode} from 'react';
 import {X} from 'lucide-react';
 
 export interface ModalProps {
@@ -9,9 +9,17 @@ export interface ModalProps {
   readonly onClose: () => void;
   readonly closeLabel?: string;
   readonly className?: string;
+  /** Fiori dialog width: compact (sm), standard (md) or large (lg). */
+  readonly size?: 'sm' | 'md' | 'lg';
 }
 
-/** Polaris-style modal dialog with backdrop, header, body and footer. */
+const SIZE_CLASS: Record<NonNullable<ModalProps['size']>, string> = {
+  sm: 'max-w-md',
+  md: 'max-w-[34rem]',
+  lg: 'max-w-3xl',
+};
+
+/** Fiori dialog with backdrop, header, scrollable content and end-aligned footer. */
 export function Modal({
   open,
   title,
@@ -20,7 +28,10 @@ export function Modal({
   onClose,
   closeLabel = 'إغلاق',
   className = '',
+  size = 'md',
 }: ModalProps) {
+  const titleId = useId();
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -33,17 +44,23 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div className="ds-modal-backdrop" onClick={onClose}>
+    <div
+      className="ds-modal-backdrop"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
-        className={`ds-modal ${className}`}
+        className={`ds-modal ${SIZE_CLASS[size]} ${className}`}
       >
         <div className="ds-modal__header">
-          <h2 className="ds-modal__title">{title}</h2>
+          <h2 id={titleId} className="ds-modal__title">
+            {title}
+          </h2>
           <button type="button" aria-label={closeLabel} onClick={onClose} className="ds-modal__close">
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         <div className="ds-modal__body">{children}</div>

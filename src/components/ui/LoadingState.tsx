@@ -56,7 +56,7 @@ export function PageLoader({
   readonly className?: string;
 }) {
   return (
-    <div className={`flex min-h-screen items-center justify-center bg-[var(--p-color-bg)] px-6 ${className}`}>
+    <div className={`flex min-h-screen items-center justify-center bg-[var(--fiori-color-bg)] px-6 ${className}`}>
       <span role="status" aria-live="polite" aria-label={label} className="w-full max-w-md space-y-3">
         <span className="app-skeleton block h-9 w-40" />
         <span className="app-skeleton block h-3 w-full" />

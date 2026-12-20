@@ -13,6 +13,7 @@ interface ConfirmDialogProps {
   readonly onCancel: () => void;
 }
 
+/** Fiori message box: compact confirmation dialog with a critical or default action. */
 export function ConfirmDialog({
   open,
   title,
@@ -31,21 +32,28 @@ export function ConfirmDialog({
   return (
     <Modal
       open={open}
+      size="sm"
       title={
         <span className="inline-flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 text-[var(--p-color-icon-warning,#b28400)]" />
+          <AlertTriangle
+            className={`h-[18px] w-[18px] ${
+              tone === 'critical'
+                ? 'text-[var(--fiori-color-text-critical)]'
+                : 'text-[var(--fiori-color-icon-warning)]'
+            }`}
+            aria-hidden="true"
+          />
           {title}
         </span>
       }
       onClose={busy ? () => undefined : onCancel}
       footer={
         <>
-          <Button variant="secondary" onClick={onCancel} disabled={busy}>
+          <Button variant="default" onClick={onCancel} disabled={busy}>
             {cancelLabel}
           </Button>
           <Button
-            variant="primary"
-            tone={tone}
+            variant={tone === 'critical' ? 'negative' : 'emphasized'}
             onClick={onConfirm}
             disabled={busy}
             aria-busy={busy}

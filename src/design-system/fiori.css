@@ -1,0 +1,2367 @@
+/* ==================================================================== */
+/* Inforix ERP — SAP Fiori (Horizon) design system layer                 */
+/* ==================================================================== */
+/* Values adapted from the SAP Fiori Design Guidelines and the official  */
+/* SAP theming base `sap_horizon` / `sap_horizon_dark` theme variables.  */
+/* No SAP package or service is loaded at runtime.                       */
+/* Loaded after index.css so it normalises legacy utility classes across */
+/* every ERP module without touching business logic.                     */
+
+:root {
+  /* ---- Official SAP Fiori Horizon theme parameters (light) ---- */
+  --sapBrandColor: #0070f2;
+  --sapHighlightColor: #0064d9;
+  --sapBaseColor: #ffffff;
+  --sapShellColor: #ffffff;
+  --sapBackgroundColor: #f5f6f7;
+  --sapTextColor: #131e29;
+  --sapTitleColor: #131e29;
+  --sapLinkColor: #0064d9;
+  --sapHoverColor: #eaecee;
+  --sapActiveColor: #dee2e5;
+  --sapSelectedColor: #0064d9;
+  --sapNegativeColor: #aa0808;
+  --sapCriticalColor: #e76500;
+  --sapPositiveColor: #256f3a;
+  --sapInformativeColor: #0070f2;
+  --sapNeutralColor: #788fa6;
+  --sapNegativeElementColor: #f53232;
+  --sapCriticalElementColor: #e76500;
+  --sapPositiveElementColor: #30914c;
+  --sapInformativeElementColor: #0070f2;
+  --sapNegativeTextColor: #aa0808;
+  --sapCriticalTextColor: #b44f00;
+  --sapPositiveTextColor: #256f3a;
+  --sapInformativeTextColor: #0064d9;
+  --sapNeutralTextColor: #131e29;
+  --sapErrorBackground: #ffeaf4;
+  --sapWarningBackground: #fff8d6;
+  --sapSuccessBackground: #f5fae5;
+  --sapInformationBackground: #e1f4ff;
+  --sapNeutralBackground: #eff1f2;
+  --sapErrorBorderColor: #e90b0b;
+  --sapWarningBorderColor: #dd6100;
+  --sapSuccessBorderColor: #30914c;
+  --sapInformationBorderColor: #0070f2;
+  --sapNeutralBorderColor: #788fa6;
+  --sapContent_LabelColor: #556b82;
+  --sapContent_IconColor: #131e29;
+  --sapContent_NonInteractiveIconColor: #758ca4;
+  --sapContent_FocusColor: #0032a5;
+  --sapContent_Selected_Background: #ffffff;
+  --sapContent_Selected_ForegroundColor: #0064d9;
+  --sapContent_Shadow0: 0 0 0.125rem 0 rgba(34, 53, 72, 0.2), 0 0.125rem 0.25rem 0 rgba(34, 53, 72, 0.2);
+  --sapContent_Shadow1: 0 0 0 0.0625rem rgba(34, 53, 72, 0.48), 0 0.125rem 0.5rem 0 rgba(34, 53, 72, 0.3);
+  --sapContent_Shadow2: 0 0 0 0.0625rem rgba(34, 53, 72, 0.48), 0 0.625rem 1.875rem 0 rgba(34, 53, 72, 0.25);
+  --sapContent_Shadow3: 0 0 0 0.0625rem rgba(34, 53, 72, 0.48), 0 1.25rem 5rem 0 rgba(34, 53, 72, 0.25);
+  --sapShell_Shadow: 0 0.125rem 0.125rem 0 rgba(34, 53, 72, 0.15), inset 0 -0.0625rem 0 0 rgba(34, 53, 72, 0.2);
+  --sapButton_Background: #ffffff;
+  --sapButton_BorderColor: #bcc3ca;
+  --sapButton_TextColor: #0064d9;
+  --sapButton_Hover_Background: #eaecee;
+  --sapButton_Active_BorderColor: #0064d9;
+  --sapButton_Emphasized_Background: #0070f2;
+  --sapButton_Emphasized_Hover_Background: #0064d9;
+  --sapButton_Emphasized_TextColor: #ffffff;
+  --sapButton_Negative_Background: #f53232;
+  --sapButton_Negative_Hover_Background: #e90b0b;
+  --sapButton_Attention_Background: #fff3b7;
+  --sapButton_Attention_TextColor: #b44f00;
+  --sapButton_Accept_Background: #ebf5cb;
+  --sapButton_Accept_TextColor: #256f3a;
+  --sapButton_Reject_Background: #ffd6e9;
+  --sapButton_Reject_TextColor: #aa0808;
+  --sapField_Background: #ffffff;
+  --sapField_TextColor: #131e29;
+  --sapField_PlaceholderTextColor: #556b82;
+  --sapField_BorderColor: #556b81;
+  --sapField_Focus_BorderColor: #0032a5;
+  --sapField_InvalidColor: #e90b0b;
+  --sapField_InvalidBackground: #ffeaf4;
+  --sapField_RequiredColor: #ba066c;
+  --sapList_Background: #ffffff;
+  --sapList_BorderColor: #e5e5e5;
+  --sapList_HeaderBackground: #ffffff;
+  --sapList_HeaderBorderColor: #a8b2bd;
+  --sapList_HeaderTextColor: #131e29;
+  --sapList_TextColor: #131e29;
+  --sapList_Hover_Background: #eaecee;
+  --sapList_SelectionBackgroundColor: #ebf8ff;
+  --sapList_SelectionBorderColor: #0064d9;
+  --sapTile_Background: #ffffff;
+  --sapTile_Hover_Background: #eaecee;
+  --sapTile_BorderCornerRadius: 1rem;
+  --sapTile_TitleTextColor: #131e29;
+  --sapTile_TextColor: #556b82;
+  --sapObjectHeader_Background: #ffffff;
+  --sapObjectHeader_Title_TextColor: #131e29;
+  --sapObjectHeader_Title_FontSize: 1.5rem;
+  --sapObjectHeader_Subtitle_TextColor: #556b82;
+  --sapElement_LineHeight: 2.75rem;
+  --sapElement_Height: 2.25rem;
+  --sapElement_BorderCornerRadius: 0.75rem;
+  --sapFontFamily: '72', '72full', 'Inter', 'IBM Plex Sans Arabic', Arial, Helvetica, sans-serif;
+  --sapFontSize: 0.875rem;
+  --sapFontSmallSize: 0.75rem;
+
+  /* ---- Fiori semantic tokens consumed by the React components ---- */
+  --fiori-shell-height: 2.75rem;
+  --fiori-toolbar-height: 2.75rem;
+  --fiori-sidenav-width: 15rem;
+  --fiori-sidenav-collapsed-width: 3.25rem;
+
+  --fiori-color-bg: var(--sapBackgroundColor);
+  --fiori-color-bg-surface: var(--sapBaseColor);
+  --fiori-color-bg-surface-hover: var(--sapHoverColor);
+  --fiori-color-bg-surface-active: var(--sapActiveColor);
+  --fiori-color-bg-surface-selected: var(--sapList_SelectionBackgroundColor);
+  --fiori-color-bg-surface-secondary: var(--sapNeutralBackground);
+  --fiori-color-bg-surface-tertiary: #eaecee;
+  --fiori-color-bg-fill: #ffffff;
+  --fiori-color-bg-fill-disabled: rgba(19, 30, 41, 0.1);
+  --fiori-color-bg-fill-secondary: var(--sapNeutralBackground);
+  --fiori-color-bg-fill-tertiary: #e5e5e5;
+  --fiori-color-bg-fill-brand: #0070f2;
+  --fiori-color-bg-fill-brand-hover: #0064d9;
+  --fiori-color-bg-fill-brand-active: #0040b0;
+  --fiori-color-bg-fill-brand-disabled: rgba(19, 30, 41, 0.1);
+  --fiori-color-text-brand-on-bg-fill: #ffffff;
+  --fiori-color-bg-inverse: #131e29;
+  --fiori-color-bg-fill-info: #0070f2;
+  --fiori-color-bg-fill-success: #256f3a;
+  --fiori-color-bg-fill-warning: #e76500;
+  --fiori-color-bg-fill-critical: #f53232;
+  --fiori-color-bg-fill-critical-hover: #e90b0b;
+  --fiori-color-bg-surface-info: var(--sapInformationBackground);
+  --fiori-color-bg-surface-success: var(--sapSuccessBackground);
+  --fiori-color-bg-surface-warning: var(--sapWarningBackground);
+  --fiori-color-bg-surface-critical: var(--sapErrorBackground);
+  --fiori-color-bg-fill-info-secondary: #cce8ff;
+  --fiori-color-bg-fill-success-secondary: #dff2c4;
+  --fiori-color-bg-fill-warning-secondary: #ffefb0;
+  --fiori-color-bg-fill-critical-secondary: #ffd6e9;
+
+  --fiori-color-text: var(--sapTextColor);
+  --fiori-color-text-secondary: var(--sapContent_LabelColor);
+  --fiori-color-text-disabled: rgba(19, 30, 41, 0.45);
+  --fiori-color-text-brand: var(--sapTextColor);
+  --fiori-color-text-on-bg-fill: #ffffff;
+  --fiori-color-text-link: var(--sapHighlightColor);
+  --fiori-color-text-link-hover: #0057d2;
+  --fiori-color-text-link-active: #0040b0;
+  --fiori-color-text-info: var(--sapInformativeTextColor);
+  --fiori-color-text-success: var(--sapPositiveTextColor);
+  --fiori-color-text-warning: var(--sapCriticalTextColor);
+  --fiori-color-text-critical: var(--sapNegativeTextColor);
+
+  --fiori-color-border: #d9d9d9;
+  --fiori-color-border-hover: #758ca4;
+  --fiori-color-border-secondary: var(--sapList_BorderColor);
+  --fiori-color-border-brand: #0070f2;
+  --fiori-color-border-input: var(--sapField_BorderColor);
+  --fiori-color-border-info: var(--sapInformationBorderColor);
+  --fiori-color-border-success: var(--sapSuccessBorderColor);
+  --fiori-color-border-warning: var(--sapWarningBorderColor);
+  --fiori-color-border-critical: var(--sapErrorBorderColor);
+  --fiori-color-icon: var(--sapContent_IconColor);
+  --fiori-color-icon-secondary: var(--sapContent_NonInteractiveIconColor);
+  --fiori-color-icon-warning: var(--sapCriticalElementColor);
+  --fiori-color-focus: var(--sapContent_FocusColor);
+
+  /* ---- Corner radius, spacing, typography, elevation ---- */
+  --fiori-radius-050: 0.125rem;
+  --fiori-radius-100: 0.25rem;
+  --fiori-radius-150: 0.375rem;
+  --fiori-radius-200: 0.5rem;
+  --fiori-radius-300: 0.75rem;
+  --fiori-radius-400: 1rem;
+  --fiori-radius-500: 1.25rem;
+  --fiori-radius-full: 9999px;
+
+  --fiori-space-025: 0.125rem;
+  --fiori-space-050: 0.25rem;
+  --fiori-space-100: 0.25rem;
+  --fiori-space-150: 0.375rem;
+  --fiori-space-200: 0.5rem;
+  --fiori-space-300: 0.75rem;
+  --fiori-space-400: 1rem;
+  --fiori-space-500: 1.5rem;
+  --fiori-space-600: 2rem;
+  --fiori-space-800: 2.5rem;
+  --fiori-space-1000: 3rem;
+
+  --fiori-font-family: var(--sapFontFamily);
+  --fiori-font-family-arabic: 'IBM Plex Sans Arabic', '72', '72full', 'Inter', Arial, Helvetica, sans-serif;
+  --fiori-font-size-xs: 0.75rem;
+  --fiori-font-size-sm: 0.75rem;
+  --fiori-font-size-base: 0.875rem;
+  --fiori-font-size-md: 0.875rem;
+  --fiori-font-size-lg: 1rem;
+  --fiori-font-size-xl: 1.25rem;
+  --fiori-font-size-2xl: 1.5rem;
+  --fiori-font-size-3xl: 2rem;
+  --fiori-font-weight-regular: 400;
+  --fiori-font-weight-medium: 500;
+  --fiori-font-weight-semibold: 600;
+  --fiori-font-weight-bold: 700;
+  --fiori-line-height-1: 1rem;
+  --fiori-line-height-2: 1.25rem;
+  --fiori-line-height-3: 1.375rem;
+  --fiori-line-height-4: 1.5rem;
+  --fiori-line-height-5: 2rem;
+  --fiori-line-height-6: 2.5rem;
+  --fiori-line-height-7: 3rem;
+
+  --fiori-shadow-100: var(--sapContent_Shadow0);
+  --fiori-shadow-200: var(--sapContent_Shadow0);
+  --fiori-shadow-300: var(--sapContent_Shadow1);
+  --fiori-shadow-400: var(--sapContent_Shadow2);
+  --fiori-shadow-500: var(--sapContent_Shadow2);
+  --fiori-shadow-600: var(--sapContent_Shadow3);
+  --fiori-shadow-shell: var(--sapShell_Shadow);
+  --fiori-shadow-button: none;
+  --fiori-shadow-button-hover: none;
+  --fiori-shadow-button-primary: none;
+  --fiori-shadow-button-primary-hover: none;
+
+  /* ---- Application aliases pointing to Fiori tokens ---- */
+  --brand: #0064d9;
+  --brand-dark: #0057d2;
+  --brand-deep: #0040b0;
+  --brand-accent: #0070f2;
+  --brand-soft: #e1f4ff;
+  --brand-canvas: #f5f6f7;
+  --brand-ink: #131e29;
+  --app-ink: #131e29;
+  --tenant-brand: #0064d9;
+  --tenant-brand-dark: #0057d2;
+  --tenant-brand-soft: #e1f4ff;
+  --tenant-brand-contrast: #ffffff;
+  --app-canvas: #f5f6f7;
+  --app-surface: #ffffff;
+  --app-surface-raised: #eff1f2;
+  --app-border: #d9d9d9;
+  --app-text: #131e29;
+  --app-text-muted: #556b82;
+  --app-field: #ffffff;
+  --donut-pickup: #e76500;
+  --donut-warehouse: #0070f2;
+  --donut-out: #7858ff;
+  --donut-delivered: #256f3a;
+  --donut-returns: #aa0808;
+  --donut-other: #758ca4;
+
+  --font-display: var(--fiori-font-family);
+  --font-sans: var(--fiori-font-family);
+  --font-mono: 'IBM Plex Sans', '72', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[lang='ar'] {
+  --fiori-font-family: var(--fiori-font-family-arabic);
+  --sapFontFamily: var(--fiori-font-family-arabic);
+  --font-display: var(--fiori-font-family);
+  --font-sans: var(--fiori-font-family);
+}
+
+html[lang='en'] {
+  --font-display: var(--fiori-font-family);
+  --font-sans: var(--fiori-font-family);
+}
+
+/* ---- SAP Horizon Dark theme (app shell toggle) ---- */
+.tenant-app-shell[data-app-theme='dark'] {
+  --sapBaseColor: #1d232a;
+  --sapShellColor: #1d232a;
+  --sapBackgroundColor: #12171c;
+  --sapTextColor: #f5f6f7;
+  --sapTitleColor: #f5f6f7;
+  --sapLinkColor: #4db1ff;
+  --sapHoverColor: #222b35;
+  --sapActiveColor: #2a3440;
+  --sapNegativeColor: #fa6161;
+  --sapCriticalColor: #ffdf72;
+  --sapPositiveColor: #97dd40;
+  --sapInformativeColor: #4db1ff;
+  --sapNegativeElementColor: #fa6161;
+  --sapCriticalElementColor: #ffdf72;
+  --sapPositiveElementColor: #97dd40;
+  --sapInformativeElementColor: #4db1ff;
+  --sapNegativeTextColor: #fa6161;
+  --sapCriticalTextColor: #ffdf72;
+  --sapPositiveTextColor: #97dd40;
+  --sapInformativeTextColor: #4db1ff;
+  --sapNeutralTextColor: #f5f6f7;
+  --sapErrorBackground: #350000;
+  --sapWarningBackground: #382700;
+  --sapSuccessBackground: #11331a;
+  --sapInformationBackground: #00144a;
+  --sapNeutralBackground: #242e38;
+  --sapErrorBorderColor: #fa6161;
+  --sapWarningBorderColor: #ffdf72;
+  --sapSuccessBorderColor: #97dd40;
+  --sapInformationBorderColor: #4db1ff;
+  --sapContent_LabelColor: #8396a8;
+  --sapContent_IconColor: #f5f6f7;
+  --sapContent_NonInteractiveIconColor: #8396a8;
+  --sapContent_FocusColor: #4db1ff;
+  --sapContent_Shadow0: 0 0 0.125rem 0 rgba(255, 255, 255, 0.35), 0 0.125rem 0.5rem 0 rgba(0, 0, 0, 0.4);
+  --sapContent_Shadow1: 0 0 0 0.0625rem rgba(255, 255, 255, 0.35), 0 0.125rem 0.5rem 0 rgba(0, 0, 0, 0.6);
+  --sapContent_Shadow2: 0 0 0 0.0625rem rgba(255, 255, 255, 0.35), 0 0.625rem 1.875rem 0 rgba(0, 0, 0, 0.6);
+  --sapContent_Shadow3: 0 0 0 0.0625rem rgba(255, 255, 255, 0.35), 0 1.25rem 5rem 0 rgba(0, 0, 0, 0.6);
+  --sapShell_Shadow: 0 0.125rem 0.125rem 0 rgba(0, 0, 0, 0.8), inset 0 -0.0625rem 0 0 rgba(255, 255, 255, 0.2);
+  --sapButton_Background: #1c242c;
+  --sapButton_BorderColor: #3a4a5a;
+  --sapButton_TextColor: #4db1ff;
+  --sapButton_Hover_Background: #222b35;
+  --sapButton_Active_BorderColor: #4db1ff;
+  --sapButton_Emphasized_Background: #0070f2;
+  --sapButton_Emphasized_Hover_Background: #0064d9;
+  --sapButton_Accept_Background: #1e3a1e;
+  --sapButton_Accept_TextColor: #97dd40;
+  --sapButton_Reject_Background: #3a1420;
+  --sapButton_Reject_TextColor: #fa6161;
+  --sapButton_Attention_Background: #3a2e00;
+  --sapButton_Attention_TextColor: #ffdf72;
+  --sapField_Background: #161c22;
+  --sapField_TextColor: #ffffff;
+  --sapField_PlaceholderTextColor: #8396a8;
+  --sapField_BorderColor: #a9b4be;
+  --sapField_Focus_BorderColor: #4db1ff;
+  --sapField_InvalidBackground: #350000;
+  --sapList_Background: #1d232a;
+  --sapList_BorderColor: #2e3742;
+  --sapList_HeaderBackground: #1d232a;
+  --sapList_HeaderBorderColor: #5b6d7f;
+  --sapList_HeaderTextColor: #f5f6f7;
+  --sapList_TextColor: #f5f6f7;
+  --sapList_Hover_Background: #222b35;
+  --sapList_SelectionBackgroundColor: #1d2d3e;
+  --sapList_SelectionBorderColor: #4db1ff;
+  --sapTile_Background: #1d232a;
+  --sapTile_Hover_Background: #222b35;
+  --sapTile_TitleTextColor: #f5f6f7;
+  --sapTile_TextColor: #8396a8;
+  --sapObjectHeader_Background: #1d232a;
+  --sapObjectHeader_Title_TextColor: #f5f6f7;
+  --sapObjectHeader_Subtitle_TextColor: #8396a8;
+  --fiori-color-bg-surface-tertiary: #2e3742;
+  --fiori-color-bg-fill: #1d232a;
+  --fiori-color-bg-fill-disabled: rgba(245, 246, 247, 0.1);
+  --fiori-color-bg-fill-tertiary: #2e3742;
+  --fiori-color-bg-fill-brand-disabled: rgba(245, 246, 247, 0.12);
+  --fiori-color-text-brand-on-bg-fill: #ffffff;
+  --fiori-color-bg-inverse: #f5f6f7;
+  --fiori-color-bg-fill-info-secondary: #0b2b4d;
+  --fiori-color-bg-fill-success-secondary: #1b3d1a;
+  --fiori-color-bg-fill-warning-secondary: #40320a;
+  --fiori-color-bg-fill-critical-secondary: #421520;
+  --fiori-color-text-disabled: rgba(245, 246, 247, 0.45);
+  --fiori-color-text-link: #4db1ff;
+  --fiori-color-text-link-hover: #7bc4ff;
+  --fiori-color-text-link-active: #a6d8ff;
+  --fiori-color-border: #2e3742;
+  --fiori-color-border-hover: #5b6d7f;
+  --fiori-color-border-critical: #fa6161;
+  --fiori-shadow-400: var(--sapContent_Shadow2);
+  --fiori-shadow-500: var(--sapContent_Shadow2);
+  --fiori-shadow-600: var(--sapContent_Shadow3);
+  --fiori-shadow-100: none;
+  --fiori-shadow-200: none;
+
+  --brand: #4db1ff;
+  --brand-dark: #7bc4ff;
+  --brand-soft: #00144a;
+  --brand-canvas: #12171c;
+  --brand-ink: #f5f6f7;
+  --tenant-brand: #4db1ff;
+  --tenant-brand-dark: #7bc4ff;
+  --tenant-brand-soft: #00144a;
+  --tenant-brand-contrast: #ffffff;
+  --app-canvas: #12171c;
+  --app-surface: #1d232a;
+  --app-surface-raised: #242e38;
+  --app-border: #2e3742;
+  --app-ink: #f5f6f7;
+  --app-text: #f5f6f7;
+  --app-text-muted: #8396a8;
+  --app-field: #161c22;
+  --donut-pickup: #ffdf72;
+  --donut-warehouse: #4db1ff;
+  --donut-out: #a6a6ff;
+  --donut-delivered: #97dd40;
+  --donut-returns: #fa6161;
+  --donut-other: #8396a8;
+}
+
+html[data-theme='dark'] {
+  --app-ink: #f5f6f7;
+}
+
+body {
+  background-color: var(--fiori-color-bg);
+  color: var(--fiori-color-text);
+  font-family: var(--fiori-font-family);
+  font-size: var(--fiori-font-size-base);
+  line-height: 1.5;
+  font-weight: var(--fiori-font-weight-regular);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keep the app shell on Fiori tokens, including tenant accents. */
+.tenant-app-shell,
+.tenant-app-shell[data-app-theme='light'],
+.fiori-scope {
+  --tenant-brand: var(--fiori-color-text-link);
+  --tenant-brand-dark: var(--fiori-color-text-link-hover);
+  --tenant-brand-soft: var(--fiori-color-bg-surface-info);
+  --tenant-brand-contrast: #ffffff;
+  --app-canvas: var(--fiori-color-bg);
+  --app-surface: var(--fiori-color-bg-surface);
+  --app-surface-raised: var(--fiori-color-bg-surface-secondary);
+  --app-border: var(--fiori-color-border);
+  --app-ink: var(--fiori-color-text);
+  --app-text: var(--fiori-color-text);
+  --app-text-muted: var(--fiori-color-text-secondary);
+  --app-field: var(--fiori-color-bg-surface);
+  background-color: var(--fiori-color-bg);
+  color: var(--fiori-color-text);
+  font-family: var(--fiori-font-family);
+}
+
+/* ==================================================================== */
+/* Fiori component classes (ds-* = design system primitives)            */
+/* ==================================================================== */
+
+.ds-heading {
+  margin: 0;
+  color: var(--fiori-color-text);
+  font-weight: var(--fiori-font-weight-semibold);
+  line-height: 1.3;
+}
+
+.ds-heading--sm {
+  font-size: var(--fiori-font-size-base);
+}
+
+.ds-heading--md {
+  font-size: var(--fiori-font-size-lg);
+}
+
+.ds-heading--lg {
+  font-size: var(--fiori-font-size-xl);
+}
+
+.ds-text {
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-base);
+  line-height: 1.5;
+}
+
+.ds-text--secondary {
+  color: var(--fiori-color-text-secondary);
+}
+
+.ds-caption {
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-xs);
+  line-height: 1.35;
+}
+
+.ds-label {
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-regular);
+  line-height: 1.35;
+}
+
+/* ---- Cards (Fiori card / panel) ---- */
+.ds-card {
+  border: 1px solid var(--fiori-color-border-secondary);
+  border-radius: var(--fiori-radius-300);
+  background: var(--fiori-color-bg-surface);
+  box-shadow: var(--fiori-shadow-100);
+}
+
+.ds-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fiori-space-300);
+  padding: var(--fiori-space-400) var(--fiori-space-500);
+  border-bottom: 1px solid var(--fiori-color-border-secondary);
+}
+
+.ds-card__title {
+  margin: 0;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-lg);
+  font-weight: var(--fiori-font-weight-semibold);
+  line-height: 1.3;
+}
+
+.ds-card__subtitle {
+  margin: var(--fiori-space-050) 0 0;
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-xs);
+}
+
+.ds-card__section {
+  padding: var(--fiori-space-400) var(--fiori-space-500);
+}
+
+.ds-card__section + .ds-card__section {
+  border-top: 1px solid var(--fiori-color-border-secondary);
+}
+
+.ds-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--fiori-space-200);
+  padding: var(--fiori-space-300) var(--fiori-space-500);
+  border-top: 1px solid var(--fiori-color-border-secondary);
+}
+
+/* ---- Dynamic page (Fiori Dynamic Page / Object Page) ---- */
+.ds-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fiori-space-400);
+}
+
+.ds-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--fiori-space-300);
+  padding-bottom: var(--fiori-space-300);
+  border-bottom: 1px solid var(--fiori-color-border-secondary);
+}
+
+.ds-page__title {
+  margin: 0;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-2xl);
+  font-weight: var(--fiori-font-weight-bold);
+  line-height: 1.25;
+}
+
+.ds-page__subtitle {
+  margin: var(--fiori-space-100) 0 0;
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-base);
+  line-height: 1.4;
+}
+
+.fiori-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fiori-space-100);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-xs);
+}
+
+.fiori-breadcrumbs__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fiori-space-100);
+}
+
+.fiori-breadcrumbs__item + .fiori-breadcrumbs__item::before {
+  content: '/';
+  color: var(--fiori-color-icon-secondary);
+}
+
+.fiori-breadcrumbs__link {
+  color: var(--fiori-color-text-link);
+  text-decoration: none;
+}
+
+.fiori-breadcrumbs__link:hover {
+  text-decoration: underline;
+}
+
+/* ---- Toolbar and bars ---- */
+.fiori-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fiori-space-200);
+  min-height: var(--fiori-toolbar-height);
+  padding: var(--fiori-space-100) var(--fiori-space-300);
+  border-radius: var(--fiori-radius-300);
+  background: var(--fiori-color-bg-surface);
+}
+
+.fiori-toolbar__title {
+  margin: 0;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-lg);
+  font-weight: var(--fiori-font-weight-semibold);
+}
+
+.fiori-toolbar__spacer {
+  flex: 1 1 auto;
+}
+
+.fiori-toolbar__separator {
+  width: 1px;
+  height: 1.5rem;
+  margin: 0 var(--fiori-space-100);
+  background: var(--sapToolbar_SeparatorColor, #d9d9d9);
+}
+
+.fiori-infobar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fiori-space-200);
+  padding: var(--fiori-space-200) var(--fiori-space-400);
+  border: 1px solid var(--fiori-color-border-secondary);
+  border-radius: var(--fiori-radius-200);
+  background: var(--fiori-color-bg-surface);
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-xs);
+}
+
+/* ---- Buttons (Fiori: Emphasized, Default, Ghost, Transparent, Negative…) ---- */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fiori-space-150);
+  min-height: var(--sapElement_Height);
+  padding: 0 var(--fiori-space-300);
+  border: 1px solid var(--sapButton_BorderColor);
+  border-radius: var(--fiori-radius-200);
+  background: var(--sapButton_Background);
+  color: var(--sapButton_TextColor);
+  font-family: inherit;
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-medium);
+  line-height: 1.25;
+  cursor: pointer;
+  user-select: none;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.ds-btn:hover:not(:disabled):not([aria-disabled='true']) {
+  background: var(--sapButton_Hover_Background);
+  color: var(--sapButton_TextColor);
+}
+
+.ds-btn:active:not(:disabled):not([aria-disabled='true']) {
+  border-color: var(--sapButton_Active_BorderColor);
+  background: var(--sapButton_Background);
+}
+
+.ds-btn:focus-visible {
+  outline: 2px solid var(--fiori-color-focus);
+  outline-offset: 1px;
+}
+
+.ds-btn:disabled,
+.ds-btn[aria-disabled='true'] {
+  cursor: default;
+  box-shadow: none;
+  opacity: 0.4;
+}
+
+.ds-btn--primary,
+.ds-btn--emphasized {
+  border-color: var(--sapButton_Emphasized_Background);
+  background: var(--sapButton_Emphasized_Background);
+  color: var(--sapButton_Emphasized_TextColor);
+}
+
+.ds-btn--primary:hover:not(:disabled):not([aria-disabled='true']),
+.ds-btn--emphasized:hover:not(:disabled):not([aria-disabled='true']) {
+  border-color: var(--sapButton_Emphasized_Hover_Background);
+  background: var(--sapButton_Emphasized_Hover_Background);
+  color: var(--sapButton_Emphasized_TextColor);
+}
+
+.ds-btn--primary:active:not(:disabled),
+.ds-btn--emphasized:active:not(:disabled) {
+  background: #0040b0;
+  color: #ffffff;
+}
+
+.ds-btn--secondary,
+.ds-btn--default {
+  background: var(--sapButton_Background);
+  color: var(--sapButton_TextColor);
+  border-color: var(--sapButton_BorderColor);
+}
+
+.ds-btn--tertiary,
+.ds-btn--ghost {
+  background: transparent;
+  color: var(--fiori-color-text-link);
+  border-color: transparent;
+}
+
+.ds-btn--tertiary:hover:not(:disabled),
+.ds-btn--ghost:hover:not(:disabled) {
+  background: var(--sapButton_Hover_Background);
+  color: var(--fiori-color-text-link-hover);
+}
+
+.ds-btn--plain,
+.ds-btn--transparent,
+.ds-btn--lite {
+  background: transparent;
+  color: var(--sapButton_Lite_TextColor, var(--sapButton_TextColor));
+  border-color: transparent;
+  padding-inline: var(--fiori-space-200);
+}
+
+.ds-btn--plain:hover:not(:disabled),
+.ds-btn--transparent:hover:not(:disabled),
+.ds-btn--lite:hover:not(:disabled) {
+  background: var(--sapButton_Hover_Background);
+  color: var(--fiori-color-text-link-hover);
+  text-decoration: none;
+}
+
+.ds-btn--negative {
+  border-color: var(--sapButton_Negative_Background);
+  background: var(--sapButton_Negative_Background);
+  color: #ffffff;
+}
+
+.ds-btn--negative:hover:not(:disabled) {
+  border-color: var(--sapButton_Negative_Hover_Background);
+  background: var(--sapButton_Negative_Hover_Background);
+  color: #ffffff;
+}
+
+.ds-btn--accept {
+  border-color: var(--sapButton_Accept_BorderColor, #dbeda0);
+  background: var(--sapButton_Accept_Background);
+  color: var(--sapButton_Accept_TextColor);
+}
+
+.ds-btn--accept:hover:not(:disabled) {
+  background: var(--sapButton_Accept_Hover_Background, #e3f1b6);
+}
+
+.ds-btn--reject {
+  border-color: var(--sapButton_Reject_BorderColor, #ffc2de);
+  background: var(--sapButton_Reject_Background);
+  color: var(--sapButton_Reject_TextColor);
+}
+
+.ds-btn--reject:hover:not(:disabled) {
+  background: var(--sapButton_Reject_Hover_Background, #ffbddb);
+}
+
+.ds-btn--attention {
+  border-color: var(--sapButton_Attention_BorderColor, #ffeb84);
+  background: var(--sapButton_Attention_Background);
+  color: var(--sapButton_Attention_TextColor);
+}
+
+.ds-btn--attention:hover:not(:disabled) {
+  background: var(--sapButton_Attention_Hover_Background, #ffef9e);
+}
+
+.ds-btn--critical {
+  background: transparent;
+  color: var(--fiori-color-text-critical);
+  border-color: var(--fiori-color-border);
+}
+
+.ds-btn--critical:hover:not(:disabled) {
+  background: var(--fiori-color-bg-surface-critical);
+}
+
+.ds-btn--primary.ds-btn--tone-critical,
+.ds-btn--emphasized.ds-btn--tone-critical {
+  border-color: var(--sapButton_Negative_Background);
+  background: var(--sapButton_Negative_Background);
+  color: #ffffff;
+}
+
+.ds-btn--primary.ds-btn--tone-critical:hover:not(:disabled),
+.ds-btn--emphasized.ds-btn--tone-critical:hover:not(:disabled) {
+  border-color: var(--sapButton_Negative_Hover_Background);
+  background: var(--sapButton_Negative_Hover_Background);
+  color: #ffffff;
+}
+
+.ds-btn--slim {
+  min-height: 1.75rem;
+  padding: 0 var(--fiori-space-300);
+  font-size: var(--fiori-font-size-xs);
+}
+
+.ds-btn--icon {
+  width: var(--sapElement_Height);
+  padding: 0;
+}
+
+/* ---- Badges / InfoLabel / ObjectStatus ---- */
+.ds-badge,
+.fiori-infolabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.25rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: var(--fiori-radius-100);
+  font-size: var(--fiori-font-size-xs);
+  font-weight: var(--fiori-font-weight-semibold);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.ds-badge--subdued {
+  background: var(--fiori-color-bg-fill-secondary);
+  color: var(--fiori-color-text-secondary);
+}
+
+.ds-badge--info {
+  background: var(--fiori-color-bg-surface-info);
+  color: var(--fiori-color-text-info);
+}
+
+.ds-badge--success {
+  background: var(--fiori-color-bg-surface-success);
+  color: var(--fiori-color-text-success);
+}
+
+.ds-badge--warning {
+  background: var(--fiori-color-bg-surface-warning);
+  color: var(--fiori-color-text-warning);
+}
+
+.ds-badge--critical {
+  background: var(--fiori-color-bg-surface-critical);
+  color: var(--fiori-color-text-critical);
+}
+
+.fiori-object-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-medium);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.fiori-object-status__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.fiori-object-status--info {
+  color: var(--fiori-color-text-info);
+}
+
+.fiori-object-status--success {
+  color: var(--fiori-color-text-success);
+}
+
+.fiori-object-status--warning {
+  color: var(--fiori-color-text-warning);
+}
+
+.fiori-object-status--critical {
+  color: var(--fiori-color-text-critical);
+}
+
+.fiori-object-status--subdued {
+  color: var(--fiori-color-text-secondary);
+}
+
+/* ---- MessageStrip (Banner) ---- */
+.ds-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--fiori-space-300);
+  padding: var(--fiori-space-300) var(--fiori-space-400);
+  border-radius: var(--fiori-radius-200);
+  border: 1px solid var(--fiori-color-border);
+  background: var(--fiori-color-bg-surface-secondary);
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-base);
+  line-height: 1.45;
+}
+
+.ds-banner__title {
+  font-weight: var(--fiori-font-weight-semibold);
+}
+
+.ds-banner--info {
+  border-color: var(--fiori-color-border-info);
+  background: var(--fiori-color-bg-surface-info);
+  color: var(--fiori-color-text);
+}
+
+.ds-banner--success {
+  border-color: var(--fiori-color-border-success);
+  background: var(--fiori-color-bg-surface-success);
+  color: var(--fiori-color-text);
+}
+
+.ds-banner--warning {
+  border-color: var(--fiori-color-border-warning);
+  background: var(--fiori-color-bg-surface-warning);
+  color: var(--fiori-color-text);
+}
+
+.ds-banner--critical {
+  border-color: var(--fiori-color-border-critical);
+  background: var(--fiori-color-bg-surface-critical);
+  color: var(--fiori-color-text-critical);
+}
+
+/* ---- Form fields (Fiori Input / Select / TextArea) ---- */
+.ds-field,
+.fiori-form__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.fiori-form {
+  display: grid;
+  gap: var(--fiori-space-400);
+}
+
+.fiori-form__group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--fiori-space-400);
+  padding: var(--fiori-space-400);
+  border: 1px solid var(--fiori-color-border-secondary);
+  border-radius: var(--fiori-radius-300);
+  background: var(--fiori-color-bg-surface);
+}
+
+.fiori-form__legend {
+  padding: 0 var(--fiori-space-100);
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-semibold);
+}
+
+.fiori-required {
+  color: var(--sapField_RequiredColor);
+}
+
+.ds-help {
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-xs);
+  line-height: 1.35;
+}
+
+.ds-error {
+  color: var(--fiori-color-text-critical);
+  font-size: var(--fiori-font-size-xs);
+  line-height: 1.35;
+}
+
+/* ---- Dialog (Fiori Dialog / MessageBox) ---- */
+.ds-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--fiori-space-400);
+  background: rgba(34, 53, 72, 0.6);
+}
+
+.ds-modal {
+  width: 100%;
+  max-width: 34rem;
+  max-height: calc(100vh - 2rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--fiori-radius-400);
+  background: var(--fiori-color-bg-surface);
+  box-shadow: var(--fiori-shadow-600);
+  color: var(--fiori-color-text);
+}
+
+.ds-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fiori-space-300);
+  padding: var(--fiori-space-400) var(--fiori-space-500) var(--fiori-space-300);
+}
+
+.ds-modal__title {
+  margin: 0;
+  font-size: var(--fiori-font-size-xl);
+  font-weight: var(--fiori-font-weight-semibold);
+  line-height: 1.3;
+}
+
+.ds-modal__body {
+  padding: var(--fiori-space-200) var(--fiori-space-500) var(--fiori-space-500);
+  overflow: auto;
+}
+
+.ds-modal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--fiori-space-200);
+  padding: var(--fiori-space-300) var(--fiori-space-500);
+  border-top: 1px solid var(--fiori-color-border-secondary);
+  background: var(--fiori-color-bg-surface);
+}
+
+.ds-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--fiori-radius-200);
+  color: var(--fiori-color-icon);
+  background: transparent;
+}
+
+.ds-modal__close:hover {
+  background: var(--fiori-color-bg-surface-hover);
+}
+
+/* ---- ShellBar (Fiori Launchpad shell bar) ---- */
+.fiori-shellbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--fiori-space-100);
+  height: var(--fiori-shell-height);
+  padding: 0 var(--fiori-space-200);
+  border-bottom: 1px solid var(--fiori-color-border);
+  background: var(--fiori-color-bg-surface);
+  box-shadow: var(--fiori-shadow-shell);
+  color: var(--fiori-color-text);
+}
+
+.fiori-shellbar__menu,
+.fiori-shellbar__action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--fiori-radius-200);
+  color: var(--fiori-color-icon);
+  background: transparent;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.fiori-shellbar__menu:hover,
+.fiori-shellbar__action:hover,
+.fiori-shellbar__action[aria-expanded='true'],
+.fiori-shellbar__menu[aria-expanded='true'] {
+  background: var(--fiori-color-bg-surface-hover);
+  color: var(--fiori-color-text-link);
+}
+
+.fiori-shellbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fiori-space-200);
+  min-width: 0;
+  padding: 0 var(--fiori-space-100);
+  color: var(--fiori-color-text);
+  text-decoration: none;
+}
+
+.fiori-shellbar__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 2rem;
+  max-width: 6rem;
+  border-radius: var(--fiori-radius-200);
+  overflow: hidden;
+}
+
+.fiori-shellbar__title {
+  display: block;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-bold);
+  line-height: 1.2;
+}
+
+.fiori-shellbar__subtitle {
+  display: block;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fiori-color-text-secondary);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+
+.fiori-shellbar__spacer {
+  flex: 1 1 auto;
+}
+
+.fiori-shellbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.fiori-shellbar__badge {
+  position: absolute;
+  top: 0.125rem;
+  inset-inline-end: 0.125rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.2rem;
+  border-radius: var(--fiori-radius-full);
+  border: 1px solid var(--fiori-color-bg-surface);
+  background: var(--sapContent_BadgeBackground, #aa0808);
+  color: #ffffff;
+  font-size: 0.625rem;
+  font-weight: var(--fiori-font-weight-bold);
+  line-height: 1;
+}
+
+.fiori-shellbar__profile {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--fiori-space-200);
+  min-height: 2.25rem;
+  padding: 0 var(--fiori-space-200);
+  border-radius: var(--fiori-radius-full);
+  background: transparent;
+  color: var(--fiori-color-text);
+}
+
+.fiori-shellbar__profile:hover {
+  background: var(--fiori-color-bg-surface-hover);
+}
+
+.fiori-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: var(--fiori-radius-full);
+  background: var(--fiori-color-bg-fill-brand);
+  color: #ffffff;
+  font-weight: var(--fiori-font-weight-bold);
+  object-fit: cover;
+}
+
+/* ---- Side Navigation (Fiori Side Navigation) ---- */
+.fiori-sidenav {
+  display: flex;
+  flex-direction: column;
+  width: var(--fiori-sidenav-width);
+  height: 100%;
+  min-height: 0;
+  background: var(--fiori-color-bg-surface);
+  color: var(--fiori-color-text);
+  transition: width 160ms ease;
+}
+
+.fiori-sidenav--collapsed {
+  width: var(--fiori-sidenav-collapsed-width);
+}
+
+.fiori-sidenav__header {
+  display: flex;
+  align-items: center;
+  gap: var(--fiori-space-200);
+  min-height: 3rem;
+  padding: var(--fiori-space-300) var(--fiori-space-400);
+  border-bottom: 1px solid var(--fiori-color-border-secondary);
+  overflow: hidden;
+}
+
+.fiori-sidenav--collapsed .fiori-sidenav__header {
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+
+.fiori-sidenav__nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--fiori-space-200);
+}
+
+.fiori-sidenav__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--fiori-space-200);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--fiori-radius-200);
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-regular);
+  line-height: 1.3;
+  text-align: start;
+  text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.fiori-sidenav__item:hover {
+  background: var(--fiori-color-bg-surface-hover);
+  color: var(--fiori-color-text);
+}
+
+.fiori-sidenav__item:focus-visible,
+.fiori-sidenav__group-toggle:focus-visible {
+  outline: 2px solid var(--fiori-color-focus);
+  outline-offset: -2px;
+}
+
+.fiori-sidenav__item--active,
+.fiori-sidenav__item[aria-current='page'] {
+  background: var(--fiori-color-bg-surface-selected);
+  color: var(--fiori-color-text-link);
+  font-weight: var(--fiori-font-weight-semibold);
+}
+
+.fiori-sidenav__item--active::before,
+.fiori-sidenav__item[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  width: 0.1875rem;
+  border-radius: var(--fiori-radius-full);
+  background: var(--fiori-color-text-link);
+}
+
+.fiori-sidenav__item--active .fiori-sidenav__item-icon,
+.fiori-sidenav__item[aria-current='page'] .fiori-sidenav__item-icon {
+  color: var(--fiori-color-text-link);
+}
+
+.fiori-sidenav__item--child {
+  min-height: 2rem;
+  padding-block: 0.25rem;
+  padding-inline-start: 1.75rem;
+  font-size: var(--fiori-font-size-base);
+}
+
+.fiori-sidenav__item-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--fiori-color-icon-secondary);
+}
+
+.fiori-sidenav__item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fiori-sidenav__group + .fiori-sidenav__group {
+  margin-top: 0.125rem;
+}
+
+.fiori-sidenav__group-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--fiori-space-200);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--fiori-radius-200);
+  background: transparent;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-regular);
+  line-height: 1.3;
+  text-align: start;
+}
+
+.fiori-sidenav__group-toggle:hover {
+  background: var(--fiori-color-bg-surface-hover);
+}
+
+.fiori-sidenav__group-toggle[aria-expanded='true'] {
+  font-weight: var(--fiori-font-weight-semibold);
+}
+
+.fiori-sidenav__group-toggle[aria-expanded='true'] .fiori-sidenav__item-icon {
+  color: var(--fiori-color-text-link);
+}
+
+.fiori-sidenav__chevron {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-inline-start: auto;
+  color: var(--fiori-color-icon-secondary);
+  transition: transform 160ms ease;
+}
+
+.fiori-sidenav__group-toggle[aria-expanded='true'] .fiori-sidenav__chevron {
+  transform: rotate(180deg);
+}
+
+.fiori-sidenav__children {
+  margin: 0.125rem 0 0.25rem;
+  padding-inline-start: 0.75rem;
+  margin-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--fiori-color-border-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.fiori-sidenav__footer {
+  padding: var(--fiori-space-200);
+  border-top: 1px solid var(--fiori-color-border-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.fiori-sidenav--collapsed .fiori-sidenav__item,
+.fiori-sidenav--collapsed .fiori-sidenav__group-toggle {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.fiori-sidenav--collapsed .fiori-sidenav__item-label,
+.fiori-sidenav--collapsed .fiori-sidenav__chevron,
+.fiori-sidenav--collapsed .fiori-sidenav__item--child {
+  display: none;
+}
+
+.fiori-sidenav--collapsed .fiori-sidenav__children {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ---- Tiles (Fiori Generic Tile / Launchpad) ---- */
+.fiori-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--fiori-space-300);
+}
+
+.fiori-tile-grid--kpi {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1024px) {
+  .fiori-tile-grid--kpi {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.fiori-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fiori-space-200);
+  min-height: 6.5rem;
+  padding: var(--fiori-space-400);
+  border: 1px solid transparent;
+  border-radius: var(--sapTile_BorderCornerRadius);
+  background: var(--sapTile_Background);
+  color: var(--sapTile_TitleTextColor);
+  text-align: start;
+  text-decoration: none;
+  box-shadow: var(--fiori-shadow-100);
+  transition: background-color 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
+}
+
+.fiori-tile--interactive {
+  cursor: pointer;
+}
+
+.fiori-tile--interactive:hover {
+  background: var(--sapTile_Hover_Background);
+  border-color: var(--fiori-color-border-secondary);
+  color: var(--sapTile_TitleTextColor);
+}
+
+.fiori-tile--interactive:focus-visible {
+  outline: 2px solid var(--fiori-color-focus);
+  outline-offset: 2px;
+}
+
+.fiori-tile__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--fiori-space-200);
+}
+
+.fiori-tile__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: var(--fiori-radius-300);
+  background: var(--fiori-color-bg-surface-info);
+  color: var(--fiori-color-text-info);
+}
+
+.fiori-tile__title {
+  margin: 0;
+  color: var(--sapTile_TitleTextColor);
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-semibold);
+  line-height: 1.35;
+}
+
+.fiori-tile__subtitle {
+  margin: 0;
+  color: var(--sapTile_TextColor);
+  font-size: var(--fiori-font-size-xs);
+  line-height: 1.4;
+}
+
+.fiori-tile__value {
+  margin: 0;
+  color: var(--sapTile_TitleTextColor);
+  font-size: 1.75rem;
+  font-weight: var(--fiori-font-weight-bold);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.fiori-tile__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--fiori-space-200);
+  margin-top: auto;
+  color: var(--sapTile_TextColor);
+  font-size: var(--fiori-font-size-xs);
+}
+
+.fiori-tile--kpi .fiori-tile__icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--fiori-radius-200);
+}
+
+.fiori-tile--info .fiori-tile__icon {
+  background: var(--fiori-color-bg-surface-info);
+  color: var(--fiori-color-text-info);
+}
+
+.fiori-tile--success .fiori-tile__icon {
+  background: var(--fiori-color-bg-surface-success);
+  color: var(--fiori-color-text-success);
+}
+
+.fiori-tile--warning .fiori-tile__icon {
+  background: var(--fiori-color-bg-surface-warning);
+  color: var(--fiori-color-text-warning);
+}
+
+.fiori-tile--critical .fiori-tile__icon {
+  background: var(--fiori-color-bg-surface-critical);
+  color: var(--fiori-color-text-critical);
+}
+
+/* ---- Launchpad overlay (Fiori Launchpad inspired app finder) ---- */
+.fiori-launchpad {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: stretch;
+  background: rgba(19, 30, 41, 0.5);
+}
+
+.fiori-launchpad__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 68rem;
+  margin: auto;
+  max-height: calc(100vh - 3rem);
+  overflow: hidden;
+  border-radius: var(--fiori-radius-400);
+  background: var(--fiori-color-bg);
+  box-shadow: var(--fiori-shadow-600);
+}
+
+.fiori-launchpad__header {
+  display: flex;
+  align-items: center;
+  gap: var(--fiori-space-300);
+  padding: var(--fiori-space-400) var(--fiori-space-500);
+  border-bottom: 1px solid var(--fiori-color-border);
+  background: var(--fiori-color-bg-surface);
+}
+
+.fiori-launchpad__title {
+  margin: 0;
+  flex: 1 1 auto;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-xl);
+  font-weight: var(--fiori-font-weight-semibold);
+}
+
+.fiori-launchpad__search {
+  position: relative;
+  width: min(18rem, 50%);
+}
+
+.fiori-launchpad__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--fiori-space-500);
+  display: flex;
+  flex-direction: column;
+  gap: var(--fiori-space-500);
+}
+
+.fiori-launchpad__section-title {
+  margin: 0 0 var(--fiori-space-200);
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-xs);
+  font-weight: var(--fiori-font-weight-semibold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+/* ---- Analytical table (Fiori Grid / Analytical Table) ---- */
+.fiori-table-wrap {
+  overflow-x: auto;
+}
+
+.fiori-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--sapList_Background);
+  color: var(--sapList_TextColor);
+  font-size: var(--fiori-font-size-base);
+}
+
+.fiori-table thead th {
+  height: 2.25rem;
+  padding: 0 var(--fiori-space-300);
+  border-bottom: 1px solid var(--sapList_HeaderBorderColor);
+  background: var(--sapList_HeaderBackground);
+  color: var(--sapList_HeaderTextColor);
+  font-size: var(--fiori-font-size-xs);
+  font-weight: var(--fiori-font-weight-semibold);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.fiori-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.fiori-table__sort:hover {
+  color: var(--fiori-color-text-link);
+}
+
+.fiori-table__sort:focus-visible {
+  outline: 2px solid var(--fiori-color-focus);
+  outline-offset: 2px;
+}
+
+.fiori-table tbody td {
+  height: 2.75rem;
+  padding: var(--fiori-space-200) var(--fiori-space-300);
+  border-bottom: 1px solid var(--sapList_BorderColor);
+  color: var(--sapList_TextColor);
+  vertical-align: middle;
+}
+
+.fiori-table--compact tbody td {
+  height: 2rem;
+  padding-block: 0.25rem;
+}
+
+.fiori-table tbody tr {
+  transition: background-color 100ms ease;
+}
+
+.fiori-table tbody tr:hover {
+  background: var(--sapList_Hover_Background);
+}
+
+.fiori-table tbody tr[aria-selected='true'] {
+  background: var(--sapList_SelectionBackgroundColor);
+}
+
+.fiori-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fiori-table__numeric {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.fiori-table__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fiori-space-300);
+  min-height: var(--fiori-toolbar-height);
+  padding: var(--fiori-space-200) var(--fiori-space-400);
+  border-bottom: 1px solid var(--fiori-color-border-secondary);
+}
+
+.fiori-table__toolbar-title {
+  margin: 0;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-lg);
+  font-weight: var(--fiori-font-weight-semibold);
+}
+
+.fiori-table__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fiori-space-200);
+  padding: var(--fiori-space-200) var(--fiori-space-400);
+  border-top: 1px solid var(--sapList_HeaderBorderColor);
+  background: var(--fiori-color-bg-surface);
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-xs);
+}
+
+.fiori-pagination {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.fiori-checkbox {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--fiori-color-bg-fill-brand);
+}
+
+/* ---- FilterBar / SearchField / SegmentedButton ---- */
+.fiori-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fiori-space-300);
+}
+
+.fiori-filterbar__group {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fiori-space-200);
+  min-width: 0;
+}
+
+.fiori-search {
+  position: relative;
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 22rem;
+}
+
+.fiori-search__icon {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 0.625rem;
+  width: 1rem;
+  height: 1rem;
+  transform: translateY(-50%);
+  color: var(--fiori-color-icon-secondary);
+  pointer-events: none;
+}
+
+.fiori-search__input {
+  width: 100%;
+  padding-inline-start: 2.125rem;
+}
+
+.fiori-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border: 1px solid var(--fiori-color-border);
+  border-radius: var(--fiori-radius-200);
+  background: var(--fiori-color-bg-surface-secondary);
+}
+
+.fiori-segmented__btn {
+  min-height: 1.75rem;
+  padding: 0 0.75rem;
+  border-radius: var(--fiori-radius-150);
+  background: transparent;
+  color: var(--fiori-color-text-secondary);
+  font-size: var(--fiori-font-size-xs);
+  font-weight: var(--fiori-font-weight-medium);
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.fiori-segmented__btn:hover {
+  color: var(--fiori-color-text);
+}
+
+.fiori-segmented__btn[aria-pressed='true'] {
+  background: var(--fiori-color-bg-surface);
+  color: var(--fiori-color-text-link);
+  box-shadow: 0 0 0 1px var(--fiori-color-border);
+}
+
+.fiori-segmented__btn:focus-visible {
+  outline: 2px solid var(--fiori-color-focus);
+  outline-offset: 1px;
+}
+
+/* ---- Menu / Popover (Fiori Menu) ---- */
+.fiori-menu {
+  overflow: hidden;
+  border: 1px solid var(--fiori-color-border-secondary);
+  border-radius: var(--fiori-radius-300);
+  background: var(--fiori-color-bg-surface);
+  padding: 0.25rem 0;
+  box-shadow: var(--fiori-shadow-400);
+}
+
+.fiori-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--fiori-space-200);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-regular);
+  text-align: start;
+  background: transparent;
+  transition: background-color 100ms ease;
+}
+
+.fiori-menu__item:hover:not(:disabled) {
+  background: var(--fiori-color-bg-surface-hover);
+}
+
+.fiori-menu__item:focus-visible {
+  outline: 2px solid var(--fiori-color-focus);
+  outline-offset: -2px;
+}
+
+.fiori-menu__item--danger {
+  color: var(--fiori-color-text-critical);
+}
+
+.fiori-menu__item--danger:hover:not(:disabled) {
+  background: var(--fiori-color-bg-surface-critical);
+}
+
+.fiori-menu__item:disabled {
+  opacity: 0.4;
+}
+
+/* ---- Empty state ---- */
+.fiori-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--fiori-space-200);
+  padding: var(--fiori-space-600) var(--fiori-space-400);
+  text-align: center;
+  color: var(--fiori-color-text-secondary);
+}
+
+.fiori-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--fiori-radius-full);
+  background: var(--fiori-color-bg-surface-secondary);
+  color: var(--fiori-color-icon-secondary);
+}
+
+.fiori-empty__title {
+  margin: 0;
+  color: var(--fiori-color-text);
+  font-size: var(--fiori-font-size-base);
+  font-weight: var(--fiori-font-weight-semibold);
+}
+
+/* ==================================================================== */
+/* Fiori adaptation layer for the existing ERP screens                  */
+/* ==================================================================== */
+
+:is(.tenant-app-shell, .fiori-scope) {
+  font-family: var(--fiori-font-family);
+  color: var(--fiori-color-text);
+
+  /* Typography hierarchy (SAP 72 / Fiori header sizes) */
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: normal;
+  }
+
+  h1 {
+    font-size: var(--fiori-font-size-2xl);
+    font-weight: var(--fiori-font-weight-bold);
+    line-height: 1.25;
+  }
+
+  h2 {
+    font-size: var(--fiori-font-size-lg);
+    font-weight: var(--fiori-font-weight-semibold);
+    line-height: 1.35;
+  }
+
+  /* Surfaces */
+  .surface-card,
+  .storefront-card-soft {
+    border: 1px solid var(--fiori-color-border-secondary);
+    border-radius: var(--fiori-radius-300);
+    background: var(--fiori-color-bg-surface);
+    box-shadow: var(--fiori-shadow-100);
+  }
+
+  .surface-card:hover {
+    border-color: var(--fiori-color-border);
+  }
+
+  .brand-card {
+    border: 1px solid var(--fiori-color-border-info);
+    border-radius: var(--fiori-radius-300);
+    background: var(--fiori-color-bg-surface-info);
+  }
+
+  .bg-white {
+    background-color: var(--fiori-color-bg-surface);
+  }
+
+  .bg-slate-50 {
+    background-color: var(--fiori-color-bg-surface-secondary);
+  }
+
+  .bg-slate-100 {
+    background-color: var(--fiori-color-bg-fill-secondary);
+  }
+
+  .bg-slate-200 {
+    background-color: var(--fiori-color-bg-fill-tertiary);
+  }
+
+  .hover\:bg-slate-50:hover,
+  .hover\:bg-slate-50\/70:hover,
+  .hover\:bg-slate-100:hover {
+    background-color: var(--fiori-color-bg-surface-hover);
+  }
+
+  .border-slate-100,
+  .divide-slate-100 > :not(:last-child) {
+    border-color: var(--fiori-color-border-secondary);
+  }
+
+  .border-slate-200,
+  .border-slate-300,
+  .divide-slate-200 > :not(:last-child) {
+    border-color: var(--fiori-color-border);
+  }
+
+  .text-slate-900,
+  .text-slate-950,
+  .text-slate-800,
+  .text-slate-700,
+  .text-black {
+    color: var(--fiori-color-text);
+  }
+
+  .text-slate-600 {
+    color: var(--fiori-color-text);
+  }
+
+  .text-slate-500,
+  .text-slate-400 {
+    color: var(--fiori-color-text-secondary);
+  }
+
+  .text-\[\#2876D2\],
+  .text-\[\#174A9C\],
+  .text-\[\#174A9c\] {
+    color: var(--fiori-color-text-link);
+  }
+
+  .hover\:text-\[var\(--tenant-brand\)\]:hover {
+    color: var(--fiori-color-text-link-hover);
+  }
+
+  a {
+    color: var(--fiori-color-text-link);
+  }
+
+  a:hover {
+    color: var(--fiori-color-text-link-hover);
+  }
+
+  /* Semantic states mapped to Horizon message colors */
+  .bg-red-50,
+  .bg-rose-50 {
+    background-color: var(--fiori-color-bg-surface-critical);
+  }
+
+  .border-red-200,
+  .border-red-100,
+  .border-rose-200 {
+    border-color: var(--fiori-color-border-critical);
+  }
+
+  .text-red-600,
+  .text-red-700,
+  .text-red-800,
+  .text-rose-700,
+  .text-rose-800 {
+    color: var(--fiori-color-text-critical);
+  }
+
+  .bg-emerald-50,
+  .bg-green-50 {
+    background-color: var(--fiori-color-bg-surface-success);
+  }
+
+  .border-emerald-200,
+  .border-emerald-100,
+  .border-green-200 {
+    border-color: var(--fiori-color-border-success);
+  }
+
+  .text-emerald-600,
+  .text-emerald-700,
+  .text-emerald-800,
+  .text-green-700 {
+    color: var(--fiori-color-text-success);
+  }
+
+  .bg-amber-50,
+  .bg-orange-50,
+  .bg-yellow-50 {
+    background-color: var(--fiori-color-bg-surface-warning);
+  }
+
+  .border-amber-200,
+  .border-amber-100,
+  .border-orange-200,
+  .border-orange-100 {
+    border-color: var(--fiori-color-border-warning);
+  }
+
+  .text-amber-600,
+  .text-amber-700,
+  .text-amber-800,
+  .text-orange-700 {
+    color: var(--fiori-color-text-warning);
+  }
+
+  .bg-blue-50,
+  .bg-sky-50,
+  .bg-indigo-50 {
+    background-color: var(--fiori-color-bg-surface-info);
+  }
+
+  .border-blue-200,
+  .border-sky-200,
+  .border-sky-100 {
+    border-color: var(--fiori-color-border-info);
+  }
+
+  .text-blue-700,
+  .text-sky-700 {
+    color: var(--fiori-color-text-info);
+  }
+
+  /* Emphasized actions: Horizon brand blue, no bevel. */
+  .bg-slate-900,
+  .hover\:bg-slate-900:hover,
+  .bg-\[\#2876D2\],
+  .hover\:bg-\[\#2876D2\]:hover,
+  .bg-\[\#174A9C\] {
+    background-color: var(--fiori-color-bg-fill-brand) !important;
+    color: var(--fiori-color-text-brand-on-bg-fill) !important;
+    box-shadow: none;
+  }
+
+  .bg-slate-900:hover,
+  .hover\:bg-slate-800:hover,
+  .hover\:bg-\[\#174A9C\]:hover,
+  .hover\:bg-\[\#174A9c\]:hover {
+    background-color: var(--fiori-color-bg-fill-brand-hover) !important;
+  }
+
+  /* Fiori corner radii for cards and containers. */
+  main .rounded-lg,
+  main .rounded-xl,
+  main .rounded-2xl {
+    border-radius: var(--fiori-radius-300);
+  }
+
+  main .rounded-3xl {
+    border-radius: var(--fiori-radius-400);
+  }
+
+  /* Inputs, selects and text areas (Horizon field look) */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    min-height: var(--sapElement_Height);
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--sapField_BorderColor);
+    border-radius: var(--fiori-radius-100);
+    background-color: var(--sapField_Background);
+    color: var(--sapField_TextColor);
+    font-family: inherit;
+    font-size: var(--fiori-font-size-base);
+    line-height: 1.3;
+    box-shadow: none;
+    transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  }
+
+  textarea {
+    min-height: 5.5rem;
+  }
+
+  input:hover:not(:disabled):not([type='checkbox']):not([type='radio']),
+  select:hover:not(:disabled),
+  textarea:hover:not(:disabled) {
+    border-color: var(--sapField_Hover_BorderColor, #0064d9);
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--sapField_Focus_BorderColor);
+    background-color: var(--sapField_Focus_Background, var(--sapField_Background));
+    outline: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--fiori-color-focus) 28%, transparent);
+  }
+
+  input[aria-invalid='true'],
+  select[aria-invalid='true'],
+  textarea[aria-invalid='true'] {
+    border-color: var(--fiori-color-border-critical);
+    background-color: var(--sapField_InvalidBackground);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--sapField_PlaceholderTextColor);
+    opacity: 1;
+  }
+
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  label {
+    color: var(--fiori-color-text);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--fiori-color-bg-fill-brand);
+  }
+
+  /* Buttons */
+  button,
+  [role='button'] {
+    border-radius: var(--fiori-radius-200);
+    font-family: inherit;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--fiori-color-focus);
+    outline-offset: 1px;
+  }
+
+  /* Data tables: Horizon grid/list palette */
+  table {
+    font-size: var(--fiori-font-size-base);
+    border-collapse: collapse;
+  }
+
+  thead th {
+    background-color: var(--sapList_HeaderBackground);
+    color: var(--sapList_HeaderTextColor);
+    font-size: var(--fiori-font-size-xs);
+    font-weight: var(--fiori-font-weight-semibold);
+    line-height: 1.3;
+    text-align: start;
+    border-block-end: 1px solid var(--sapList_HeaderBorderColor);
+  }
+
+  tbody td {
+    color: var(--sapList_TextColor);
+  }
+
+  tbody tr:hover {
+    background-color: var(--sapList_Hover_Background);
+  }
+
+  th,
+  td {
+    border-color: var(--sapList_BorderColor);
+  }
+
+  /* MessageStrip / alerts */
+  [role='alert'] {
+    border-radius: var(--fiori-radius-200);
+  }
+
+  /* Floating fields */
+  .app-float-input {
+    min-height: 3rem;
+    padding: 1.3rem 0.625rem 0.4rem;
+    border: 1px solid var(--sapField_BorderColor);
+    border-radius: var(--fiori-radius-100);
+    background-color: var(--sapField_Background);
+    box-shadow: none;
+    font-size: var(--fiori-font-size-base);
+  }
+
+  .app-float-input:focus {
+    border-color: var(--sapField_Focus_BorderColor);
+    background-color: var(--sapField_Background);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--fiori-color-focus) 28%, transparent);
+  }
+
+  .app-float-label {
+    background-color: var(--sapField_Background);
+    color: var(--fiori-color-text-secondary);
+    font-weight: var(--fiori-font-weight-regular);
+  }
+
+  .app-float-input:focus + .app-float-label {
+    color: var(--fiori-color-text-link);
+    background-color: var(--sapField_Background);
+  }
+
+  /* Overlays and loading surfaces */
+  .app-loading-panel {
+    border: 0;
+    border-radius: var(--fiori-radius-300);
+    background: var(--fiori-color-bg-surface);
+    box-shadow: var(--fiori-shadow-500);
+    color: var(--fiori-color-text);
+  }
+
+  .app-loader-dots > span {
+    background: var(--fiori-color-bg-fill-brand);
+  }
+
+  .app-loader-dots > span:nth-child(2),
+  .app-loader-dots > span:nth-child(3) {
+    background: color-mix(in srgb, var(--fiori-color-bg-fill-brand) 55%, var(--fiori-color-bg-surface));
+  }
+
+  .app-spinner {
+    border-color: var(--fiori-color-border);
+    border-top-color: var(--fiori-color-bg-fill-brand);
+  }
+
+  .app-spinner.app-spinner-on-brand {
+    border-color: rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+  }
+
+  .app-skeleton {
+    border-radius: var(--fiori-radius-100);
+    background: linear-gradient(90deg, #e5e5e5 0%, #eff1f2 50%, #e5e5e5 100%);
+  }
+
+  .portal-tile {
+    border: 1px solid var(--fiori-color-border-secondary);
+    border-radius: var(--fiori-radius-300);
+    background: var(--fiori-color-bg-surface);
+    box-shadow: var(--fiori-shadow-100);
+  }
+
+  .portal-tile:hover {
+    border-color: var(--fiori-color-border);
+    background: var(--fiori-color-bg-surface-hover);
+  }
+}
+
+/* ==================================================================== */
+/* Horizon Dark harmonisation                                            */
+/* ==================================================================== */
+
+.tenant-app-shell[data-app-theme='dark'] {
+  background-color: var(--fiori-color-bg) !important;
+  color: var(--fiori-color-text);
+}
+
+.tenant-app-shell[data-app-theme='dark'] .text-slate-900,
+.tenant-app-shell[data-app-theme='dark'] .text-slate-800,
+.tenant-app-shell[data-app-theme='dark'] .text-slate-700,
+.tenant-app-shell[data-app-theme='dark'] .text-slate-600 {
+  color: var(--fiori-color-text) !important;
+}
+
+.tenant-app-shell[data-app-theme='dark'] .text-slate-500,
+.tenant-app-shell[data-app-theme='dark'] .text-slate-400 {
+  color: var(--fiori-color-text-secondary) !important;
+}
+
+.tenant-app-shell[data-app-theme='dark'] input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+.tenant-app-shell[data-app-theme='dark'] select,
+.tenant-app-shell[data-app-theme='dark'] textarea {
+  border-color: var(--fiori-color-border-input) !important;
+  background-color: var(--sapField_Background) !important;
+  color: var(--sapField_TextColor) !important;
+  color-scheme: dark;
+}
+
+.tenant-app-shell[data-app-theme='dark'] .app-float-input {
+  border-color: var(--fiori-color-border-input);
+  background-color: var(--sapField_Background);
+  color: var(--sapField_TextColor);
+}
+
+.tenant-app-shell[data-app-theme='dark'] .app-float-label {
+  background-color: var(--sapField_Background);
+  color: var(--fiori-color-text-secondary);
+}
+
+.tenant-app-shell[data-app-theme='dark'] .app-float-input:focus + .app-float-label {
+  background-color: var(--sapField_Background);
+  color: var(--fiori-color-text-link);
+}
+
+.tenant-app-shell[data-app-theme='dark'] .surface-card,
+.tenant-app-shell[data-app-theme='dark'] .portal-tile,
+.tenant-app-shell[data-app-theme='dark'] .ds-card {
+  border-color: var(--fiori-color-border);
+  background: var(--fiori-color-bg-surface);
+  box-shadow: none;
+}
+
+.tenant-app-shell[data-app-theme='dark'] .portal-tile:hover {
+  background: var(--fiori-color-bg-surface-hover);
+}
+
+.tenant-app-shell[data-app-theme='dark'] .hover\:bg-slate-50:hover,
+.tenant-app-shell[data-app-theme='dark'] .hover\:bg-slate-100:hover,
+.tenant-app-shell[data-app-theme='dark'] [class*='hover:bg-white']:hover {
+  background-color: var(--fiori-color-bg-surface-hover) !important;
+}
+
+.tenant-app-shell[data-app-theme='dark'] .app-skeleton {
+  background: linear-gradient(90deg, #2e3742 0%, #3a4552 50%, #2e3742 100%);
+}
+
+.tenant-app-shell[data-app-theme='dark'] .donut-value {
+  fill: #f5f6f7;
+}
+
+.tenant-app-shell[data-app-theme='dark'] .donut-label {
+  fill: #8396a8;
+}
+
+.tenant-app-shell[data-app-theme='dark'] .donut-empty-ring {
+  stroke: #2e3742;
+}
+
+.tenant-app-shell[data-app-theme='dark'] .donut-leader {
+  stroke: #5b6d7f;
+}
+
+.tenant-app-shell[data-app-theme='dark'] .app-loading-panel {
+  border-color: var(--fiori-color-border);
+  background: var(--fiori-color-bg-surface);
+  color: var(--fiori-color-text);
+}
+
+.tenant-app-shell[data-app-theme='dark'] .brand-card {
+  border-color: var(--fiori-color-border-info);
+  background: var(--fiori-color-bg-surface-info);
+}
+
+.tenant-app-shell[data-app-theme='dark'] .ds-modal-backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+
+/* ==================================================================== */
+/* Print keeps the report typography                                    */
+/* ==================================================================== */
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+}
+

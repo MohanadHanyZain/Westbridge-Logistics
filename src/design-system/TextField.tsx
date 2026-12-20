@@ -5,18 +5,27 @@ interface FieldShellProps {
   readonly label: string;
   readonly helpText?: ReactNode;
   readonly error?: string | null;
+  readonly required?: boolean;
   readonly children: ReactNode;
 }
 
-function FieldShell({id, label, helpText, error, children}: FieldShellProps) {
+function FieldShell({id, label, helpText, error, required, children}: FieldShellProps) {
   return (
     <div className="ds-field">
       <label htmlFor={id} className="ds-label">
         {label}
+        {required ? (
+          <span className="fiori-required" aria-hidden="true">
+            {' '}
+            *
+          </span>
+        ) : null}
       </label>
       {children}
       {error ? (
-        <p className="ds-error">{error}</p>
+        <p id={`${id}-error`} className="ds-error" role="alert">
+          {error}
+        </p>
       ) : helpText ? (
         <p className="ds-help">{helpText}</p>
       ) : null}
@@ -31,13 +40,15 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   readonly error?: string | null;
 }
 
-/** Polaris text field with label, help text and error message. */
-export function TextField({id, label, helpText, error, ...inputProps}: TextFieldProps) {
+/** Fiori input field with label, help text and error message. */
+export function TextField({id, label, helpText, error, required, ...inputProps}: TextFieldProps) {
   return (
-    <FieldShell id={id} label={label} helpText={helpText} error={error}>
+    <FieldShell id={id} label={label} helpText={helpText} error={error} required={required}>
       <input
         id={id}
+        required={required}
         aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         className="ds-input w-full"
         {...inputProps}
       />
@@ -52,11 +63,25 @@ export interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectEl
   readonly error?: string | null;
 }
 
-/** Polaris select field with label, help text and error message. */
-export function SelectField({id, label, helpText, error, children, ...selectProps}: SelectFieldProps) {
+/** Fiori select field with label, help text and error message. */
+export function SelectField({
+  id,
+  label,
+  helpText,
+  error,
+  required,
+  children,
+  ...selectProps
+}: SelectFieldProps) {
   return (
-    <FieldShell id={id} label={label} helpText={helpText} error={error}>
-      <select id={id} aria-invalid={error ? true : undefined} className="ds-input w-full" {...selectProps}>
+    <FieldShell id={id} label={label} helpText={helpText} error={error} required={required}>
+      <select
+        id={id}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        className="ds-input w-full"
+        {...selectProps}
+      >
         {children}
       </select>
     </FieldShell>
@@ -70,12 +95,20 @@ export interface TextAreaFieldProps extends Omit<TextareaHTMLAttributes<HTMLText
   readonly error?: string | null;
 }
 
-/** Polaris multiline text field. */
-export function TextAreaField({id, label, helpText, error, ...textAreaProps}: TextAreaFieldProps) {
+/** Fiori multiline text field. */
+export function TextAreaField({
+  id,
+  label,
+  helpText,
+  error,
+  required,
+  ...textAreaProps
+}: TextAreaFieldProps) {
   return (
-    <FieldShell id={id} label={label} helpText={helpText} error={error}>
+    <FieldShell id={id} label={label} helpText={helpText} error={error} required={required}>
       <textarea
         id={id}
+        required={required}
         aria-invalid={error ? true : undefined}
         className="ds-input w-full"
         {...textAreaProps}
