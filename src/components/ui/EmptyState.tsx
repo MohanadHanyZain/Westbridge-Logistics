@@ -9,7 +9,6 @@ interface EmptyStateProps {
   readonly compact?: boolean;
 }
 
-/** Fiori empty state: quiet icon disc, short title and optional next action. */
 export function EmptyState({
   title,
   description,
@@ -18,11 +17,15 @@ export function EmptyState({
   compact = false,
 }: EmptyStateProps) {
   return (
-    <div className={`fiori-empty ${compact ? '!py-6' : ''}`}>
-      <span className="fiori-empty__icon">{icon ?? <Inbox className="h-4 w-4" aria-hidden="true" />}</span>
-      <p className="fiori-empty__title">{title}</p>
-      {description && <p className="ds-caption max-w-sm">{description}</p>}
-      {action && <div className="mt-1">{action}</div>}
+    <div className={`flex flex-col items-center justify-center text-center ${compact ? 'py-8' : 'py-12'}`}>
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-orange-100 bg-orange-50 text-[#2876D2]">
+        {icon ?? <Inbox className="h-5 w-5" />}
+      </div>
+      <p className="mt-3 text-sm font-bold text-slate-800">{title}</p>
+      {description && (
+        <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">{description}</p>
+      )}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

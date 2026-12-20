@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {Link, Navigate, Outlet, useLocation, useNavigate} from 'react-router-dom';
+import {Link, Navigate, NavLink, Outlet, useLocation, useNavigate} from 'react-router-dom';
 import type {LucideIcon} from 'lucide-react';
 import {useTenantSlug} from '@/lib/tenant/TenantRuntimeContext';
 import {applyCompanyDocumentMeta} from '@/lib/tenant/documentMeta';
@@ -24,13 +24,6 @@ import {
 import type {PublicTenantBranding} from '@/types/tenantBranding';
 import {PageLoader} from '@/components/ui/LoadingState';
 import {
-  Launchpad,
-  ShellBar,
-  SideNavigation,
-  type LaunchpadSection,
-  type SideNavItem,
-} from '@/design-system';
-import {
   Activity,
   AlertTriangle,
   ArrowLeftRight,
@@ -40,7 +33,7 @@ import {
   BellRing,
   BookOpen,
   Building2,
-  LayoutGrid,
+  ChevronDown,
   CircleUserRound,
   ClipboardList,
   Clock,
@@ -52,6 +45,7 @@ import {
   Map,
   MapPin,
   MapPinned,
+  Menu,
   MessagesSquare,
   Package,
   PackageCheck,
@@ -71,6 +65,7 @@ import {
   Users,
   Wallet,
   Webhook,
+  X,
 } from 'lucide-react';
 
 interface SidebarLink {
@@ -87,27 +82,36 @@ interface SidebarGroup {
   readonly items: readonly SidebarLink[];
 }
 
-/** Returns the one sidebar section that holds the current page. Only one section
- *  is open at a time, so the most specific match wins. Pages that live outside
- *  any section (like "النقل بين الفروع") return null. */
-function getOpenSection(pathname: string): string | null {
-  if (pathname.includes('/finance/cashboxes') || pathname.includes('/definitions/')) return 'definitions';
-  if (pathname.includes('/clients/settlements')) return 'clients';
-  if (pathname.includes('/couriers/settlements')) return 'couriers';
-  if (pathname.includes('/operations/pickup')) return 'operations';
-  if (pathname.includes('/storage/pickups')) return 'storage';
-  if (pathname.includes('/pickups')) return 'pickups';
-  if (pathname.includes('/shipments')) return 'shipments';
-  if (!pathname.includes('/operations/transfers') && pathname.includes('/operations/')) return 'operations';
-  if (pathname.includes('/pricing') || pathname.includes('/clients')) return 'clients';
-  if (pathname.includes('/couriers')) return 'couriers';
-  if (pathname.includes('/finance') || pathname.includes('/portal/finance')) return 'finance';
-  if (pathname.includes('/accounting') || pathname.includes('/reports')) return 'accounting';
-  if (pathname.includes('/storage')) return 'storage';
-  if (pathname.includes('/support')) return 'support';
-  if (pathname.includes('/requests')) return 'requests';
-  if (pathname.includes('/security')) return 'security';
-  return null;
+/** Sections that hold the current page. A page can sit in two sections (for example
+ *  client settlements under both "العملاء" and "العمليات المالية"), so we return a list.
+ *  Pages that live outside any section (like "النقل بين الفروع") return an empty list. */
+function getOpenSections(pathname: string): string[] {
+  const sections: string[] = [];
+  const add = (...ids: string[]) => {
+    for (const id of ids) if (!sections.includes(id)) sections.push(id);
+  };
+
+  if (pathname.includes('/finance/cashboxes') || pathname.includes('/definitions/')) add('definitions');
+  if (pathname.includes('/clients/settlements')) add('clients', 'finance');
+  if (pathname.includes('/couriers/settlements')) add('couriers', 'finance');
+  if (pathname.includes('/operations/pickup')) add('operations');
+  else if (pathname.includes('/pickups') || pathname.includes('/storage/pickups')) add('pickups');
+  if (pathname.includes('/shipments')) add('shipments');
+  if (
+    !pathname.includes('/operations/transfers') &&
+    (pathname.includes('/operations/') || pathname.includes('/portal/pickups'))
+  ) {
+    add('operations');
+  }
+  if (pathname.includes('/pricing') || pathname.includes('/clients')) add('clients');
+  if (pathname.includes('/couriers')) add('couriers');
+  if (pathname.includes('/finance') || pathname.includes('/portal/finance')) add('finance');
+  if (pathname.includes('/accounting') || pathname.includes('/reports')) add('accounting');
+  if (pathname.includes('/storage')) add('storage');
+  if (pathname.includes('/support')) add('support');
+  if (pathname.includes('/requests')) add('requests');
+  if (pathname.includes('/security')) add('security');
+  return sections;
 }
 
 function initials(name: string): string {
@@ -117,6 +121,53 @@ function initials(name: string): string {
   return parts.map((part) => part.slice(0, 1)).join('');
 }
 
+function SidebarRow({
+  item,
+  depth = false,
+  onNavigate,
+}: {
+  readonly item: SidebarLink;
+  readonly depth?: boolean;
+  readonly onNavigate: () => void;
+}) {
+  const Icon = item.icon;
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      onClick={onNavigate}
+      className={({isActive}) =>
+        [
+          'group relative flex items-center rounded-lg transition-colors duration-150',
+          depth ? 'px-2.5 py-1 text-[12px] leading-5' : 'gap-2.5 px-2.5 py-1.5 text-[12.5px] leading-5',
+          isActive
+            ? 'font-bold text-[var(--tenant-brand)]'
+            : 'font-medium text-slate-600 hover:text-[var(--tenant-brand)]',
+        ].join(' ')
+      }
+    >
+      {({isActive}) => (
+        <>
+          <span
+            aria-hidden="true"
+            className={`absolute inset-y-1 start-0 w-[2px] rounded-full bg-[var(--tenant-brand)] transition-opacity duration-150 ${
+              isActive ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+          {!depth ? (
+            <Icon
+              strokeWidth={1.9}
+              className={`h-[17px] w-[17px] shrink-0 transition-colors ${
+                isActive ? 'text-[var(--tenant-brand)]' : 'text-slate-400 group-hover:text-[var(--tenant-brand)]'
+              }`}
+            />
+          ) : null}
+          <span className="truncate">{item.label}</span>
+        </>
+      )}
+    </NavLink>
+  );
+}
 
 export function TenantAdminShellPage() {
   const companySlug = useTenantSlug();
@@ -124,10 +175,8 @@ export function TenantAdminShellPage() {
   const navigate = useNavigate();
   const {memberships, profile, signOut} = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [navCollapsed, setNavCollapsed] = useState(false);
-  const [launchpadOpen, setLaunchpadOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [openSection, setOpenSection] = useState<string | null>(() => getOpenSection(location.pathname));
+  const [openSections, setOpenSections] = useState<string[]>(() => getOpenSections(location.pathname));
   const [theme, setTheme] = useState<'light' | 'dark'>(
     () => (typeof localStorage !== 'undefined' && localStorage.getItem('shipflow_theme') === 'dark' ? 'dark' : 'light'),
   );
@@ -165,10 +214,13 @@ export function TenantAdminShellPage() {
 
   useEffect(() => {
     setSidebarOpen(false);
-    setLaunchpadOpen(false);
     setAccountOpen(false);
-    const matched = getOpenSection(location.pathname);
-    if (matched) setOpenSection(matched);
+    const matched = getOpenSections(location.pathname);
+    if (matched.length === 0) return;
+    setOpenSections((current) => {
+      const additions = matched.filter((id) => !current.includes(id));
+      return additions.length === 0 ? current : [...current, ...additions];
+    });
   }, [location.pathname]);
 
   useEffect(() => {
@@ -321,9 +373,10 @@ export function TenantAdminShellPage() {
     activeMembership?.account_subject_type === AccountSubjectType.STAFF &&
     (roleKey === 'company_owner' || roleKey === 'company_admin');
 
-  // Only one sidebar section stays open. Opening another one closes the previous.
   const toggleSection = (section: string) => {
-    setOpenSection((current) => (current === section ? null : section));
+    setOpenSections((current) =>
+      current.includes(section) ? current.filter((id) => id !== section) : [...current, section],
+    );
   };
 
   const can = useCallback(
@@ -613,124 +666,115 @@ export function TenantAdminShellPage() {
       </span>
     );
 
-  const navItems: SideNavItem[] = [
-    ...(homeLink
-      ? [{id: 'home', label: homeLink.label, icon: homeLink.icon, to: homeLink.to, end: homeLink.end}]
-      : []),
-    ...groups.map((group) => ({
-      id: group.id,
-      label: t(group.label),
-      icon: group.icon,
-      children: group.items.map((item, index) => ({
-        id: `${group.id}-${index}`,
-        label: t(item.label),
-        to: item.to,
-        end: item.end,
-      })),
-    })),
-    ...(!isClientAccount && !isCourierAccount
-      ? [
-          {
-            id: 'transfers',
-            label: t('النقل بين الفروع'),
-            icon: ArrowLeftRight,
-            to: `${basePath}/operations/transfers`,
-            end: true,
-          },
-        ]
-      : []),
-    {id: 'settings', label: t('الإعدادات'), icon: Settings, to: `${basePath}/settings`, end: true},
-  ];
+  const renderSidebar = (onNavigate: () => void) => (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
+      <div className="flex h-12 shrink-0 items-center border-b border-slate-200 px-4">
+        <Link to={basePath} className="flex min-w-0 items-center gap-2.5">
+          {tenantBranding?.logo_path ? (
+            <img src={tenantBranding.logo_path} alt={tenant.name} className="h-8 w-auto max-w-24 object-contain" />
+          ) : (
+            <span
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black text-white"
+              style={{backgroundColor: tenantBranding?.primary_color ?? '#2876D2'}}
+            >
+              {tenant.name.slice(0, 2).toUpperCase()}
+            </span>
+          )}
+          <span className="min-w-0">
+            <span className="block truncate text-[13.5px] font-bold text-slate-900">{tenant.name}</span>
+            <span className="block truncate text-[10px] font-semibold text-slate-400">{roleLabel}</span>
+          </span>
+        </Link>
+      </div>
 
-  const launchpadSections: LaunchpadSection[] = [
-    {
-      id: 'general',
-      title: 'عام',
-      items: [
-        ...(homeLink
-          ? [
-              {
-                id: 'lp-home',
-                label: homeLink.label,
-                to: homeLink.to,
-                icon: <LayoutDashboard className="h-4 w-4" aria-hidden="true" />,
-              },
-            ]
-          : []),
-        {
-          id: 'lp-settings',
-          label: t('الإعدادات'),
-          to: `${basePath}/settings`,
-          icon: <Settings className="h-4 w-4" aria-hidden="true" />,
-        },
-        ...(!isClientAccount && !isCourierAccount
-          ? [
-              {
-                id: 'lp-transfers',
-                label: t('النقل بين الفروع'),
+      <nav
+        aria-label={
+          isClientAccount
+            ? 'القائمة الجانبية لبوابة العميل'
+            : isCourierAccount
+              ? 'القائمة الجانبية للمندوب'
+              : 'القائمة الجانبية للشركة'
+        }
+        className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1"
+      >
+        <div className="space-y-0.5">
+          {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
+
+          {groups.map((group) => {
+            const isOpen = openSections.includes(group.id);
+            const GroupIcon = group.icon;
+            return (
+              <div key={group.id} className="app-sidebar-group">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => toggleSection(group.id)}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold leading-5 transition-colors ${
+                    isOpen ? 'text-slate-800' : 'text-slate-500'
+                  } hover:text-[var(--tenant-brand)]`}
+                >
+                  <span className="inline-flex min-w-0 items-center gap-2">
+                    <GroupIcon
+                      strokeWidth={1.9}
+                      className={`h-4 w-4 shrink-0 ${isOpen ? 'text-[var(--tenant-brand)]' : 'text-slate-400'}`}
+                    />
+                    <span className="truncate">{t(group.label)}</span>
+                  </span>
+                  <ChevronDown
+                    strokeWidth={2}
+                    className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-[var(--tenant-brand)]' : ''
+                    }`}
+                  />
+                </button>
+
+                {isOpen ? (
+                  <div className="ms-2 space-y-px border-s border-slate-200/80 ps-2">
+                    {group.items.map((item) => (
+                      <SidebarRow
+                        key={`${group.id}-${item.to}-${item.label}`}
+                        item={{...item, label: t(item.label)}}
+                        depth
+                        onNavigate={onNavigate}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+
+          {!isClientAccount && !isCourierAccount ? (
+            <SidebarRow
+              item={{
                 to: `${basePath}/operations/transfers`,
-                icon: <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />,
-              },
-            ]
-          : []),
-      ],
-    },
-    ...groups.map((group) => ({
-      id: `lp-${group.id}`,
-      title: t(group.label),
-      items: group.items.map((item, index) => {
-        const ItemIcon = item.icon;
-        return {
-          id: `lp-${group.id}-${index}`,
-          label: t(item.label),
-          to: item.to,
-          icon: <ItemIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />,
-        };
-      }),
-    })),
-  ];
+                label: t('النقل بين الفروع'),
+                icon: ArrowLeftRight,
+                end: true,
+              }}
+              onNavigate={onNavigate}
+            />
+          ) : null}
 
-  const renderBrand = (collapsed: boolean) => (
-    <Link to={basePath} className="flex min-w-0 items-center gap-2">
-      {tenantBranding?.logo_path ? (
-        <img
-          src={tenantBranding.logo_path}
-          alt={tenant.name}
-          className="h-7 w-auto max-w-20 shrink-0 object-contain"
-        />
-      ) : (
-        <span className="fiori-avatar h-7 w-7 text-[10px]">{tenant.name.slice(0, 2).toUpperCase()}</span>
-      )}
-      {collapsed ? null : (
-        <span className="min-w-0">
-          <span className="block truncate text-[13px] font-bold text-[var(--fiori-color-text)]">
-            {tenant.name}
-          </span>
-          <span className="block truncate text-[10px] text-[var(--fiori-color-text-secondary)]">
-            {roleLabel}
-          </span>
-        </span>
-      )}
-    </Link>
+          <div className="pt-0.5">
+            <SidebarRow
+              item={{
+                to: `${basePath}/settings`,
+                label: t('الإعدادات'),
+                icon: Settings,
+                end: true,
+              }}
+              onNavigate={onNavigate}
+            />
+          </div>
+        </div>
+      </nav>
+
+    </div>
   );
 
-  const renderSidebar = (onNavigate: () => void, collapsed = false) => (
-    <SideNavigation
-      ariaLabel={
-        isClientAccount
-          ? 'القائمة الجانبية لبوابة العميل'
-          : isCourierAccount
-            ? 'القائمة الجانبية للمندوب'
-            : 'القائمة الجانبية للشركة'
-      }
-      items={navItems}
-      header={renderBrand(collapsed)}
-      openGroupId={openSection}
-      onToggleGroup={toggleSection}
-      onNavigate={onNavigate}
-      collapsed={collapsed}
-    />
-  );
+  const iconButtonClass =
+    'relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-[var(--tenant-brand)]';
 
   const handleSignOut = async () => {
     await signOut();
@@ -739,8 +783,8 @@ export function TenantAdminShellPage() {
 
   if (tenant.status === 'suspended') {
     return (
-      <div dir="rtl" className="fiori-scope flex min-h-screen items-center justify-center bg-[var(--fiori-color-bg)] px-4 py-12">
-        <div className="w-full max-w-lg rounded-[var(--fiori-radius-300)] border border-[var(--fiori-color-border)] bg-[var(--fiori-color-bg-surface)] p-7 text-center shadow-[var(--fiori-shadow-200)]">
+      <div dir="rtl" className="flex min-h-screen items-center justify-center bg-[#F3F6FA] px-4 py-12">
+        <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm">
           <img src="/assets/rakeez-wordmark.png" alt="ركيز" className="mx-auto h-12 w-auto max-w-56 object-contain" />
           <div className="mx-auto mt-5 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-700">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-7 w-7" aria-hidden="true">
@@ -761,7 +805,7 @@ export function TenantAdminShellPage() {
             href="https://wa.me/201016987179"
             target="_blank"
             rel="noreferrer"
-            className="ds-btn ds-btn--primary mt-5 min-h-[2.25rem] px-4"
+            className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-[#2876D2] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#174A9C]"
           >
             تجديد الاشتراك
           </a>
@@ -777,204 +821,142 @@ export function TenantAdminShellPage() {
     );
   }
 
-
   return (
     <TenantWorkspaceProvider value={workspaceValue}>
       <div
         data-app-theme={theme}
-        className="tenant-app-shell fiori-shell flex min-h-screen text-[var(--fiori-color-text)]"
+        className="tenant-app-shell flex min-h-screen text-slate-900"
       >
-        <aside className="sticky top-0 hidden h-screen shrink-0 overflow-hidden border-e border-[var(--fiori-color-border)] bg-[var(--fiori-color-bg-surface)] lg:flex print:hidden">
-          {renderSidebar(() => setSidebarOpen(false), navCollapsed)}
+        <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-l border-slate-200 bg-white shadow-[1px_0_0_rgba(15,23,42,.04)] lg:block print:hidden">
+          {renderSidebar(() => setSidebarOpen(false))}
         </aside>
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="flex w-[280px] max-w-[85vw] shrink-0 overflow-hidden border-e border-[var(--fiori-color-border)] bg-[var(--fiori-color-bg-surface)] shadow-[var(--fiori-shadow-500)]">
-              {renderSidebar(() => setSidebarOpen(false), false)}
-            </div>
+            <div className="w-[280px] border-l border-slate-200 bg-white shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"
               onClick={() => setSidebarOpen(false)}
-              className="flex-1 bg-[rgba(19,30,41,0.45)]"
+              className="flex-1 bg-slate-900/40"
             />
           </div>
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="print:hidden">
-            <ShellBar
-              brandTo={basePath}
-              logo={
-                tenantBranding?.logo_path ? (
-                  <img src={tenantBranding.logo_path} alt="" className="h-7 w-auto max-w-24 object-contain" />
-                ) : (
-                  <span className="fiori-avatar h-8 w-8 text-[11px]">
-                    {tenant.name.slice(0, 2).toUpperCase()}
+          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur print:hidden">
+            <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
+              <div className="flex min-w-0 items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="فتح القائمة الجانبية"
+                  onClick={() => setSidebarOpen((prev) => !prev)}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 lg:hidden"
+                >
+                  {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                </button>
+                <Link to={basePath} className="flex min-w-0 items-center gap-2 lg:hidden">
+                  {tenantBranding?.logo_path ? (
+                    <img src={tenantBranding.logo_path} alt="" className="h-7 w-auto max-w-16 object-contain" />
+                  ) : null}
+                  <span className="min-w-0">
+                    <span className="block max-w-40 truncate text-[13px] font-extrabold text-slate-900">{tenant.name}</span>
+                    <span className="block text-[10px] font-semibold text-slate-400">{roleLabel}</span>
                   </span>
-                )
-              }
-              title={tenant.name}
-              subtitle={roleLabel}
-              menuLabel={sidebarOpen ? 'إغلاق القائمة الجانبية' : 'فتح القائمة الجانبية'}
-              menuExpanded={sidebarOpen || !navCollapsed}
-              menuCollapsed={navCollapsed}
-              onMenuClick={() => {
-                if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) {
-                  setNavCollapsed((value) => !value);
-                } else {
-                  setSidebarOpen((value) => !value);
-                }
-              }}
-              actions={
-                <>
-                  <button
-                    type="button"
-                    className="fiori-shellbar__action"
-                    aria-label={t('مركز التطبيقات')}
-                    aria-haspopup="dialog"
-                    aria-expanded={launchpadOpen}
-                    onClick={() => setLaunchpadOpen(true)}
-                  >
-                    <LayoutGrid className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                  </button>
-                  <Link
-                    to={`${basePath}/messaging`}
-                    aria-label={t('الرسائل والمحادثات')}
-                    className="fiori-shellbar__action"
-                  >
-                    <MessagesSquare className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                  </Link>
-                  <Link
-                    to={`${basePath}/notifications`}
-                    aria-label={
-                      unreadNotifCount > 0
-                        ? `${t('الإشعارات')} · ${unreadNotifCount}`
-                        : t('الإشعارات')
-                    }
-                    className="fiori-shellbar__action"
-                  >
-                    <BellRing className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                    {unreadNotifCount > 0 && (
-                      <span className="fiori-shellbar__badge">
-                        {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
-                      </span>
-                    )}
-                  </Link>
-                </>
-              }
-              profile={
-                <div className="relative flex shrink-0 items-center">
-                  <button
-                    type="button"
-                    onClick={() => setAccountOpen((open) => !open)}
-                    aria-label={t('حسابي')}
-                    aria-expanded={accountOpen}
-                    aria-haspopup="menu"
-                    className="fiori-shellbar__profile"
-                  >
-                    <span className="hidden text-start sm:block">
-                      <span className="block max-w-28 truncate text-xs font-semibold text-[var(--fiori-color-text)]">
-                        {displayName}
-                      </span>
-                      <span className="block text-[10px] text-[var(--fiori-color-text-secondary)]">
-                        {roleLabel}
-                      </span>
-                    </span>
-                    {avatarMark('h-8 w-8')}
-                  </button>
+                </Link>
+              </div>
 
-                  {accountOpen && (
-                    <>
-                      <button
-                        type="button"
-                        aria-label="إغلاق قائمة الحساب"
-                        onClick={() => setAccountOpen(false)}
-                        className="fixed inset-0 z-40 cursor-default"
-                      />
-                      <div
-                        role="menu"
-                        className="fiori-menu absolute end-0 top-11 z-50 w-64 max-w-[calc(100vw-1rem)]"
-                      >
-                        <div className="flex items-center gap-3 border-b border-[var(--fiori-color-border-secondary)] bg-[var(--fiori-color-bg-surface-secondary)] px-4 py-3.5">
-                          {avatarMark('h-11 w-11')}
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-[var(--fiori-color-text)]">
-                              {displayName}
-                            </p>
-                            <p className="truncate text-[11px] text-[var(--fiori-color-text-secondary)]">
-                              {roleLabel}
-                            </p>
-                            <p className="truncate text-[10.5px] text-[var(--fiori-color-icon-secondary)]">
-                              {activeMembership.username}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="p-1.5">
-                          <Link
-                            to={`${basePath}/settings`}
-                            role="menuitem"
-                            onClick={() => setAccountOpen(false)}
-                            className="fiori-menu__item rounded-[var(--fiori-radius-150)]"
-                          >
-                            <CircleUserRound
-                              className="h-4 w-4 text-[var(--fiori-color-icon-secondary)]"
-                              aria-hidden="true"
-                            />
-                            الإعدادات
-                          </Link>
-                          <Link
-                            to={`${basePath}/messaging`}
-                            role="menuitem"
-                            onClick={() => setAccountOpen(false)}
-                            className="fiori-menu__item rounded-[var(--fiori-radius-150)]"
-                          >
-                            <MessagesSquare
-                              className="h-4 w-4 text-[var(--fiori-color-icon-secondary)]"
-                              aria-hidden="true"
-                            />
-                            الرسائل
-                          </Link>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => void handleSignOut()}
-                            className="fiori-menu__item fiori-menu__item--danger rounded-[var(--fiori-radius-150)]"
-                          >
-                            <LogOut className="h-4 w-4" aria-hidden="true" />
-                            تسجيل الخروج
-                          </button>
+              <div className="relative ms-auto flex items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((open) => !open)}
+                  aria-label={t('حسابي')}
+                  aria-expanded={accountOpen}
+                  className="relative ms-1 flex items-center gap-2 rounded-full py-0.5 pe-1 ps-2.5 hover:bg-slate-100"
+                >
+                  <span className="hidden text-right sm:block">
+                    <span className="block max-w-28 truncate text-[11.5px] font-bold text-slate-800">{displayName}</span>
+                    <span className="block text-[10px] font-semibold text-slate-400">{roleLabel}</span>
+                  </span>
+                  {avatarMark('h-8 w-8')}
+                </button>
+
+                <Link to={`${basePath}/messaging`} aria-label={t('الرسائل والمحادثات')} className={iconButtonClass}>
+                  <MessagesSquare strokeWidth={1.9} className="h-[18px] w-[18px]" />
+                </Link>
+                <Link
+                  to={`${basePath}/notifications`}
+                  aria-label={unreadNotifCount > 0 ? `${t('الإشعارات')} · ${unreadNotifCount}` : t('الإشعارات')}
+                  className={iconButtonClass}
+                >
+                  <BellRing strokeWidth={1.9} className="h-[18px] w-[18px]" />
+                  {unreadNotifCount > 0 && (
+                    <span className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--tenant-brand)] px-1 text-[9px] font-bold text-white">
+                      {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                    </span>
+                  )}
+                </Link>
+
+                {accountOpen && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="إغلاق قائمة الحساب"
+                      onClick={() => setAccountOpen(false)}
+                      className="fixed inset-0 z-40 cursor-default"
+                    />
+                    <div className="absolute end-0 top-12 z-50 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_20px_50px_-24px_rgba(32,43,60,.45)]">
+                      <div className="flex items-center gap-3 border-b border-slate-100 bg-[#F3F6FA] px-4 py-3.5">
+                        {avatarMark('h-11 w-11')}
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-900">{displayName}</p>
+                          <p className="truncate text-[11px] font-semibold text-slate-500">{roleLabel}</p>
+                          <p className="truncate text-[10.5px] text-slate-400">{activeMembership.username}</p>
                         </div>
                       </div>
-                    </>
-                  )}
-                </div>
-              }
-            />
-          </div>
+                      <div className="p-1.5">
+                        <Link
+                          to={`${basePath}/settings`}
+                          onClick={() => setAccountOpen(false)}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                        >
+                          <CircleUserRound className="h-4 w-4 text-slate-400" />
+                          الإعدادات
+                        </Link>
+                        <Link
+                          to={`${basePath}/messaging`}
+                          onClick={() => setAccountOpen(false)}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                        >
+                          <MessagesSquare className="h-4 w-4 text-slate-400" />
+                          الرسائل
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => void handleSignOut()}
+                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-red-600 hover:bg-red-50"
+                        >
+                          <LogOut className="h-4 w-4" />
+                          تسجيل الخروج
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </header>
 
-          <main className="mx-auto w-full max-w-[100rem] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
             <Outlet />
           </main>
 
           {companyProfile?.hide_platform_footer === true ? null : (
-            <footer className="border-t border-[var(--fiori-color-border)] px-4 py-3 text-center print:hidden">
-              <p className="text-[10.5px] font-medium text-[var(--fiori-color-text-secondary)]">
-                تطوير شركة ركيز Rakeez 2026
-              </p>
+            <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
+              <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>
             </footer>
           )}
         </div>
-
-        <Launchpad
-          open={launchpadOpen}
-          title="مركز التطبيقات"
-          subtitle={`${tenant.name} · ${roleLabel}`}
-          sections={launchpadSections}
-          onClose={() => setLaunchpadOpen(false)}
-          onNavigate={() => setLaunchpadOpen(false)}
-        />
       </div>
     </TenantWorkspaceProvider>
   );

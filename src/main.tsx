@@ -1,7 +1,6 @@
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-import './design-system/fiori.css';
 import {applyAppShellMode, registerAppServiceWorker} from '@/lib/pwa/appShell';
 
 applyAppShellMode();

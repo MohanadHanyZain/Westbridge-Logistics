@@ -666,7 +666,7 @@ export function PlatformTenantsPage() {
   };
 
   return (
-    <div className="fiori-scope min-h-screen bg-[var(--fiori-color-bg)] text-[var(--fiori-color-text)]">
+    <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-8 px-6 py-4">
           <Link to="/" className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">

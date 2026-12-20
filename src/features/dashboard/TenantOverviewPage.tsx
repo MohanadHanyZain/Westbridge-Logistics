@@ -19,7 +19,6 @@ import {
 import {
   ArrowLeft,
   Banknote,
-  CheckCircle2,
   ChevronDown,
   ClipboardList,
   MessagesSquare,
@@ -31,35 +30,6 @@ import {
 } from 'lucide-react';
 import {Skeleton} from '@/components/ui/Skeleton';
 import {DistributionDonut, type DonutSlice} from '@/components/ui/DistributionDonut';
-import {
-  Badge,
-  Banner,
-  Button,
-  Card,
-  CardHeader,
-  CardSection,
-  ObjectStatus,
-  Page,
-  PageHeader,
-  Tile,
-  TileGrid,
-  type BadgeTone,
-} from '@/design-system';
-
-function shipmentStatusTone(status: ShipmentOperationalStatus): BadgeTone {
-  if (status === 'delivered' || status === 'partially_delivered') return 'success';
-  if (status === 'out_for_delivery' || status === 'rescheduled' || status === 'in_transit_branch') return 'info';
-  if (
-    status === 'delivery_failed' ||
-    status === 'return_to_sender' ||
-    status === 'out_for_return' ||
-    status === 'returned'
-  ) {
-    return 'critical';
-  }
-  if (status === 'created' || status === 'pickup_scheduled' || status === 'picked_up') return 'warning';
-  return 'subdued';
-}
 
 const SLICE_COLORS = {
   pickup: 'var(--donut-pickup)',
@@ -326,60 +296,27 @@ function StaffTenantOverviewInner() {
     },
   ];
 
-
-  const kpiTiles = [
-    {
-      key: 'total',
-      title: t('إجمالي الشحنات'),
-      value: shipmentCounts?.totalCount,
-      icon: PackageCheck,
-      tone: 'info' as const,
-    },
-    {
-      key: 'delivered',
-      title: t('تم التسليم'),
-      value: shipmentCounts?.deliveredCount,
-      icon: CheckCircle2,
-      tone: 'success' as const,
-    },
-    {
-      key: 'out',
-      title: t('قيد التوصيل'),
-      value: shipmentCounts?.outForDeliveryCount,
-      icon: Truck,
-      tone: 'info' as const,
-    },
-    {
-      key: 'returns',
-      title: t('المرتجعات'),
-      value: shipmentCounts?.returnsCount,
-      icon: RotateCcw,
-      tone: 'critical' as const,
-    },
-  ];
-
   return (
-    <Page>
+    <div className="space-y-5">
       {dashboardError && (
-        <Banner tone="critical">
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {t('تعذر تحميل مؤشرات لوحة التحكم')}: {dashboardError}
-        </Banner>
+        </div>
       )}
 
-      <PageHeader
-        title={t('لوحة التحكم')}
-        subtitle={tenant.name}
-        actions={
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="ds-field">
-              <label htmlFor="overview-period" className="ds-label">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12" aria-label="إحصائيات الشحنات">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 xl:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-slate-900">{t('إحصائيات الشحنات')}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="overview-period" className="text-[11px] font-semibold text-slate-500">
                 {t('المدة')}
               </label>
               <select
                 id="overview-period"
                 value={period}
                 onChange={(event) => setPeriod(event.target.value as OverviewPeriod)}
-                className="w-auto"
+                className="h-9 min-h-0 w-auto rounded-lg border border-slate-200 bg-white px-2 py-0 text-xs font-semibold text-slate-700"
               >
                 <option value="all">{t('الكل')}</option>
                 <option value="7">{t('7 أيام')}</option>
@@ -387,62 +324,31 @@ function StaffTenantOverviewInner() {
                 <option value="90">{t('90 يومًا')}</option>
                 <option value="custom">{t('مدة مخصصة')}</option>
               </select>
-            </div>
-            {period === 'custom' ? (
-              <>
-                <div className="ds-field">
-                  <label htmlFor="overview-from" className="ds-label">
-                    {t('من تاريخ')}
-                  </label>
+              {period === 'custom' ? (
+                <span className="flex items-center gap-1">
                   <input
-                    id="overview-from"
                     type="date"
+                    aria-label={t('من تاريخ')}
                     value={customFrom}
                     onChange={(event) => setCustomFrom(event.target.value)}
-                    className="w-auto"
+                    className="h-9 min-h-0 w-auto rounded-lg border border-slate-200 bg-white px-2 py-0 text-xs"
                   />
-                </div>
-                <div className="ds-field">
-                  <label htmlFor="overview-to" className="ds-label">
-                    {t('إلى تاريخ')}
-                  </label>
                   <input
-                    id="overview-to"
                     type="date"
+                    aria-label={t('إلى تاريخ')}
                     value={customTo}
                     onChange={(event) => setCustomTo(event.target.value)}
-                    className="w-auto"
+                    className="h-9 min-h-0 w-auto rounded-lg border border-slate-200 bg-white px-2 py-0 text-xs"
                   />
-                </div>
-              </>
-            ) : null}
+                </span>
+              ) : null}
+            </div>
           </div>
-        }
-      />
 
-      <TileGrid variant="kpi" ariaLabel="مؤشرات الشحنات">
-        {kpiTiles.map((tile) => {
-          const TileIcon = tile.icon;
-          return (
-            <Tile
-              key={tile.key}
-              kpi
-              tone={tile.tone}
-              title={tile.title}
-              value={loading || tile.value === undefined ? '…' : format(tile.value)}
-              icon={<TileIcon className="h-4 w-4" aria-hidden="true" />}
-            />
-          );
-        })}
-      </TileGrid>
-
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-12" aria-label="إحصائيات الشحنات">
-        <Card className="xl:col-span-8">
-          <CardHeader title={t('إحصائيات الشحنات')} subtitle={t('توزيع حالات الشحنات حسب المؤشر')} />
-          <CardSection>
+          <div className="mt-4">
             {loading ? (
               <div className="flex h-64 items-center justify-center">
-                <div className="h-40 w-40 animate-pulse rounded-full border-[26px] border-[var(--fiori-color-bg-surface-secondary)]" />
+                <div className="h-40 w-40 animate-pulse rounded-full border-[26px] border-slate-100" />
               </div>
             ) : (
               <DistributionDonut
@@ -457,217 +363,176 @@ function StaffTenantOverviewInner() {
                 }}
               />
             )}
-          </CardSection>
-        </Card>
+          </div>
+        </div>
 
         <div className="space-y-4 xl:col-span-4">
           {quickSections.map((section) => {
             const SectionIcon = section.icon;
             return (
-              <Card key={section.title}>
-                <CardHeader
-                  title={section.title}
-                  actions={
-                    <span className="fiori-tile__icon">
-                      <SectionIcon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                  }
-                />
-                <CardSection className="!py-2">
-                  <div className="divide-y divide-[var(--fiori-color-border-secondary)]">
-                    {section.rows.map((row) => {
-                      const RowIcon = row.icon;
-                      return (
-                        <Link
-                          key={row.label}
-                          to={row.to}
-                          className="flex items-center justify-between gap-2 rounded-[var(--fiori-radius-200)] px-2 py-2.5 text-[13px] font-medium text-[var(--fiori-color-text)] hover:bg-[var(--fiori-color-bg-surface-hover)]"
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <RowIcon
-                              className="h-4 w-4 text-[var(--fiori-color-icon-secondary)]"
-                              aria-hidden="true"
-                            />
-                            {row.label}
+              <div key={section.title} className="rounded-2xl border border-slate-200 bg-white p-4">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
+                  <SectionIcon className="h-4 w-4 text-[var(--tenant-brand)]" />
+                  <h2 className="text-sm font-bold text-slate-900">{section.title}</h2>
+                </div>
+                <div className="mt-2 space-y-1">
+                  {section.rows.map((row) => {
+                    const RowIcon = row.icon;
+                    return (
+                      <Link
+                        key={row.label}
+                        to={row.to}
+                        className="flex items-center justify-between rounded-lg px-2 py-1.5 text-[12px] font-semibold text-slate-600 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <RowIcon className="h-3.5 w-3.5 text-slate-400" />
+                          {row.label}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-slate-700">
+                            {formatCount(row.value)}
                           </span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <Badge tone="subdued" className="font-mono-tabular">
-                              {formatCount(row.value)}
-                            </Badge>
-                            <ArrowLeft
-                              className="h-3.5 w-3.5 text-[var(--fiori-color-icon-secondary)]"
-                              aria-hidden="true"
-                            />
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </CardSection>
-              </Card>
+                          <ArrowLeft className="h-3 w-3 text-slate-300" />
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
 
-          <Card>
-            <CardHeader
-              title="التسويات المالية"
-              actions={
-                <span className="fiori-tile__icon">
-                  <Wallet className="h-4 w-4" aria-hidden="true" />
-                </span>
-              }
-            />
-            <CardSection className="space-y-3">
-              <Link
-                to={`${basePath}/clients/settlements`}
-                className="block rounded-[var(--fiori-radius-200)] border border-[var(--fiori-color-border-secondary)] p-3 hover:bg-[var(--fiori-color-bg-surface-hover)]"
-              >
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
+              <Wallet className="h-4 w-4 text-[var(--tenant-brand)]" />
+              <h2 className="text-sm font-bold text-slate-900">التسويات المالية</h2>
+            </div>
+            <div className="mt-2 space-y-3">
+              <Link to={`${basePath}/clients/settlements`} className="block rounded-xl border border-slate-100 p-2.5 hover:bg-slate-50">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--fiori-color-text)]">
-                    <Users className="h-4 w-4 text-[var(--fiori-color-icon-secondary)]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-2 text-[12.5px] font-bold text-slate-800">
+                    <Users className="h-3.5 w-3.5 text-slate-400" />
                     العملاء
                   </span>
-                  <Badge tone="subdued" className="font-mono-tabular">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-slate-700">
                     {formatCount(counts.clientsCount)}
-                  </Badge>
+                  </span>
                 </div>
                 <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
                   <div>
-                    <dt className="text-[var(--fiori-color-text-secondary)]">إجمالي الرصيد</dt>
-                    <dd className="font-mono-tabular font-semibold text-[var(--fiori-color-text)]">
-                      {formatMoney(counts.clientsBalance)}
-                    </dd>
+                    <dt className="text-slate-500">إجمالي الرصيد</dt>
+                    <dd className="font-mono-tabular font-bold text-slate-900">{formatMoney(counts.clientsBalance)}</dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--fiori-color-text-secondary)]">المستحق للسداد</dt>
-                    <dd className="font-mono-tabular font-semibold text-[var(--fiori-color-text-link)]">
-                      {formatMoney(counts.clientsDue)}
-                    </dd>
+                    <dt className="text-slate-500">المستحق للسداد</dt>
+                    <dd className="font-mono-tabular font-bold text-[var(--tenant-brand)]">{formatMoney(counts.clientsDue)}</dd>
                   </div>
                 </dl>
               </Link>
 
-              <Link
-                to={`${basePath}/couriers/settlements`}
-                className="block rounded-[var(--fiori-radius-200)] border border-[var(--fiori-color-border-secondary)] p-3 hover:bg-[var(--fiori-color-bg-surface-hover)]"
-              >
+              <Link to={`${basePath}/couriers/settlements`} className="block rounded-xl border border-slate-100 p-2.5 hover:bg-slate-50">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--fiori-color-text)]">
-                    <Truck className="h-4 w-4 text-[var(--fiori-color-icon-secondary)]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-2 text-[12.5px] font-bold text-slate-800">
+                    <Truck className="h-3.5 w-3.5 text-slate-400" />
                     مندوبي التوصيل
                   </span>
-                  <Badge tone="subdued" className="font-mono-tabular">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-slate-700">
                     {formatCount(counts.couriersCount)}
-                  </Badge>
+                  </span>
                 </div>
                 <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
                   <div>
-                    <dt className="text-[var(--fiori-color-text-secondary)]">إجمالي الرصيد</dt>
-                    <dd className="font-mono-tabular font-semibold text-[var(--fiori-color-text)]">
-                      {formatMoney(counts.couriersBalance)}
-                    </dd>
+                    <dt className="text-slate-500">إجمالي الرصيد</dt>
+                    <dd className="font-mono-tabular font-bold text-slate-900">{formatMoney(counts.couriersBalance)}</dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--fiori-color-text-secondary)]">المستحق للسداد</dt>
-                    <dd className="font-mono-tabular font-semibold text-[var(--fiori-color-text-link)]">
-                      {formatMoney(counts.couriersDue)}
-                    </dd>
+                    <dt className="text-slate-500">المستحق للسداد</dt>
+                    <dd className="font-mono-tabular font-bold text-[var(--tenant-brand)]">{formatMoney(counts.couriersDue)}</dd>
                   </div>
                 </dl>
               </Link>
-            </CardSection>
-          </Card>
+            </div>
+          </div>
         </div>
       </section>
 
-      <Card className="overflow-hidden" aria-live="polite">
-        <div className="fiori-table__toolbar">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white" aria-live="polite">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
           <div>
-            <h2 className="fiori-table__toolbar-title">
+            <h2 className="text-sm font-bold text-slate-900">
               إجمالي الشحنات{activeSliceLabel ? ` · ${activeSliceLabel}` : ''}
             </h2>
-            <p className="ds-caption mt-0.5">
+            <p className="mt-0.5 text-[11px] text-slate-500">
               {filteredShipments.length ? `${format(filteredShipments.length)} شحنة` : 'لا توجد شحنات'}
               {activeSlice ? ' · عرض مفلتر من الرسم' : ''}
             </p>
           </div>
           <div className="flex items-center gap-3">
             {activeSlice && (
-              <Button
-                variant="default"
-                size="slim"
+              <button
+                type="button"
                 onClick={() => {
                   setActiveSlice(null);
                   setVisibleCount(PAGE_SIZE);
                 }}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
               >
                 إلغاء الفلتر
-              </Button>
+              </button>
             )}
-            <Link
-              to={`${basePath}/shipments`}
-              className="text-xs font-semibold text-[var(--fiori-color-text-link)] hover:underline"
-            >
+            <Link to={`${basePath}/shipments`} className="text-xs font-bold text-[var(--tenant-brand)] hover:underline">
               عرض قسم الشحنات
             </Link>
           </div>
         </div>
 
         {shipmentsError ? (
-          <div className="p-4">
-            <Banner tone="critical">{shipmentsError}</Banner>
-          </div>
+          <p role="alert" className="p-4 text-sm text-red-700">{shipmentsError}</p>
         ) : shipmentsLoading ? (
-          <div className="p-4">
-            <Skeleton className="h-20 w-full" />
-          </div>
+          <div className="p-4"><Skeleton className="h-20 w-full" /></div>
         ) : (
           <>
-            <div className="fiori-table-wrap">
-              <table className="fiori-table min-w-full">
-                <thead>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-slate-200 text-xs">
+                <thead className="bg-slate-50 text-slate-600">
                   <tr>
-                    <th scope="col" className="text-start">رقم الشحنة</th>
-                    <th scope="col" className="text-start">الراسل</th>
-                    <th scope="col" className="text-start">المرسل إليه</th>
-                    <th scope="col" className="text-start">الوجهة</th>
-                    <th scope="col" className="text-end">السعر</th>
-                    <th scope="col" className="text-start">الحالة</th>
+                    <th className="px-3 py-3 text-right font-semibold">رقم الشحنة</th>
+                    <th className="px-3 py-3 text-right font-semibold">الراسل</th>
+                    <th className="px-3 py-3 text-right font-semibold">المرسل إليه</th>
+                    <th className="px-3 py-3 text-right font-semibold">الوجهة</th>
+                    <th className="px-3 py-3 text-right font-semibold">السعر</th>
+                    <th className="px-3 py-3 text-right font-semibold">الحالة</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-slate-100">
                   {visibleShipments.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-4 py-10 text-center">
-                        <p className="fiori-empty__title">لا توجد شحنات ضمن هذا المؤشر.</p>
-                        <p className="ds-caption mt-1">
-                          اختر مؤشرًا آخر أو افتح قسم الشحنات لعرض القائمة الكاملة.
-                        </p>
+                        <p className="text-sm font-semibold text-slate-700">لا توجد شحنات ضمن هذا المؤشر.</p>
+                        <p className="mt-1 text-xs text-slate-500">اختر مؤشرًا آخر أو افتح قسم الشحنات لعرض القائمة الكاملة.</p>
                       </td>
                     </tr>
                   ) : (
                     visibleShipments.map((shipment) => (
-                      <tr key={shipment.id}>
-                        <td data-label="رقم الشحنة">
+                      <tr key={shipment.id} className="hover:bg-slate-50">
+                        <td data-label="رقم الشحنة" className="px-3 py-2.5">
                           <Link
                             to={`${basePath}/shipments/${shipment.id}`}
-                            className="font-mono-tabular font-semibold text-[var(--fiori-color-text-link)] hover:underline"
+                            className="font-mono-tabular font-semibold text-[var(--tenant-brand)] hover:underline"
                           >
                             {shipment.shipment_number}
                           </Link>
                         </td>
-                        <td data-label="الراسل">{shipment.sender_name ?? '—'}</td>
-                        <td data-label="المرسل إليه">{shipment.recipient_name ?? '—'}</td>
-                        <td data-label="الوجهة">
+                        <td data-label="الراسل" className="px-3 py-2.5">{shipment.sender_name ?? '—'}</td>
+                        <td data-label="المرسل إليه" className="px-3 py-2.5">{shipment.recipient_name ?? '—'}</td>
+                        <td data-label="الوجهة" className="px-3 py-2.5">
                           {shipment.recipient_geo_label ?? shipment.recipient_address ?? '—'}
                         </td>
-                        <td data-label="السعر" className="fiori-table__numeric">
+                        <td data-label="السعر" className="px-3 py-2.5 font-mono-tabular">
                           {format(shipment.total_shipping_fee)}
                         </td>
-                        <td data-label="الحالة">
-                          <ObjectStatus tone={shipmentStatusTone(shipment.operational_status)}>
-                            {SHIPMENT_STATUS_LABELS[shipment.operational_status]}
-                          </ObjectStatus>
+                        <td data-label="الحالة" className="px-3 py-2.5">
+                          {SHIPMENT_STATUS_LABELS[shipment.operational_status]}
                         </td>
                       </tr>
                     ))
@@ -677,19 +542,20 @@ function StaffTenantOverviewInner() {
             </div>
 
             {filteredShipments.length > visibleShipments.length && (
-              <div className="border-t border-[var(--fiori-color-border-secondary)] p-3 text-center">
-                <Button
-                  variant="default"
+              <div className="border-t border-slate-100 p-3 text-center">
+                <button
+                  type="button"
                   onClick={() => setVisibleCount((current) => current + PAGE_SIZE)}
-                  icon={<ChevronDown className="h-4 w-4" aria-hidden="true" />}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
                 >
+                  <ChevronDown className="h-3.5 w-3.5" />
                   عرض المزيد ({format(filteredShipments.length - visibleShipments.length)})
-                </Button>
+                </button>
               </div>
             )}
           </>
         )}
-      </Card>
-    </Page>
+      </section>
+    </div>
   );
 }

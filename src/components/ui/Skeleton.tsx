@@ -11,7 +11,7 @@ export function Skeleton({className = '', style}: SkeletonProps) {
     <span
       aria-hidden="true"
       style={style}
-      className={`block animate-pulse rounded-[var(--fiori-radius-100)] bg-[var(--fiori-color-bg-fill-tertiary)] ${className}`}
+      className={`block animate-pulse rounded-lg bg-slate-200/80 ${className}`}
     />
   );
 }
@@ -40,7 +40,7 @@ export function SkeletonText({
 
 export function SkeletonCard({className = ''}: {readonly className?: string}) {
   return (
-    <div className={`ds-card p-4 ${className}`}>
+    <div className={`rounded-xl border border-slate-200 bg-white p-4 ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <SkeletonBar className="h-3 w-24" />
         <SkeletonBar className="h-3 w-10" />
@@ -77,8 +77,8 @@ export function SkeletonTable({
   readonly className?: string;
 }) {
   return (
-    <div className={`ds-card overflow-hidden ${className}`}>
-      <div className="flex items-center gap-4 border-b border-[var(--fiori-color-border)] bg-[var(--fiori-color-bg-surface-secondary)] px-4 py-3">
+    <div className={`overflow-hidden rounded-xl border border-slate-200 bg-white ${className}`}>
+      <div className="flex items-center gap-4 border-b border-slate-200 bg-slate-50 px-4 py-3">
         {Array.from({length: columns}, (_, index) => (
           <SkeletonBar key={index} className="h-2.5 flex-1" />
         ))}

@@ -29,7 +29,7 @@ import {BrandSpinner, PageLoader} from '@/components/ui/LoadingState';
 import {KeyRound} from 'lucide-react';
 
 const AUTH_CARD_CLASS =
-  'w-full max-w-[400px] rounded-[var(--fiori-radius-300)] border border-[var(--fiori-color-border)] bg-[var(--fiori-color-bg-surface)] p-7 shadow-[var(--fiori-shadow-400)]';
+  'w-full max-w-[400px] rounded-2xl border border-slate-200/80 bg-white p-7 shadow-[0_18px_50px_-32px_rgba(15,23,42,0.45)]';
 
 function AuthBrandMark({
   logoPath,
@@ -84,10 +84,10 @@ export function PlatformLoginPage() {
   };
 
   return (
-    <div className="fiori-scope flex min-h-screen items-center justify-center bg-[var(--fiori-color-bg)] px-5 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-[#f2f4f7] px-5 py-10">
       <div className={AUTH_CARD_CLASS}>
         <div className="flex flex-col items-center text-center">
-          <AuthBrandMark logoPath={null} name={BRAND_CONFIG.appName} fallbackColor="#005bd3" />
+          <AuthBrandMark logoPath={null} name={BRAND_CONFIG.appName} fallbackColor="#2876D2" />
           <p className="mt-4 text-sm font-extrabold text-slate-900">{BRAND_CONFIG.appName}</p>
           <h1 className="mt-1 text-lg font-extrabold text-slate-900">تسجيل دخول إدارة المنصة</h1>
         </div>
@@ -129,7 +129,7 @@ export function PlatformLoginPage() {
           <button
             type="submit"
             disabled={submitting || !isConfigured}
-            className="ds-btn ds-btn--primary min-h-[2.5rem] w-full"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2876D2] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#174A9c] disabled:opacity-60"
           >
             {submitting ? <BrandSpinner size="sm" className="app-spinner-on-brand" /> : null}
             {submitting ? 'جارٍ التحقق' : 'دخول'}
@@ -290,7 +290,7 @@ export function TenantLoginPage() {
 
   if (!tenant) {
     return (
-      <div className="fiori-scope flex min-h-screen items-center justify-center bg-[var(--fiori-color-bg)] px-5">
+      <div className="flex min-h-screen items-center justify-center bg-[#f2f4f7] px-5">
         <div className={`${AUTH_CARD_CLASS} text-center`}>
           <h1 className="text-lg font-bold text-slate-900">الشركة غير موجودة أو موقوفة</h1>
           <p className="mt-2 text-sm text-slate-600">تأكد من صحة رابط شركة الشحن قبل تسجيل الدخول.</p>
@@ -331,7 +331,7 @@ export function TenantLoginPage() {
         </div>
 
         {registrationAllowed ? (
-          <div className="mt-5 grid grid-cols-2 gap-1 rounded-[var(--fiori-radius-200)] bg-[var(--fiori-color-bg-fill-secondary)] p-1" role="tablist" aria-label="دخول أو حساب جديد">
+          <div className="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-[#F3F6FA] p-1" role="tablist" aria-label="دخول أو حساب جديد">
             <button
               type="button"
               role="tab"
@@ -582,7 +582,7 @@ export function SetPasswordPage() {
   };
 
   return (
-    <div className="fiori-scope flex min-h-screen items-center justify-center bg-[var(--fiori-color-bg)] px-5 py-10">
+    <div className="flex min-h-screen items-center justify-center bg-[#f2f4f7] px-5 py-10">
       <div className={AUTH_CARD_CLASS}>
         <div className="flex flex-col items-center text-center">
           <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#fff1ec] text-[#2876D2]">
@@ -639,7 +639,7 @@ export function SetPasswordPage() {
             <button
               type="submit"
               disabled={saving}
-              className="ds-btn ds-btn--primary min-h-[2.5rem] w-full"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2876D2] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#174A9c] disabled:opacity-60"
             >
               {saving ? <BrandSpinner size="sm" className="app-spinner-on-brand" /> : null}
               {saving ? 'جارٍ الحفظ' : 'حفظ كلمة المرور'}

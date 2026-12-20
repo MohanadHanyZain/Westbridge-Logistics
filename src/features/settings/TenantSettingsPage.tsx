@@ -1,5 +1,4 @@
 import {LoadingState} from '@/components/ui/LoadingState';
-import {PageHeader} from '@/design-system';
 import {PushNotificationCard} from '@/components/common/PushNotificationCard';
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
@@ -277,13 +276,17 @@ export function TenantSettingsPage() {
   };
 
   return (
-    <div className="ds-page">
-      <PageHeader
-        title={t(isClientAccount || isCourierAccount ? 'إعدادات الحساب' : 'إعدادات الشركة والملفات')}
-        subtitle={t(isClientAccount || isCourierAccount ? 'إدارة تفضيلات المظهر واللغة.' : 'تخصيص تفضيلات العرض والتنبيهات والملفات.')}
-      />
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-bold text-slate-900">
+          {t(isClientAccount || isCourierAccount ? 'إعدادات الحساب' : 'إعدادات الشركة والملفات')}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">
+          {t(isClientAccount || isCourierAccount ? 'إدارة تفضيلات المظهر واللغة.' : 'تخصيص تفضيلات العرض والتنبيهات والملفات.')}
+        </p>
+      </div>
 
-      <section className="ds-card ds-card__section">
+      <section className="surface-card rounded-2xl p-5 sm:p-6">
         <div className="flex items-center gap-2">
           <Settings2 className="h-5 w-5 text-[#2876D2]" />
           <h2 className="text-base font-extrabold text-slate-900">{t('إعدادات المظهر واللغة')}</h2>
@@ -302,7 +305,11 @@ export function TenantSettingsPage() {
                   type="button"
                   aria-pressed={theme === value}
                   onClick={() => changeTheme(value)}
-                  className={`ds-btn ${theme === value ? 'ds-btn--primary' : 'ds-btn--secondary'} min-h-[2.25rem] px-4`}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold ${
+                    theme === value
+                      ? 'border-[#2876D2] bg-orange-50 text-[#c54a30]'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-orange-200'
+                  }`}
                 >
                   <Icon className="h-4 w-4" />
                   {t(label)}
@@ -323,7 +330,11 @@ export function TenantSettingsPage() {
                   type="button"
                   aria-pressed={locale === value}
                   onClick={() => changeLocale(value)}
-                  className={`ds-btn ${locale === value ? 'ds-btn--primary' : 'ds-btn--secondary'} min-h-[2.25rem] px-4`}
+                  className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold ${
+                    locale === value
+                      ? 'border-[#2876D2] bg-orange-50 text-[#c54a30]'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-orange-200'
+                  }`}
                 >
                   <span aria-hidden="true">{flag}</span>
                   {t(label)}
