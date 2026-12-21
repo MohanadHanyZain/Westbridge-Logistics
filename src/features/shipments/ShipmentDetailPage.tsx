@@ -101,10 +101,11 @@ const REPRICE_LOCKED_STATUSES: readonly ShipmentOperationalStatus[] = [
 
 export function ShipmentDetailPage() {
   const {shipmentId = ''} = useParams();
-  const {tenant, membership, can} = useTenantWorkspace();
+  const {tenant, membership, can, boundClientId} = useTenantWorkspace();
   const {profile} = useAuth();
   const basePath = `${buildTenantBasePath(tenant.slug)}/app`;
-  const isClientUser = membership.account_subject_type === AccountSubjectType.CLIENT;
+  // Client-side viewers: client (merchant) accounts and accounts bound to a client record.
+  const isClientUser = membership.account_subject_type === AccountSubjectType.CLIENT || Boolean(boundClientId);
 
   const [detail, setDetail] = useState<ShipmentFullDetail | null>(null);
   const [branches, setBranches] = useState<readonly BranchRecord[]>([]);
@@ -373,6 +374,10 @@ export function ShipmentDetailPage() {
   }
 
   const shp = detail.shipment;
+  // Internal notes are never shown to client-side viewers, even if the server returns them.
+  const visibleNotes = isClientUser
+    ? detail.notes.filter((note) => note.note_type === 'client_visible')
+    : detail.notes;
   const sender = detail.parties.find((p) => p.party_type === 'sender');
   const recipient = detail.parties.find((p) => p.party_type === 'recipient');
   const activeToken = detail.trackingTokens.find((t) => t.is_active)?.token ?? '';
@@ -569,13 +574,53 @@ export function ShipmentDetailPage() {
       {/* Top 4 Financial / Lifecycle Status Checkboxes (MASTER_SPEC lines 1002-1006) */}
       <section aria-label="مؤشرات الإتمام المالي والتشغيلي" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          {label: 'طلب شحن', done: shp.is_created_confirmed},
-          {label: 'تم التحصيل من المندوب', done: shp.is_collected_from_courier},
-          {label: 'تم السداد للعميل', done: shp.is_settled_to_client},
-          {label: 'صرف عمولة المندوب', done: shp.is_courier_commission_paid},
+          {
+            key: 'created',
+            label: 'طلب شحن',
+            done: shp.is_created_confirmed,
+            doneText: 'مكتمل',
+            pendingText: 'قيد الانتظار',
+          },
+          // Client (merchant) viewers see the collection status in client-facing
+          // wording only; the courier commission indicator is staff-only.
+          isClientUser
+            ? {
+                key: 'collection',
+                label: 'حالة التحصيل',
+                done: shp.is_collected_from_courier,
+                doneText: 'جاهز للتسوية',
+                pendingText: 'قيد التحصيل',
+              }
+            : {
+                key: 'collection',
+                label: 'تم التحصيل من المندوب',
+                done: shp.is_collected_from_courier,
+                doneText: 'مكتمل',
+                pendingText: 'قيد الانتظار',
+              },
+          {
+            key: 'settlement',
+            label: 'تم السداد للعميل',
+            done: shp.is_settled_to_client,
+            doneText: 'مكتمل',
+            pendingText: 'قيد الانتظار',
+          },
+          ...(isClientUser
+            ? []
+            : [
+                {
+                  key: 'commission',
+                  label: 'صرف عمولة المندوب',
+                  done: shp.is_courier_commission_paid,
+                  doneText: 'مكتمل',
+                  pendingText: !['delivered', 'partially_delivered'].includes(shp.operational_status)
+                    ? 'لا يوجد مستحق'
+                    : 'قيد الانتظار',
+                },
+              ]),
         ].map((flag) => (
           <div
-            key={flag.label}
+            key={flag.key}
             className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-semibold ${
               flag.done
                 ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
@@ -585,14 +630,7 @@ export function ShipmentDetailPage() {
             <span>{flag.label}</span>
             <span className="inline-flex items-center gap-1">
               {flag.done ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Circle className="h-4 w-4 text-slate-300" />}
-              <span>
-                {flag.done
-                  ? 'مكتمل'
-                  : flag.label === 'صرف عمولة المندوب' &&
-                      !['delivered', 'partially_delivered'].includes(shp.operational_status)
-                    ? 'لا يوجد مستحق'
-                    : 'قيد الانتظار'}
-              </span>
+              <span>{flag.done ? flag.doneText : flag.pendingText}</span>
             </span>
           </div>
         ))}
@@ -916,7 +954,7 @@ export function ShipmentDetailPage() {
             {key: 'description', label: 'الوصف والبيانات'},
             {key: 'movements', label: `الحركات وسجل الحالات (${detail.events.length})`},
             {key: 'finance', label: `الأثر المالي ولقطات السعر (${detail.snapshots.length})`},
-            {key: 'notes', label: `الملاحظات (${detail.notes.length})`},
+            {key: 'notes', label: `الملاحظات (${visibleNotes.length})`},
             {key: 'attachments', label: `المستندات والمرفقات (${attachments.length})`},
             {key: 'messages', label: 'الرسائل والمحادثة'},
             {key: 'tracking', label: 'الباركود والعلاقات'},
@@ -1223,10 +1261,10 @@ export function ShipmentDetailPage() {
           </form>
 
           <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-            {detail.notes.length === 0 ? (
+            {visibleNotes.length === 0 ? (
               <p className="p-6 text-center text-xs text-slate-500">لا توجد ملاحظات مسجلة حتى الآن.</p>
             ) : (
-              detail.notes.map((n) => (
+              visibleNotes.map((n) => (
                 <div key={n.id} className="p-4 text-xs">
                   <div className="flex items-center justify-between text-slate-500">
                     <span>
