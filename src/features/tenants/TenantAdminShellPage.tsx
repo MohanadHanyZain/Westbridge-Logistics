@@ -879,7 +879,7 @@ export function TenantAdminShellPage() {
     <TenantWorkspaceProvider value={workspaceValue}>
       <div
         data-app-theme={theme}
-        className="tenant-app-shell flex min-h-screen text-slate-900"
+        className="tenant-app-shell flex h-dvh overflow-hidden text-slate-900"
       >
         <aside className="fixed inset-y-0 start-0 z-30 hidden h-dvh w-[248px] shrink-0 overflow-hidden border-e border-slate-200 bg-white shadow-[1px_0_0_rgba(15,23,42,.04)] lg:block print:hidden">
           {renderSidebar(() => setSidebarOpen(false))}
@@ -897,7 +897,7 @@ export function TenantAdminShellPage() {
           </div>
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col lg:ps-[248px]">
+        <div className="app-content-scroll flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden lg:ps-[248px]">
           <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur print:hidden">
             <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-2">

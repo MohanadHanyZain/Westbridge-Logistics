@@ -807,6 +807,81 @@ html[dir="ltr"] .mr-auto {
   color: var(--tenant-brand, #2876D2);
 }
 
+/* ------------------------------------------------------------------ */
+/* Custom scrollbars: thin, quiet, brand-tinted, independent areas      */
+/* ------------------------------------------------------------------ */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--tenant-brand, #2876D2) 30%, #cbd5e1) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tenant-brand, #2876D2) 30%, #cbd5e1);
+  background-clip: padding-box;
+  transition: background-color 180ms ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--tenant-brand, #2876D2) 72%, #b3c0d1);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background: var(--tenant-brand, #2876D2);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.tenant-app-shell[data-app-theme="dark"] * {
+  scrollbar-color: color-mix(in srgb, var(--tenant-brand, #2876D2) 45%, #566170) transparent;
+}
+
+.tenant-app-shell[data-app-theme="dark"] *::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--tenant-brand, #2876D2) 40%, #4a5566);
+  background-clip: padding-box;
+}
+
+.tenant-app-shell[data-app-theme="dark"] *::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--tenant-brand, #2876D2) 65%, #7b8798);
+  background-clip: padding-box;
+}
+
+/* Page content scrolls in its own area, separate from the sidebar. */
+.app-content-scroll {
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+@media print {
+  .tenant-app-shell {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .app-content-scroll {
+    height: auto !important;
+    overflow: visible !important;
+    padding-inline-start: 0 !important;
+  }
+}
+
 /* Sidebar: one quiet scroll area, text-only interaction states */
 .app-sidebar-nav {
   scrollbar-gutter: stable;
