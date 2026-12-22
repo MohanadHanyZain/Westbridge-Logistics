@@ -364,6 +364,8 @@ html:not([data-theme="dark"]) textarea {
 }
 
 .app-sidebar-scroll {
+  min-height: 0;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #c3cad4 transparent;
 }
