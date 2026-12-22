@@ -250,6 +250,7 @@ export function ClientsListPage({initialMode = 'list'}: ClientsListPageProps) {
       address_line: '',
       email: '',
       is_active: true,
+      storage_enabled: false,
     };
   }, [clients, countries, defaultPriceListId, defaultTaxId, governorates, paymentTerms, regions, shipmentTypes]);
 
@@ -292,6 +293,7 @@ export function ClientsListPage({initialMode = 'list'}: ClientsListPageProps) {
       default_shipment_type_id: row.default_shipment_type_id,
       default_price_mode: row.default_price_mode,
       allow_package_opening: row.allow_package_opening,
+      storage_enabled: Boolean(row.storage_enabled),
       client_category: row.client_category,
       activity_type: row.activity_type ?? '',
       trade_direction: row.trade_direction,
@@ -416,9 +418,14 @@ export function ClientsListPage({initialMode = 'list'}: ClientsListPageProps) {
           <Link to={`${basePath}/clients/${r.id}`} className="font-medium text-slate-900 hover:underline">
             {r.name}
           </Link>
-          <p className="text-xs text-slate-500">
-            {CATEGORY_LABELS[r.client_category]} · {r.trade_direction.toUpperCase()}
-          </p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+            <p className="text-xs text-slate-500">
+              {CATEGORY_LABELS[r.client_category]} · {r.trade_direction.toUpperCase()}
+            </p>
+            {r.storage_enabled ? (
+              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800">مفعل للتخزين</span>
+            ) : null}
+          </div>
         </div>
       ),
     },
@@ -870,6 +877,21 @@ export function ClientsListPage({initialMode = 'list'}: ClientsListPageProps) {
                 <option value="yes">مسموح بفتح الطرد</option>
               </select>
             </div>
+
+            <label className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-900 sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={Boolean(formState.storage_enabled)}
+                onChange={(e) => setFormState({...formState, storage_enabled: e.target.checked})}
+                className="mt-0.5"
+              />
+              <span>
+                تفعيل نظام التخزين والمنتجات لهذا العميل
+                <span className="mt-0.5 block text-[10.5px] font-normal text-sky-700">
+                  يظهر للعميل قسم التخزين في بوابته ويسمح بسحب منتجاته مع الشحنات.
+                </span>
+              </span>
+            </label>
 
             <div>
               <label htmlFor="client-payout" className="block text-xs font-medium text-slate-700">

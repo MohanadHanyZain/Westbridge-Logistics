@@ -90,6 +90,7 @@ export interface SaveClientInput {
   readonly address_line: string;
   readonly email: string | null;
   readonly is_active: boolean;
+  readonly storage_enabled?: boolean;
 }
 
 export async function saveClient(tenantId: string, input: SaveClientInput): Promise<string> {
@@ -125,6 +126,7 @@ export async function saveClient(tenantId: string, input: SaveClientInput): Prom
     address_line: input.address_line.trim(),
     email: input.email?.trim() || null,
     is_active: input.is_active,
+    storage_enabled: input.storage_enabled === true,
   };
 
   if (input.id) {

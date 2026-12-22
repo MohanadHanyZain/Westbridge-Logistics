@@ -119,6 +119,17 @@
 }
 
 /* Donut chart labels, leader lines and empty ring: readable in both themes. */
+/* Percentages and labels outside each colour: flat, with no shadow or glow. */
+.donut-value,
+.donut-label,
+.donut-leader,
+.donut-value *,
+.donut-label * {
+  filter: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
 .donut-value {
   fill: #0f172a;
 }
@@ -399,7 +410,7 @@ html[dir="ltr"] .mr-auto {
   margin-left: auto;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   table[data-responsive-table="true"] {
     display: block;
     width: 100%;

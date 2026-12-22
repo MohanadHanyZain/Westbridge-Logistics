@@ -8,6 +8,7 @@ import {buildTenantBasePath} from '@/config/brand';
 import {isStorageModuleEnabled} from '@/config/features';
 import {flushPushQueue} from '@/lib/pwa/push';
 import {getMyTenantPermissions} from '@/features/security/securityService';
+import {getClientById} from '@/features/clients/clientsService';
 import {TenantWorkspaceProvider} from '@/features/tenants/TenantWorkspaceContext';
 import {getTenantCompanyProfile} from '@/features/settings/companyProfileService';
 import {useAuth} from '@/lib/auth';
@@ -35,6 +36,7 @@ import {
   Building2,
   ChevronDown,
   CircleUserRound,
+  ClipboardCheck,
   ClipboardList,
   Clock,
   Coins,
@@ -82,36 +84,30 @@ interface SidebarGroup {
   readonly items: readonly SidebarLink[];
 }
 
-/** Sections that hold the current page. A page can sit in two sections (for example
- *  client settlements under both "العملاء" and "العمليات المالية"), so we return a list.
- *  Pages that live outside any section (like "النقل بين الفروع") return an empty list. */
-function getOpenSections(pathname: string): string[] {
-  const sections: string[] = [];
-  const add = (...ids: string[]) => {
-    for (const id of ids) if (!sections.includes(id)) sections.push(id);
-  };
-
-  if (pathname.includes('/finance/cashboxes') || pathname.includes('/definitions/')) add('definitions');
-  if (pathname.includes('/clients/settlements')) add('clients', 'finance');
-  if (pathname.includes('/couriers/settlements')) add('couriers', 'finance');
-  if (pathname.includes('/operations/pickup')) add('operations');
-  else if (pathname.includes('/pickups') || pathname.includes('/storage/pickups')) add('pickups');
-  if (pathname.includes('/shipments')) add('shipments');
+/** Single section that holds the current page. The sidebar is an accordion:
+ *  only one section can be open at a time. Pages outside any section return null. */
+function getActiveSection(pathname: string): string | null {
+  if (pathname.includes('/finance/cashboxes') || pathname.includes('/definitions/')) return 'definitions';
+  if (pathname.includes('/clients/settlements')) return 'clients';
+  if (pathname.includes('/couriers/settlements')) return 'couriers';
+  if (pathname.includes('/operations/pickup')) return 'operations';
+  if (pathname.includes('/storage/pickups') || pathname.includes('/pickups')) return 'pickups';
+  if (pathname.includes('/shipments')) return 'shipments';
   if (
     !pathname.includes('/operations/transfers') &&
     (pathname.includes('/operations/') || pathname.includes('/portal/pickups'))
   ) {
-    add('operations');
+    return 'operations';
   }
-  if (pathname.includes('/pricing') || pathname.includes('/clients')) add('clients');
-  if (pathname.includes('/couriers')) add('couriers');
-  if (pathname.includes('/finance') || pathname.includes('/portal/finance')) add('finance');
-  if (pathname.includes('/accounting') || pathname.includes('/reports')) add('accounting');
-  if (pathname.includes('/storage')) add('storage');
-  if (pathname.includes('/support')) add('support');
-  if (pathname.includes('/requests')) add('requests');
-  if (pathname.includes('/security')) add('security');
-  return sections;
+  if (pathname.includes('/storage')) return 'storage';
+  if (pathname.includes('/pricing') || pathname.includes('/clients')) return 'clients';
+  if (pathname.includes('/couriers')) return 'couriers';
+  if (pathname.includes('/finance') || pathname.includes('/portal/finance')) return 'finance';
+  if (pathname.includes('/accounting') || pathname.includes('/reports')) return 'accounting';
+  if (pathname.includes('/support')) return 'support';
+  if (pathname.includes('/requests')) return 'requests';
+  if (pathname.includes('/security')) return 'security';
+  return null;
 }
 
 function initials(name: string): string {
@@ -176,7 +172,8 @@ export function TenantAdminShellPage() {
   const {memberships, profile, signOut} = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [openSections, setOpenSections] = useState<string[]>(() => getOpenSections(location.pathname));
+  const [openSection, setOpenSection] = useState<string | null>(() => getActiveSection(location.pathname));
+  const [clientStorageEnabled, setClientStorageEnabled] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(
     () => (typeof localStorage !== 'undefined' && localStorage.getItem('shipflow_theme') === 'dark' ? 'dark' : 'light'),
   );
@@ -215,12 +212,42 @@ export function TenantAdminShellPage() {
   useEffect(() => {
     setSidebarOpen(false);
     setAccountOpen(false);
-    const matched = getOpenSections(location.pathname);
-    if (matched.length === 0) return;
-    setOpenSections((current) => {
-      const additions = matched.filter((id) => !current.includes(id));
-      return additions.length === 0 ? current : [...current, ...additions];
+    const matched = getActiveSection(location.pathname);
+    if (matched) setOpenSection(matched);
+  }, [location.pathname]);
+
+  // Make every table responsive on small screens, even tables that were not
+  // marked with data-responsive-table and data-label attributes.
+  useEffect(() => {
+    const enhance = () => {
+      document.querySelectorAll('.tenant-app-shell table:not([data-enhanced])').forEach((table) => {
+        const headers = Array.from(table.querySelectorAll('thead th')).map((th) => th.textContent?.trim() ?? '');
+        const rows = table.querySelectorAll('tbody tr');
+        rows.forEach((row) => {
+          Array.from(row.children).forEach((cell, index) => {
+            if (cell instanceof HTMLTableCellElement && !cell.dataset.label) {
+              cell.dataset.label = cell.colSpan > 1 ? '' : headers[index] ?? '';
+            }
+          });
+        });
+        if (headers.length > 0 && !table.hasAttribute('data-responsive-table')) {
+          table.setAttribute('data-responsive-table', 'true');
+        }
+        table.setAttribute('data-enhanced', 'true');
+      });
+    };
+    enhance();
+    const root = document.querySelector('.tenant-app-shell main') ?? document.body;
+    const timer = window.setTimeout(enhance, 400);
+    const observer = new MutationObserver(() => {
+      window.clearTimeout(timer);
+      window.setTimeout(enhance, 150);
     });
+    observer.observe(root, {childList: true, subtree: true});
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
   }, [location.pathname]);
 
   useEffect(() => {
@@ -374,10 +401,32 @@ export function TenantAdminShellPage() {
     (roleKey === 'company_owner' || roleKey === 'company_admin');
 
   const toggleSection = (section: string) => {
-    setOpenSections((current) =>
-      current.includes(section) ? current.filter((id) => id !== section) : [...current, section],
-    );
+    // Accordion behaviour: opening a section closes every other section.
+    setOpenSection((current) => (current === section ? null : section));
   };
+
+  useEffect(() => {
+    if (!isClientAccount || !tenantId) {
+      setClientStorageEnabled(false);
+      return;
+    }
+    let cancelled = false;
+    const clientId = permBundle.client_id;
+    if (!clientId) {
+      setClientStorageEnabled(false);
+      return;
+    }
+    void getClientById(tenantId, clientId)
+      .then((client) => {
+        if (!cancelled) setClientStorageEnabled(Boolean(client?.storage_enabled));
+      })
+      .catch(() => {
+        if (!cancelled) setClientStorageEnabled(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isClientAccount, tenantId, permBundle.client_id]);
 
   const can = useCallback(
     (permissionKey: string, branchId?: string | null) => {
@@ -479,6 +528,9 @@ export function TenantAdminShellPage() {
   if (isClientAccount && !allowedClientPath) {
     return <Navigate to={basePath} replace />;
   }
+  if (isClientAccount && location.pathname.startsWith(`${basePath}/portal/storage`) && !clientStorageEnabled) {
+    return <Navigate to={basePath} replace />;
+  }
   if (!isClientAccount && location.pathname.startsWith(`${basePath}/portal/`)) {
     return <Navigate to={basePath} replace />;
   }
@@ -518,6 +570,7 @@ export function TenantAdminShellPage() {
   const requestLinks: SidebarLink[] = [
     {to: `${basePath}/requests/settlements`, label: 'طلبات التسوية المالية', icon: Banknote, end: true},
     {to: `${basePath}/requests/returns`, label: 'طلبات المرتجعات', icon: RotateCcw, end: true},
+    {to: `${basePath}/requests/packaging`, label: 'طلبات التغليف', icon: PackagePlus, end: true},
   ];
 
   const securityLinks: SidebarLink[] = [
@@ -552,6 +605,7 @@ export function TenantAdminShellPage() {
     {to: `${basePath}/storage/transfers-out`, label: 'تحويل منتجات لفرع آخر', icon: ArrowLeftRight, end: true},
     {to: `${basePath}/storage/transfers-in`, label: 'استلام منتجات من فرع آخر', icon: PackageCheck, end: true},
     {to: `${basePath}/storage/discharge`, label: 'تفريغ محتوى الشحنات', icon: Package, end: true},
+    {to: `${basePath}/storage/stocktake`, label: 'جرد المخزن', icon: ClipboardCheck, end: true},
     {to: `${basePath}/storage/pickups`, label: 'قائمة طلبات الالتقاط', icon: ClipboardList, end: true},
   ];
 
@@ -589,7 +643,7 @@ export function TenantAdminShellPage() {
           icon: ClipboardList,
           items: [{to: `${basePath}/portal/pickups`, label: 'طلبات الالتقاط والعناوين', icon: Truck, end: true}],
         },
-        ...(isStorageModuleEnabled
+        ...(isStorageModuleEnabled && clientStorageEnabled
           ? [
               {
                 id: 'storage',
@@ -701,7 +755,7 @@ export function TenantAdminShellPage() {
           {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
 
           {groups.map((group) => {
-            const isOpen = openSections.includes(group.id);
+            const isOpen = openSection === group.id;
             const GroupIcon = group.icon;
             return (
               <div key={group.id} className="app-sidebar-group">

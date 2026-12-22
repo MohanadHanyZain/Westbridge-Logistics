@@ -151,14 +151,14 @@ export function DistributionDonut({
             const width = Math.min(150, Math.max(64, text.length * 7.4 + 20));
             const rectX = dir > 0 ? p2.x : p2.x - width;
             return (
-              <g key={slice.key}>
+              <g key={slice.key} className="donut-label" style={{filter: 'none'}}>
                 <polyline
                   points={`${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`}
                   fill="none"
                   className="donut-leader"
                   strokeWidth="1"
                 />
-                <rect x={rectX} y={p2.y - 13} width={width} height={26} rx={13} fill={slice.color} />
+                <rect x={rectX} y={p2.y - 13} width={width} height={26} rx={13} fill={slice.color} style={{filter: 'none'}} />
                 <text
                   x={rectX + width / 2}
                   y={p2.y + 4}

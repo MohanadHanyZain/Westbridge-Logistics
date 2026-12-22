@@ -71,12 +71,12 @@ export type ClientRequestDeliveryMethod = 'office' | 'courier' | 'instapay' | 'w
 export const CLIENT_REQUEST_TYPE_LABELS: Record<ClientRequestType, string> = {
   settlement: 'طلب تسوية مالية',
   return: 'طلب مرتجع',
-  packaging: 'طلب مواد تغليف',
+  packaging: 'طلب تغليف / مواد تغليف',
 };
 
 export const CLIENT_REQUEST_STATUS_LABELS: Record<ClientRequestStatus, string> = {
   new: 'جديد',
-  scheduled: 'تم الجدولة',
+  scheduled: 'قيد التجهيز',
   delivered: 'تم التسليم',
   completed: 'منتهي',
   cancelled: 'ملغي',
@@ -107,6 +107,11 @@ export interface ClientRequestRecord {
   readonly courier_name: string | null;
   readonly courier_name_snapshot?: string | null;
   readonly return_manifest_id: string | null;
+  readonly packaging_mode?: 'materials' | 'products' | null;
+  readonly packaging_material_type?: string | null;
+  readonly packaging_quantity?: number | null;
+  readonly packaging_fee?: number | null;
+  readonly packaging_details?: ReadonlyArray<{product_id?: string; name?: string; quantity?: number; packaging_type?: string}> | null;
   readonly created_at: string;
   readonly completed_at: string | null;
 }

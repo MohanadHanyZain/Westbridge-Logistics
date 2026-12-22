@@ -410,6 +410,11 @@ export async function listClientRequests(
       courier_id: (row.courier_id as string | null) ?? null,
       courier_name: courier?.name ?? null,
       return_manifest_id: (row.return_manifest_id as string | null) ?? null,
+      packaging_mode: (row.packaging_mode as 'materials' | 'products' | null) ?? null,
+      packaging_material_type: (row.packaging_material_type as string | null) ?? null,
+      packaging_quantity: row.packaging_quantity == null ? null : Number(row.packaging_quantity),
+      packaging_fee: Number(row.packaging_fee ?? 0),
+      packaging_details: (row.packaging_details as ClientRequestRecord['packaging_details']) ?? null,
       created_at: String(row.created_at ?? ''),
       completed_at: (row.completed_at as string | null) ?? null,
     };
@@ -418,7 +423,18 @@ export async function listClientRequests(
 
 export async function createClientRequest(
   tenantId: string,
-  input: {requestType: ClientRequestType; beneficiary: string; deliveryMethod: ClientRequestDeliveryMethod; notes: string},
+  input: {
+    requestType: ClientRequestType;
+    beneficiary: string;
+    deliveryMethod: ClientRequestDeliveryMethod;
+    notes: string;
+    clientId?: string | null;
+    packagingMode?: 'materials' | 'products' | null;
+    packagingMaterialType?: string | null;
+    packagingQuantity?: number | null;
+    packagingFee?: number;
+    packagingDetails?: ReadonlyArray<{product_id?: string; name?: string; quantity?: number; packaging_type?: string}> | null;
+  },
 ): Promise<void> {
   const supabase = requireClient();
   const {error} = await supabase.rpc('create_client_request', {
@@ -427,8 +443,28 @@ export async function createClientRequest(
     p_beneficiary: input.beneficiary,
     p_delivery_method: input.deliveryMethod,
     p_notes: input.notes,
+    p_client_id: input.clientId ?? null,
+    p_packaging_mode: input.packagingMode ?? null,
+    p_packaging_material_type: input.packagingMaterialType ?? null,
+    p_packaging_quantity: input.packagingQuantity ?? null,
+    p_packaging_fee: input.packagingFee ?? 0,
+    p_packaging_details: input.packagingDetails ?? null,
   });
   if (error) throw new Error(error.message || 'تعذر إنشاء الطلب.');
+}
+
+export async function setClientRequestPackagingFee(
+  tenantId: string,
+  requestId: string,
+  fee: number,
+): Promise<void> {
+  const supabase = requireClient();
+  const {error} = await supabase.rpc('set_client_request_packaging_fee', {
+    p_tenant_id: tenantId,
+    p_request_id: requestId,
+    p_fee: fee,
+  });
+  if (error) throw new Error(error.message || 'تعذر حفظ رسوم التغليف.');
 }
 
 export async function updateClientRequestStatus(

@@ -72,6 +72,8 @@ import {
   StorageMovementsPage,
   StoragePickupRequestsPage,
   StorageProductsPage,
+  StorageStocktakePage,
+  StorageTransferInPage,
 } from '@/features/storage/StoragePages';
 import {ExecutiveReportsPage} from '@/features/reports/ExecutiveReportsPage';
 import {ShipmentsImportPage} from '@/features/reports/ShipmentsImportPage';
@@ -166,7 +168,8 @@ function tenantAppChildRoutes() {
           <Route path="storage/receipts" element={<StorageDocumentsPage documentType="receipt" />} />
           <Route path="storage/returns" element={<StorageDocumentsPage documentType="client_return" />} />
           <Route path="storage/transfers-out" element={<StorageDocumentsPage documentType="transfer_out" />} />
-          <Route path="storage/transfers-in" element={<StorageDocumentsPage documentType="transfer_in" />} />
+          <Route path="storage/transfers-in" element={<StorageTransferInPage />} />
+          <Route path="storage/stocktake" element={<StorageStocktakePage />} />
           <Route path="storage/movements" element={<StorageMovementsPage />} />
           <Route path="storage/discharge" element={<StorageDischargePage />} />
           <Route path="storage/pickups" element={<StoragePickupRequestsPage />} />
