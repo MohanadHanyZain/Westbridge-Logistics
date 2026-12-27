@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {ConfirmDialog} from '@/components/ui/ConfirmDialog';
 import {DataTable, type DataTableColumn} from '@/components/ui/DataTable';
+import {StatusBadge} from '@/components/ui/StatusBadge';
 import {listClients} from '@/features/clients/clientsService';
 import {
   API_SCOPE_OPTIONS,
@@ -29,6 +30,7 @@ import {
 } from '@/features/integrations/integrationsService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {formatDateTime} from '@/lib/formatters';
+import type {StatusTone} from '@/lib/status/statusTones';
 import type {ClientRecord} from '@/types/pricing';
 import type {
   ApiRequestLogRecord,
@@ -49,11 +51,11 @@ interface RevealedSecretState {
   readonly value: string;
 }
 
-const DELIVERY_STATUS_STYLES: Record<WebhookDeliveryStatus, {label: string; cls: string}> = {
-  pending: {label: 'قيد الانتظار', cls: 'bg-amber-50 text-amber-800 border-amber-200'},
-  delivered: {label: 'تم التسليم', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200'},
-  failed: {label: 'إعادة محاولة', cls: 'bg-orange-50 text-orange-800 border-orange-200'},
-  dead_letter: {label: 'تعذر نهائي', cls: 'bg-red-50 text-red-800 border-red-200'},
+const DELIVERY_STATUS_STYLES: Record<WebhookDeliveryStatus, {label: string; tone: StatusTone}> = {
+  pending: {label: 'قيد الانتظار', tone: 'warning'},
+  delivered: {label: 'تم التسليم', tone: 'success'},
+  failed: {label: 'إعادة محاولة', tone: 'warning'},
+  dead_letter: {label: 'تعذر نهائي', tone: 'danger'},
 };
 
 const SCOPE_LABELS: Record<ApiTokenScope, string> = {
@@ -461,9 +463,7 @@ export function ApiIntegrationsPage() {
         const badge = DELIVERY_STATUS_STYLES[d.status];
         return (
           <div className="space-y-1">
-            <span className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}>
-              {badge.label}
-            </span>
+            <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
             <p className="font-mono-tabular text-[11px] text-slate-500">
               محاولات: {d.attempt_count} {d.response_status ? `· HTTP ${d.response_status}` : ''}
             </p>

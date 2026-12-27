@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {ActiveStatus} from '@/components/ui/ActiveStatus';
+import {StatusBadge} from '@/components/ui/StatusBadge';
 import {buildTenantBasePath} from '@/config/brand';
 import {listClients} from '@/features/clients/clientsService';
 import {listTenantUsersDirectory} from '@/features/security/securityService';
@@ -23,6 +24,7 @@ import {
 } from '@/features/support/supportService';
 import {getSignedAttachmentUrl, uploadPrivateAttachment} from '@/features/messaging/messagingService';
 import {formatDateTime} from '@/lib/formatters';
+import type {StatusTone} from '@/lib/status/statusTones';
 import type {ClientRecord} from '@/types/pricing';
 import type {TenantUserDirectoryItem} from '@/types/security';
 import {
@@ -35,10 +37,10 @@ import {
 } from '@/types/support';
 import {CheckCircle2, ImagePlus, MessageSquare, Paperclip, Plus, RotateCcw, Trash2, Users, X} from 'lucide-react';
 
-const badge: Record<SupportTicketStatus, string> = {
-  new: 'bg-amber-100 text-amber-800',
-  in_progress: 'bg-sky-100 text-sky-800',
-  closed: 'bg-emerald-100 text-emerald-800',
+const TICKET_STATUS_TONES: Record<SupportTicketStatus, StatusTone> = {
+  new: 'warning',
+  in_progress: 'info',
+  closed: 'success',
 };
 
 function Modal({
@@ -443,9 +445,9 @@ export function SupportTicketsPage() {
                   <td data-label="العميل" className="px-4 py-3">{ticket.client_name ?? '—'}</td>
                   <td data-label="القسم" className="px-4 py-3">{ticket.department_name ?? '—'}</td>
                   <td data-label="الحالة" className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${badge[ticket.status]}`}>
+                    <StatusBadge tone={TICKET_STATUS_TONES[ticket.status]}>
                       {SUPPORT_TICKET_STATUS_LABELS[ticket.status]}
-                    </span>
+                    </StatusBadge>
                   </td>
                   <td data-label="الموظف" className="px-4 py-3">{ticket.assigned_name ?? 'بدون مسؤول'}</td>
                 </tr>

@@ -4,6 +4,7 @@ import {ActiveStatus} from '@/components/ui/ActiveStatus';
 import {ConfirmDialog} from '@/components/ui/ConfirmDialog';
 import {DataTable, type DataTableColumn} from '@/components/ui/DataTable';
 import {FilterBar} from '@/components/ui/FilterBar';
+import {StatusBadge} from '@/components/ui/StatusBadge';
 import {buildTenantBasePath} from '@/config/brand';
 import {
   approveRegistrationRequest,
@@ -423,7 +424,7 @@ export function ClientsListPage({initialMode = 'list'}: ClientsListPageProps) {
               {CATEGORY_LABELS[r.client_category]} · {r.trade_direction.toUpperCase()}
             </p>
             {r.storage_enabled ? (
-              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800">مفعل للتخزين</span>
+              <StatusBadge tone="info">مفعل للتخزين</StatusBadge>
             ) : null}
           </div>
         </div>

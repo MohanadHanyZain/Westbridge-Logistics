@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react';
 import {Link} from 'react-router-dom';
+import {StatusBadge} from '@/components/ui/StatusBadge';
 import {buildTenantBasePath} from '@/config/brand';
 import {listClients} from '@/features/clients/clientsService';
 import {listStorageProducts} from '@/features/storage/storageService';
@@ -12,6 +13,7 @@ import {
   updateClientRequestStatus,
 } from '@/features/support/supportService';
 import {formatDateTime} from '@/lib/formatters';
+import type {StatusTone} from '@/lib/status/statusTones';
 import type {CourierRecord} from '@/types/couriers';
 import type {ClientRecord} from '@/types/pricing';
 import type {StorageProductRecord} from '@/types/storage';
@@ -25,13 +27,17 @@ import {
 } from '@/types/support';
 import {Plus, X} from 'lucide-react';
 
-const statusBadge: Record<string, string> = {
-  new: 'bg-amber-100 text-amber-800',
-  scheduled: 'bg-sky-100 text-sky-800',
-  delivered: 'bg-indigo-100 text-indigo-800',
-  completed: 'bg-emerald-100 text-emerald-800',
-  cancelled: 'bg-red-100 text-red-700',
+const REQUEST_STATUS_TONES: Record<string, StatusTone> = {
+  new: 'warning',
+  scheduled: 'info',
+  delivered: 'info',
+  completed: 'success',
+  cancelled: 'danger',
 };
+
+function requestStatusTone(status: string): StatusTone {
+  return REQUEST_STATUS_TONES[status] ?? 'neutral';
+}
 
 const DELIVERY_METHODS: readonly ClientRequestDeliveryMethod[] =
   ['office', 'courier', 'instapay', 'wallet', 'bank'];
@@ -486,9 +492,9 @@ export function ClientRequestsPage({requestType}: {readonly requestType: ClientR
                 ) : null}
                 <td data-label="نوع التسليم" className="px-4 py-3">{CLIENT_REQUEST_DELIVERY_LABELS[row.delivery_method]}</td>
                 <td data-label="الحالة" className="px-4 py-3">
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusBadge[row.status]}`}>
+                  <StatusBadge tone={requestStatusTone(row.status)}>
                     {CLIENT_REQUEST_STATUS_LABELS[row.status]}
-                  </span>
+                  </StatusBadge>
                 </td>
               </tr>
             ))}
@@ -589,9 +595,9 @@ export function ClientPortalRequestsPage() {
                 <td data-label="المستفيد" className="px-4 py-3">{row.beneficiary}</td>
                 <td data-label="نوع التسليم" className="px-4 py-3">{CLIENT_REQUEST_DELIVERY_LABELS[row.delivery_method]}</td>
                 <td data-label="الحالة" className="px-4 py-3">
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusBadge[row.status]}`}>
+                  <StatusBadge tone={requestStatusTone(row.status)}>
                     {CLIENT_REQUEST_STATUS_LABELS[row.status]}
-                  </span>
+                  </StatusBadge>
                 </td>
               </tr>
             ))}

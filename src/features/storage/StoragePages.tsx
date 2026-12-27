@@ -54,18 +54,32 @@ import {
   type StorageStocktakeRecord,
 } from '@/types/storage';
 import {Check, ClipboardCheck, ClipboardList, Package, PackagePlus, Printer, RefreshCw, Search, Trash2, X} from 'lucide-react';
+import {StatusBadge} from '@/components/ui/StatusBadge';
+import type {StatusTone} from '@/lib/status/statusTones';
 
 type StorageClient = {id: string; code: string; name: string};
 
-const statusClass: Record<string, string> = {
-  draft: 'bg-slate-100 text-slate-700',
-  approved: 'bg-emerald-100 text-emerald-800',
-  cancelled: 'bg-red-100 text-red-700',
-  pending: 'bg-amber-100 text-amber-800',
-  assigned: 'bg-sky-100 text-sky-800',
-  picked_up: 'bg-indigo-100 text-indigo-800',
-  received: 'bg-emerald-100 text-emerald-800',
+const DOCUMENT_STATUS_TONES: Record<string, StatusTone> = {
+  draft: 'neutral',
+  approved: 'success',
+  cancelled: 'danger',
 };
+
+const PICKUP_STATUS_TONES: Record<string, StatusTone> = {
+  pending: 'warning',
+  assigned: 'info',
+  picked_up: 'info',
+  received: 'success',
+  cancelled: 'danger',
+};
+
+function documentStatusTone(status: string): StatusTone {
+  return DOCUMENT_STATUS_TONES[status] ?? 'neutral';
+}
+
+function pickupStatusTone(status: string): StatusTone {
+  return PICKUP_STATUS_TONES[status] ?? 'neutral';
+}
 
 function Field({label, children}: {readonly label: string; readonly children: React.ReactNode}) {
   return (
@@ -608,9 +622,9 @@ export function StorageDocumentsPage({documentType}: StorageDocumentsPageProps) 
                 <td data-label="العميل" className="px-4 py-3">{doc.client_name ?? '—'}</td>
                 <td data-label="عدد المنتجات" className="px-4 py-3">{doc.item_count ?? 0}</td>
                 <td data-label="الحالة" className="px-4 py-3">
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusClass[doc.status]}`}>
+                  <StatusBadge tone={documentStatusTone(doc.status)}>
                     {STORAGE_DOCUMENT_STATUS_LABELS[doc.status]}
-                  </span>
+                  </StatusBadge>
                 </td>
                 <td data-label="إجراء" className="px-4 py-3">
                   <button type="button" onClick={() => setActiveDoc(doc)} className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">
@@ -981,9 +995,9 @@ function StorageDocumentPanel({
               </button>
             </>
           ) : (
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusClass[doc.status]}`}>
+            <StatusBadge tone={documentStatusTone(doc.status)}>
               {STORAGE_DOCUMENT_STATUS_LABELS[doc.status]}
-            </span>
+            </StatusBadge>
           )}
         </div>
       </div>
@@ -1072,7 +1086,7 @@ export function StorageTransferInPage() {
                 <td data-label="إلى فرع" className="px-4 py-3">{doc.branch_name ?? '—'}</td>
                 <td data-label="العميل" className="px-4 py-3">{doc.client_name ?? '—'}</td>
                 <td data-label="الحالة" className="px-4 py-3">
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusClass[doc.status]}`}>{STORAGE_DOCUMENT_STATUS_LABELS[doc.status]}</span>
+                  <StatusBadge tone={documentStatusTone(doc.status)}>{STORAGE_DOCUMENT_STATUS_LABELS[doc.status]}</StatusBadge>
                 </td>
                 <td data-label="إجراء" className="px-4 py-3">
                   <button type="button" onClick={() => setActive(doc)} className="rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white">استيراد البنود / استلام</button>
@@ -1657,9 +1671,9 @@ export function StorageStocktakePage() {
                 <td data-label="الفرع" className="px-4 py-3">{row.branch_name ?? '—'}</td>
                 <td data-label="العميل" className="px-4 py-3">{row.client_name ?? 'كل العملاء'}</td>
                 <td data-label="الحالة" className="px-4 py-3">
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusClass[row.status]}`}>
+                  <StatusBadge tone={documentStatusTone(row.status)}>
                     {STORAGE_DOCUMENT_STATUS_LABELS[row.status]}
-                  </span>
+                  </StatusBadge>
                 </td>
                 <td data-label="إجراء" className="px-4 py-3">
                   <button type="button" onClick={() => setActive(row)} className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold">فتح</button>
@@ -1915,7 +1929,7 @@ function StocktakePanel({
               {busy ? 'جارٍ الاعتماد...' : 'اعتماد الجرد وتوليد التسوية'}
             </button>
           ) : (
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${statusClass[stocktake.status]}`}>{STORAGE_DOCUMENT_STATUS_LABELS[stocktake.status]}</span>
+            <StatusBadge tone={documentStatusTone(stocktake.status)}>{STORAGE_DOCUMENT_STATUS_LABELS[stocktake.status]}</StatusBadge>
           )}
         </div>
       </div>
@@ -2034,9 +2048,9 @@ export function StoragePickupRequestsPage() {
                   </select>
                 </td>
                 <td data-label="الحالة" className="px-4 py-3">
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${statusClass[row.status]}`}>
+                  <StatusBadge tone={pickupStatusTone(row.status)}>
                     {STORAGE_PICKUP_STATUS_LABELS[row.status]}
-                  </span>
+                  </StatusBadge>
                 </td>
                 <td data-label="إجراء" className="px-4 py-3">
                   <div className="flex flex-wrap gap-1">

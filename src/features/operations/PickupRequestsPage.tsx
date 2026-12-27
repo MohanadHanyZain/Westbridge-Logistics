@@ -13,6 +13,8 @@ import {createPickupList} from '@/features/operations/operationsService';
 import {useTenantWorkspace} from '@/features/tenants/TenantWorkspaceContext';
 import {LoadingOverlay} from '@/components/ui/LoadingState';
 import {Skeleton} from '@/components/ui/Skeleton';
+import {StatusBadge} from '@/components/ui/StatusBadge';
+import type {StatusTone} from '@/lib/status/statusTones';
 import {
   PICKUP_REQUEST_STATUS_LABELS,
   type ClientPickupRequestRecord,
@@ -25,11 +27,11 @@ import {CalendarClock, CheckCircle2, ClipboardList, Search, Truck, XCircle} from
 
 const STATUS_ORDER: readonly ClientPickupRequestStatus[] = ['pending', 'scheduled', 'picked_up', 'cancelled'];
 
-const STATUS_TONE: Record<ClientPickupRequestStatus, string> = {
-  pending: 'bg-amber-50 text-amber-800 border-amber-200',
-  scheduled: 'bg-sky-50 text-sky-800 border-sky-200',
-  picked_up: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  cancelled: 'bg-slate-100 text-slate-600 border-slate-200',
+const STATUS_TONE: Record<ClientPickupRequestStatus, StatusTone> = {
+  pending: 'warning',
+  scheduled: 'info',
+  picked_up: 'success',
+  cancelled: 'neutral',
 };
 
 export function PickupRequestsPage() {
@@ -274,9 +276,9 @@ export function PickupRequestsPage() {
                   </td>
                   <td className="px-4 py-3 align-top font-mono-tabular text-slate-700">{row.estimated_shipments_count}</td>
                   <td className="px-4 py-3 align-top">
-                    <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${STATUS_TONE[row.status]}`}>
+                    <StatusBadge tone={STATUS_TONE[row.status]}>
                       {PICKUP_REQUEST_STATUS_LABELS[row.status]}
-                    </span>
+                    </StatusBadge>
                   </td>
                   <td className="px-4 py-3 align-top">
                     <div className="flex flex-wrap items-center gap-1.5">
