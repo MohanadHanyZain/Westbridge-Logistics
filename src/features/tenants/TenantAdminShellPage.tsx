@@ -443,14 +443,14 @@ export function TenantAdminShellPage() {
   }
   if (permissionsError) {
     return (
-      <div role="alert" className="m-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <div role="alert" className="m-6 rounded-[4px] border border-red-200 bg-red-50 p-3 text-xs text-red-800">
         تعذر تحميل صلاحيات الحساب: {permissionsError}
       </div>
     );
   }
   if (isCourierAccount && isClientAccount) {
     return (
-      <div role="alert" className="m-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <div role="alert" className="m-6 rounded-[4px] border border-red-200 bg-red-50 p-3 text-xs text-red-800">
         تعذر تحديد نوع الحساب المرتبط. تواصل مع إدارة الشركة لتصحيح ربط الحساب.
       </div>
     );
@@ -722,12 +722,12 @@ export function TenantAdminShellPage() {
   const displayName = profile?.display_name?.trim() || activeMembership.username;
   const avatar = profile?.avatar_path ?? null;
 
-  const avatarMark = (size = 'h-9 w-9') =>
+  const avatarMark = (size = 'h-8 w-8') =>
     avatar ? (
-      <img src={avatar} alt={displayName} className={`${size} shrink-0 rounded-full object-cover`} />
+      <img src={avatar} alt={displayName} className={`${size} shrink-0 rounded-[3px] object-cover`} />
     ) : (
       <span
-        className={`${size} flex shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white`}
+        className={`${size} flex shrink-0 items-center justify-center rounded-[3px] text-[11px] font-bold text-white`}
         style={{backgroundColor: 'var(--tenant-brand, #1E3A5F)'}}
       >
         {initials(displayName)}
@@ -746,7 +746,7 @@ export function TenantAdminShellPage() {
             />
           ) : (
             <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black text-white"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] text-[11px] font-black text-white"
               style={{backgroundColor: 'var(--tenant-brand, #1E3A5F)'}}
             >
               {tenant.name.slice(0, 2).toUpperCase()}
@@ -767,7 +767,7 @@ export function TenantAdminShellPage() {
               ? 'القائمة الجانبية للمندوب'
               : 'القائمة الجانبية للشركة'
         }
-        className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1"
+        className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-0 py-1.5"
       >
         <div className="space-y-0.5">
           {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
@@ -835,7 +835,7 @@ export function TenantAdminShellPage() {
     </div>
   );
 
-  const iconButtonClass = 'app-icon-button relative flex h-9 w-9 items-center justify-center rounded-lg';
+  const iconButtonClass = 'app-icon-button relative flex h-8 w-8 items-center justify-center rounded-[3px]';
 
   const handleSignOut = async () => {
     await signOut();
@@ -894,7 +894,7 @@ export function TenantAdminShellPage() {
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="w-[280px] shrink-0 border-s border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
+            <div className="w-[260px] shrink-0 border-s border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"
@@ -906,13 +906,13 @@ export function TenantAdminShellPage() {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="app-shell-header sticky top-0 z-30 border-b backdrop-blur print:hidden">
-            <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
+            <div className="flex h-12 items-center gap-2 px-3 sm:px-4">
               <div className="flex min-w-0 items-center gap-2">
                 <button
                   type="button"
                   aria-label="فتح القائمة الجانبية"
                   onClick={() => setSidebarOpen((prev) => !prev)}
-                  className="app-icon-button flex h-9 w-9 items-center justify-center rounded-lg border lg:hidden"
+                  className="app-icon-button flex h-8 w-8 items-center justify-center rounded-[3px] border lg:hidden"
                 >
                   {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
                 </button>
@@ -933,7 +933,7 @@ export function TenantAdminShellPage() {
                   onClick={() => setAccountOpen((open) => !open)}
                   aria-label={t('حسابي')}
                   aria-expanded={accountOpen}
-                  className="app-account-button relative ms-1 flex items-center gap-2 rounded-full py-0.5 pe-1 ps-2.5"
+                  className="app-account-button relative ms-1 flex items-center gap-2 rounded-[3px] py-0.5 pe-1 ps-2"
                 >
                   <span className="hidden text-right sm:block">
                     <span className="block max-w-28 truncate text-[11.5px] font-bold text-[var(--color-text-primary,#0F172A)]">{displayName}</span>
@@ -943,14 +943,14 @@ export function TenantAdminShellPage() {
                 </button>
 
                 <Link to={`${basePath}/messaging`} aria-label={t('الرسائل والمحادثات')} className={iconButtonClass}>
-                  <MessagesSquare strokeWidth={1.9} className="h-[18px] w-[18px]" />
+                  <MessagesSquare strokeWidth={1.9} className="h-4 w-4" />
                 </Link>
                 <Link
                   to={`${basePath}/notifications`}
                   aria-label={unreadNotifCount > 0 ? `${t('الإشعارات')} · ${unreadNotifCount}` : t('الإشعارات')}
                   className={iconButtonClass}
                 >
-                  <BellRing strokeWidth={1.9} className="h-[18px] w-[18px]" />
+                  <BellRing strokeWidth={1.9} className="h-4 w-4" />
                   {unreadNotifCount > 0 && (
                     <span className="absolute -end-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--tenant-brand)] px-1 text-[9px] font-bold text-white">
                       {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
@@ -966,9 +966,9 @@ export function TenantAdminShellPage() {
                       onClick={() => setAccountOpen(false)}
                       className="fixed inset-0 z-40 cursor-default"
                     />
-                    <div className="app-account-menu absolute end-0 top-12 z-50 w-64 overflow-hidden rounded-xl border shadow-[0_20px_50px_-24px_rgba(32,43,60,.45)]">
-                      <div className="app-account-menu-head flex items-center gap-3 border-b px-4 py-3.5">
-                        {avatarMark('h-11 w-11')}
+                    <div className="app-account-menu absolute end-0 top-11 z-50 w-64 overflow-hidden rounded-[4px] border shadow-none">
+                      <div className="app-account-menu-head flex items-center gap-3 border-b px-3 py-2.5">
+                        {avatarMark('h-10 w-10')}
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-[var(--color-text-primary,#0F172A)]">{displayName}</p>
                           <p className="truncate text-[11px] font-semibold text-[var(--color-text-secondary,#475569)]">{roleLabel}</p>
@@ -979,7 +979,7 @@ export function TenantAdminShellPage() {
                         <Link
                           to={`${basePath}/settings`}
                           onClick={() => setAccountOpen(false)}
-                          className="app-account-menu-item flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold"
+                          className="app-account-menu-item flex items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-xs font-medium"
                         >
                           <CircleUserRound className="h-4 w-4" />
                           الإعدادات
@@ -987,7 +987,7 @@ export function TenantAdminShellPage() {
                         <Link
                           to={`${basePath}/messaging`}
                           onClick={() => setAccountOpen(false)}
-                          className="app-account-menu-item flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold"
+                          className="app-account-menu-item flex items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-xs font-medium"
                         >
                           <MessagesSquare className="h-4 w-4" />
                           الرسائل
@@ -995,7 +995,7 @@ export function TenantAdminShellPage() {
                         <button
                           type="button"
                           onClick={() => void handleSignOut()}
-                          className="app-account-menu-item is-danger flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold"
+                          className="app-account-menu-item is-danger flex w-full items-center gap-2 rounded-[3px] px-2.5 py-1.5 text-xs font-medium"
                         >
                           <LogOut className="h-4 w-4" />
                           تسجيل الخروج
@@ -1009,7 +1009,7 @@ export function TenantAdminShellPage() {
           </header>
 
           <nav aria-label="مسار التنقل" className="app-breadcrumb border-b print:hidden">
-            <ol className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 overflow-x-auto px-4 py-2 text-[12px] text-[var(--color-text-muted,#64748B)] sm:px-5 lg:px-6">
+            <ol className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 overflow-x-auto px-3 py-1.5 text-[11.5px] text-[var(--color-text-muted,#64748B)] sm:px-4">
               {breadcrumbs.map((crumb, index) => {
                 const isLast = index === breadcrumbs.length - 1;
                 return (
@@ -1030,12 +1030,12 @@ export function TenantAdminShellPage() {
             </ol>
           </nav>
 
-          <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-5 sm:py-6 lg:px-6">
+          <main className="mx-auto w-full max-w-[1600px] flex-1 px-3 py-3 sm:px-4 sm:py-4">
             <Outlet />
           </main>
 
           {companyProfile?.hide_platform_footer === true ? null : (
-            <footer className="app-shell-footer border-t px-4 py-3 text-center print:hidden">
+            <footer className="app-shell-footer border-t px-3 py-2 text-center print:hidden">
               <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>
             </footer>
           )}

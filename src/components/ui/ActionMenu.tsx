@@ -44,7 +44,7 @@ export function ActionMenu({
     const rect = trigger.getBoundingClientRect();
     const gap = 6;
     const margin = 8;
-    const height = Math.min(400, items.length * 38 + 12);
+    const height = Math.min(400, items.length * 32 + 8);
     const spaceBelow = window.innerHeight - rect.bottom - margin;
     const top =
       spaceBelow < height && rect.top > height + margin
@@ -95,7 +95,7 @@ export function ActionMenu({
         onClick={() => setOpen((value) => !value)}
         className={
           triggerClassName ??
-          'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+          'inline-flex h-7 w-7 items-center justify-center rounded-[3px] border border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800'
         }
       >
         {triggerContent ?? <MoreVertical className="h-4 w-4" />}
@@ -108,7 +108,7 @@ export function ActionMenu({
               role="menu"
               dir="rtl"
               style={{position: 'fixed', top: position.top, left: position.left, width: menuWidth, zIndex: 200}}
-              className="overflow-hidden rounded-[10px] border border-[#E2E8F0] bg-white py-1 shadow-[0_18px_45px_-18px_rgba(15,23,42,.55)]"
+              className="overflow-hidden rounded-[4px] border border-[#E2E8F0] bg-white py-0.5 shadow-[0_8px_20px_-10px_rgba(15,23,42,.35)]"
             >
               {items.map((item) => (
                 <button
@@ -120,7 +120,7 @@ export function ActionMenu({
                     setOpen(false);
                     item.onSelect();
                   }}
-                  className={`flex w-full items-center gap-2 px-3 py-2 text-right text-[13px] font-medium transition-colors disabled:opacity-40 ${
+                  className={`flex w-full items-center gap-2 px-2.5 py-1.5 text-right text-xs font-medium transition-colors disabled:opacity-40 ${
                     item.tone === 'danger'
                       ? 'text-[#7F1D1D] hover:bg-[#FEF2F2]'
                       : 'text-[#334155] hover:bg-[#F1F5F9]'

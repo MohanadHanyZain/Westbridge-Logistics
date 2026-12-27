@@ -40,7 +40,7 @@ export function SkeletonText({
 
 export function SkeletonCard({className = ''}: {readonly className?: string}) {
   return (
-    <div className={`rounded-xl border border-slate-200 bg-white p-4 ${className}`}>
+    <div className={`rounded-[4px] border border-slate-200 bg-white p-3 ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <SkeletonBar className="h-3 w-24" />
         <SkeletonBar className="h-3 w-10" />

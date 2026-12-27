@@ -5,10 +5,10 @@
 @theme {
   --radius-sm: 0.125rem;
   --radius-md: 0.25rem;
-  --radius-lg: 0.375rem;
-  --radius-xl: 0.5rem;
-  --radius-2xl: 0.625rem;
-  --radius-3xl: 0.75rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.375rem;
+  --radius-3xl: 0.5rem;
 
   /* Brand and surfaces */
   --color-primary: #1E3A5F;
@@ -83,8 +83,8 @@
     background-color: var(--color-bg-app, #F8FAFC);
     color: var(--color-text-primary, #0F172A);
     font-family: var(--font-sans);
-    font-size: 0.875rem;
-    line-height: 1.6;
+    font-size: 0.8125rem;
+    line-height: 1.5;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
@@ -100,16 +100,16 @@
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select,
   textarea {
-    min-height: 2.5rem;
+    min-height: 2rem;
     border: 1px solid var(--color-border-strong, #CBD5E1);
-    border-radius: 0.375rem;
+    border-radius: 0.1875rem;
     background-color: var(--color-bg-surface, #FFFFFF);
-    padding: 0.55rem 0.75rem;
+    padding: 0.25rem 0.5rem;
     color: var(--color-text-primary, #0F172A);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     line-height: 1.5;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+    box-shadow: none;
+    transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
   }
 
   input:disabled,
@@ -125,7 +125,7 @@
   }
 
   textarea {
-    min-height: 6.5rem;
+    min-height: 5.5rem;
   }
 
   input::placeholder,
@@ -139,7 +139,7 @@
     border-color: var(--color-focus-ring, #2563EB);
     background-color: var(--color-bg-surface, #FFFFFF);
     outline: none;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex], [role="button"]):focus-visible {
@@ -299,6 +299,7 @@
   --app-nav-active-bar: #60A5FA;
   --app-nav-icon: #8FA2B8;
   --app-nav-sub-border: #2A3A4E;
+  --app-nav-sub-bg: #131C28;
 
   background-color: var(--app-canvas) !important;
   color: var(--app-text);
@@ -756,7 +757,7 @@ html[dir="ltr"] .mr-auto {
     margin: 0.5rem;
     overflow: hidden;
     border: 1px solid #e9eaed;
-    border-radius: 0.85rem;
+    border-radius: 0.25rem;
     background: #fff;
   }
 
@@ -933,13 +934,13 @@ html[dir="ltr"] .mr-auto {
 .field {
   width: 100%;
   border: 1px solid var(--color-border-strong, #CBD5E1);
-  border-radius: 0.375rem;
+  border-radius: 0.1875rem;
   background: #FFFFFF !important;
-  padding: 0.55rem 0.75rem;
+  padding: 0.25rem 0.5rem;
   color: var(--color-text-primary, #0F172A);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   outline: none;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
 }
 
 .tenant-app-shell[data-app-theme="dark"] .field {
@@ -1005,6 +1006,7 @@ html[dir="ltr"] .mr-auto {
   --app-nav-active-bar: var(--color-primary, #1E3A5F);
   --app-nav-icon: var(--color-text-muted, #64748B);
   --app-nav-sub-border: var(--color-border, #E2E8F0);
+  --app-nav-sub-bg: var(--color-bg-subtle, #F1F5F9);
   background-color: var(--app-canvas);
   color: var(--app-text);
 }
@@ -1082,13 +1084,13 @@ html[dir="ltr"] .mr-auto {
 
 .app-float-input {
   width: 100%;
-  min-height: 3.25rem;
-  padding: 1.45rem 0.9rem 0.55rem;
-  border-radius: 0.7rem;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  background-color: #f4f6f9;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-  font-size: 0.9rem;
+  min-height: 2.75rem;
+  padding: 1.2rem 0.65rem 0.35rem;
+  border-radius: 0.25rem;
+  border: 1px solid #CBD5E1;
+  background-color: #ffffff;
+  box-shadow: none;
+  font-size: 0.8125rem;
 }
 
 .app-float-input:focus {
@@ -1104,9 +1106,9 @@ html[dir="ltr"] .mr-auto {
   transform: translateY(-50%);
   padding: 0 0.32rem;
   border-radius: 0.3rem;
-  background-color: #f4f6f9;
-  color: #6b7280;
-  font-size: 0.82rem;
+  background-color: #ffffff;
+  color: #64748b;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.2;
   pointer-events: none;
@@ -1316,7 +1318,7 @@ html[dir="ltr"] .mr-auto {
   border-color: var(--app-border);
   background-color: var(--app-surface);
   color: var(--app-text);
-  box-shadow: 0 20px 50px -24px rgba(15, 23, 42, 0.45);
+  box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.35);
 }
 
 .app-account-menu-head {
@@ -1416,15 +1418,16 @@ html[dir="ltr"] .mr-auto {
   background-clip: padding-box;
 }
 
-/* Card and page surfaces tuned for the light theme */
+/* Card and page surfaces tuned for the classic flat light theme */
 .surface-card {
-  border-color: #e6e9ef;
+  border-color: #e2e8f0;
+  border-radius: 0.25rem;
   background: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: none;
 }
 
 .surface-card:hover {
-  border-color: color-mix(in srgb, var(--tenant-brand, #2876D2) 32%, #e6e9ef);
+  border-color: #cbd5e1;
 }
 
 .tenant-app-shell[data-app-theme="dark"] .surface-card {
@@ -1517,12 +1520,12 @@ html[dir="ltr"] .mr-auto {
   gap: 0.75rem;
   min-width: 11rem;
   border: 1px solid #e3e9f2;
-  border-radius: 1rem;
+  border-radius: 0.25rem;
   background: #ffffff;
-  padding: 1.15rem 1.4rem;
-  box-shadow: 0 24px 60px -30px rgba(32, 43, 60, 0.6);
+  padding: 0.85rem 1.1rem;
+  box-shadow: 0 8px 20px -12px rgba(32, 43, 60, 0.45);
   color: #334155;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1559,17 +1562,17 @@ html[dir="ltr"] .mr-auto {
 .portal-tile {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.625rem;
   border: 1px solid #e3e9f2;
-  border-radius: 0.9rem;
+  border-radius: 0.25rem;
   background: #ffffff;
-  padding: 0.85rem 0.95rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  padding: 0.5rem 0.625rem;
+  transition: border-color 120ms ease;
 }
 
 .portal-tile:hover {
   border-color: color-mix(in srgb, var(--tenant-brand, #2876D2) 45%, #e3e9f2);
-  box-shadow: 0 8px 22px -18px rgba(32, 43, 60, 0.5);
+  box-shadow: none;
 }
 
 .tenant-app-shell[data-app-theme="dark"] .portal-tile {
@@ -1702,7 +1705,7 @@ html[lang="en"] .report-surface table {
     min-width: 0;
     overflow: hidden;
     border: 1px solid #e2e8f0;
-    border-radius: 0.9rem;
+    border-radius: 0.25rem;
     background: #fff;
   }
 
@@ -1821,33 +1824,33 @@ html.app-standalone .mobile-tabbar {
 /* ------------------------------------------------------------------ */
 
 .type-kpi {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .type-page-title {
-  font-size: 1.375rem;
+  font-size: 1.125rem;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .type-section-title {
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
 }
 
 .type-card-title {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.45;
 }
 
 .type-body {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 400;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 html[lang="en"] .type-body {
@@ -1855,19 +1858,19 @@ html[lang="en"] .type-body {
 }
 
 .type-body-medium {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.5;
 }
 
 .type-meta {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 400;
   line-height: 1.45;
 }
 
 .type-caption {
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.35;
 }
@@ -1889,11 +1892,11 @@ html[lang="en"] .type-body {
   gap: 0.3rem;
   max-width: 100%;
   border: 1px solid transparent;
-  border-radius: 5px;
-  padding: 1px 0.5rem;
-  font-size: 0.75rem;
+  border-radius: 3px;
+  padding: 1px 0.4375rem;
+  font-size: 0.6875rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.45;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -2046,10 +2049,10 @@ html[lang="en"] .type-body {
   background-color: var(--app-surface-active);
 }
 
-/* Dialogs and overlay panels share the 10px dialog radius. */
+/* Dialogs and overlay panels use the classic flat 4px radius. */
 .tenant-app-shell [role="dialog"] > div,
 .waybill-print-dialog > div {
-  border-radius: 10px;
+  border-radius: 4px;
 }
 
 .app-skeleton {
@@ -2058,6 +2061,179 @@ html[lang="en"] .type-body {
 
 .tenant-app-shell[data-app-theme="dark"] .app-skeleton {
   background: #262d37;
+}
+
+/* ------------------------------------------------------------------ */
+/* Batch 09 — Classic Flat Admin UI (Bootstrap 3/4 admin templates)     */
+/* Flat surfaces, 1px borders, 2-4px radii, high data density.          */
+/* ------------------------------------------------------------------ */
+
+.tenant-app-shell {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.type-kpi {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.type-page-title,
+.tenant-app-shell main h1 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.type-section-title,
+.tenant-app-shell main h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.type-card-title,
+.tenant-app-shell main h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.type-body {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.type-body-medium {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.type-meta {
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.type-caption {
+  font-size: 0.6875rem;
+  line-height: 1.35;
+}
+
+/* Classic flat panels: hairline outline instead of elevation. */
+.tenant-app-shell main [class~="bg-white"][class*="rounded-"],
+.tenant-app-shell main [class~="bg-slate-50"][class*="rounded-"] {
+  box-shadow: inset 0 0 0 1px var(--color-border, #E2E8F0) !important;
+}
+
+.tenant-app-shell main .surface-card {
+  border: 1px solid var(--color-border, #E2E8F0);
+  border-radius: 0.25rem;
+  background-color: var(--color-bg-surface, #FFFFFF);
+  box-shadow: none;
+}
+
+.tenant-app-shell main .surface-card:hover {
+  border-color: var(--color-border-strong, #CBD5E1);
+}
+
+.tenant-app-shell[data-app-theme="dark"] main .surface-card:hover {
+  border-color: var(--app-border-strong);
+}
+
+/* Classic 4px maximum radius for panels and controls inside the app. */
+.tenant-app-shell main [class~="rounded-xl"],
+.tenant-app-shell main [class~="rounded-2xl"],
+.tenant-app-shell main [class~="rounded-3xl"] {
+  border-radius: 0.25rem;
+}
+
+/* Dense classic data grid. */
+.tenant-app-shell main table {
+  border-collapse: collapse;
+  font-size: 0.75rem;
+}
+
+.tenant-app-shell main table thead th {
+  padding: 0.4375rem 0.5rem;
+  background-color: var(--color-bg-subtle, #F1F5F9);
+  color: var(--color-text-secondary, #475569);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--color-border, #E2E8F0);
+}
+
+@media (min-width: 641px) {
+  .tenant-app-shell main table th,
+  .tenant-app-shell main table td {
+    padding: 0.375rem 0.5rem;
+    vertical-align: middle;
+  }
+
+  .tenant-app-shell main table thead th {
+    padding: 0.4375rem 0.5rem;
+  }
+}
+
+/* Classic sidebar: square rows, flat sections, nested sub-menu strip. */
+.app-sidebar-head {
+  height: 3rem;
+  padding: 0 0.75rem;
+  background-color: var(--app-surface-raised);
+  border-bottom: 1px solid var(--app-border);
+}
+
+.app-sidebar-nav {
+  padding: 0.375rem 0;
+}
+
+.app-nav-item,
+.app-nav-group {
+  gap: 0.5rem;
+  border-radius: 0;
+  padding: 0.4375rem 0.75rem;
+  font-size: 12.5px;
+}
+
+.app-nav-item.is-depth {
+  padding-block: 0.375rem;
+  padding-inline: 1.75rem 0.75rem;
+  font-size: 12px;
+}
+
+.app-nav-active-bar {
+  inset-block: 0;
+  border-radius: 0;
+}
+
+.app-nav-sub {
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  border-inline-start: 0;
+  border-top: 1px solid var(--app-nav-sub-border);
+  border-bottom: 1px solid var(--app-nav-sub-border);
+  background-color: var(--app-nav-sub-bg, var(--app-surface-raised));
+}
+
+/* Classic header: solid brand strip, no blur, no shadow. */
+.app-shell-header {
+  border-top: 3px solid var(--tenant-brand, #1E3A5F);
+  background-color: var(--app-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.app-account-menu {
+  border-radius: 0.1875rem;
+  box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.35);
+}
+
+.tenant-app-shell[data-app-theme="dark"] .app-account-menu {
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
 }
 
 @media (prefers-reduced-motion: reduce) {

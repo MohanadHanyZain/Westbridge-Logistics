@@ -70,7 +70,7 @@ export function PageLoader({
 /** Skeleton-safe loading row for bordered panels. */
 export function PanelLoader({label, className = ''}: {readonly label?: string; readonly className?: string}) {
   return (
-    <div className={`rounded-xl border border-slate-200 bg-white p-8 ${className}`}>
+    <div className={`rounded-[4px] border border-slate-200 bg-white p-6 ${className}`}>
       <LoadingState label={label} />
     </div>
   );
