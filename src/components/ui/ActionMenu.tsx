@@ -108,7 +108,7 @@ export function ActionMenu({
               role="menu"
               dir="rtl"
               style={{position: 'fixed', top: position.top, left: position.left, width: menuWidth, zIndex: 200}}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-[0_18px_45px_-18px_rgba(15,23,42,.55)]"
+              className="overflow-hidden rounded-[10px] border border-[#E2E8F0] bg-white py-1 shadow-[0_18px_45px_-18px_rgba(15,23,42,.55)]"
             >
               {items.map((item) => (
                 <button
@@ -120,10 +120,10 @@ export function ActionMenu({
                     setOpen(false);
                     item.onSelect();
                   }}
-                  className={`flex w-full items-center gap-2 px-3 py-2 text-right text-[12px] font-medium transition-colors disabled:opacity-40 ${
+                  className={`flex w-full items-center gap-2 px-3 py-2 text-right text-[13px] font-medium transition-colors disabled:opacity-40 ${
                     item.tone === 'danger'
-                      ? 'text-red-700 hover:bg-red-50'
-                      : 'text-slate-700 hover:bg-slate-50'
+                      ? 'text-[#7F1D1D] hover:bg-[#FEF2F2]'
+                      : 'text-[#334155] hover:bg-[#F1F5F9]'
                   }`}
                 >
                   {item.icon}

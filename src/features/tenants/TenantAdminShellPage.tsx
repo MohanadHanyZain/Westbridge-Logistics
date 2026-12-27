@@ -47,8 +47,11 @@ import {
   Map,
   MapPin,
   MapPinned,
+  ChevronLeft,
   Menu,
   MessagesSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Package,
   PackageCheck,
   PackagePlus,
@@ -120,10 +123,12 @@ function initials(name: string): string {
 function SidebarRow({
   item,
   depth = false,
+  collapsed = false,
   onNavigate,
 }: {
   readonly item: SidebarLink;
   readonly depth?: boolean;
+  readonly collapsed?: boolean;
   readonly onNavigate: () => void;
 }) {
   const Icon = item.icon;
@@ -132,13 +137,19 @@ function SidebarRow({
       to={item.to}
       end={item.end}
       onClick={onNavigate}
+      title={collapsed ? item.label : undefined}
+      aria-label={collapsed ? item.label : undefined}
       className={({isActive}) =>
         [
           'group relative flex items-center rounded-lg transition-colors duration-150',
-          depth ? 'px-2.5 py-1 text-[12px] leading-5' : 'gap-2.5 px-2.5 py-1.5 text-[12.5px] leading-5',
+          collapsed
+            ? 'h-9 justify-center px-0'
+            : depth
+              ? 'px-2.5 py-1 text-[12px] leading-5'
+              : 'gap-2.5 px-2.5 py-1.5 text-[12.5px] leading-5',
           isActive
-            ? 'font-bold text-[var(--tenant-brand)]'
-            : 'font-medium text-slate-600 hover:text-[var(--tenant-brand)]',
+            ? 'bg-[var(--color-primary-soft,#EEF3F8)] font-semibold text-[var(--color-primary,#1E3A5F)]'
+            : 'font-medium text-[var(--color-text-secondary,#475569)] hover:bg-[#F1F5F9] hover:text-[#0F172A]',
         ].join(' ')
       }
     >
@@ -146,19 +157,19 @@ function SidebarRow({
         <>
           <span
             aria-hidden="true"
-            className={`absolute inset-y-1 start-0 w-[2px] rounded-full bg-[var(--tenant-brand)] transition-opacity duration-150 ${
+            className={`absolute inset-y-1 start-0 w-[3px] rounded-full bg-[var(--color-primary,#1E3A5F)] transition-opacity duration-150 ${
               isActive ? 'opacity-100' : 'opacity-0'
             }`}
           />
-          {!depth ? (
+          {!depth || collapsed ? (
             <Icon
               strokeWidth={1.9}
               className={`h-[17px] w-[17px] shrink-0 transition-colors ${
-                isActive ? 'text-[var(--tenant-brand)]' : 'text-slate-400 group-hover:text-[var(--tenant-brand)]'
+                isActive ? 'text-[var(--color-primary,#1E3A5F)]' : 'text-[var(--color-text-muted,#64748B)] group-hover:text-[#0F172A]'
               }`}
             />
           ) : null}
-          <span className="truncate">{item.label}</span>
+          {!collapsed ? <span className="truncate">{item.label}</span> : null}
         </>
       )}
     </NavLink>
@@ -171,6 +182,9 @@ export function TenantAdminShellPage() {
   const navigate = useNavigate();
   const {memberships, profile, signOut} = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => typeof localStorage !== 'undefined' && localStorage.getItem('rakeez_sidebar_collapsed') === '1',
+  );
   const [accountOpen, setAccountOpen] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(() => getActiveSection(location.pathname));
   const [clientStorageEnabled, setClientStorageEnabled] = useState(false);
@@ -403,6 +417,18 @@ export function TenantAdminShellPage() {
   const toggleSection = (section: string) => {
     // Accordion behaviour: opening a section closes every other section.
     setOpenSection((current) => (current === section ? null : section));
+  };
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((current) => {
+      const next = !current;
+      try {
+        localStorage.setItem('rakeez_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // Storage can be blocked in private mode; the session state still works.
+      }
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -705,6 +731,43 @@ export function TenantAdminShellPage() {
         ];
 
   const roleLabel = isClientAccount ? 'بوابة العميل' : isCourierAccount ? 'بوابة المندوب' : 'لوحة الشركة';
+
+  // Breadcrumbs derived from the live navigation tree, so they always match routes.
+  const breadcrumbs = (() => {
+    const crumbs: {label: string; to?: string}[] = [{label: roleLabel, to: basePath}];
+    const relative = location.pathname.startsWith(basePath)
+      ? location.pathname.slice(basePath.length) || '/'
+      : '/';
+    type Candidate = {rel: string; group: string | null; label: string; to: string};
+    const candidates: Candidate[] = [];
+    for (const group of groups) {
+      for (const item of group.items) {
+        const rel = item.to.startsWith(basePath) ? item.to.slice(basePath.length) : item.to;
+        if (rel && !rel.includes(':')) {
+          candidates.push({rel, group: t(group.label), label: t(item.label), to: item.to});
+        }
+      }
+    }
+    candidates.push(
+      {rel: '/operations/transfers', group: t('العمليات اليومية'), label: t('النقل بين الفروع'), to: `${basePath}/operations/transfers`},
+      {rel: '/settings', group: null, label: t('الإعدادات'), to: `${basePath}/settings`},
+    );
+    let best: Candidate | null = null;
+    for (const candidate of candidates) {
+      if (relative === candidate.rel || relative.startsWith(`${candidate.rel}/`)) {
+        if (!best || candidate.rel.length > best.rel.length) best = candidate;
+      }
+    }
+    if (!best) return crumbs;
+    if (best.group) crumbs.push({label: best.group});
+    if (relative === best.rel) {
+      crumbs.push({label: best.label});
+    } else {
+      crumbs.push({label: best.label, to: best.to});
+      crumbs.push({label: t('التفاصيل')});
+    }
+    return crumbs;
+  })();
   const displayName = profile?.display_name?.trim() || activeMembership.username;
   const avatar = profile?.avatar_path ?? null;
 
@@ -714,30 +777,45 @@ export function TenantAdminShellPage() {
     ) : (
       <span
         className={`${size} flex shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white`}
-        style={{backgroundColor: 'var(--tenant-brand, #2876D2)'}}
+        style={{backgroundColor: 'var(--tenant-brand, #1E3A5F)'}}
       >
         {initials(displayName)}
       </span>
     );
 
-  const renderSidebar = (onNavigate: () => void) => (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
-      <div className="flex h-12 shrink-0 items-center border-b border-slate-200 px-4">
-        <Link to={basePath} className="flex min-w-0 items-center gap-2.5">
+  const renderSidebar = (onNavigate: () => void, collapsed = false) => (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--color-bg-surface,#FFFFFF)]">
+      <div
+        className={`flex h-14 shrink-0 items-center border-b border-[var(--color-border,#E2E8F0)] ${
+          collapsed ? 'justify-center px-2' : 'px-4'
+        }`}
+      >
+        <Link
+          to={basePath}
+          title={collapsed ? tenant.name : undefined}
+          aria-label={collapsed ? tenant.name : undefined}
+          className="flex min-w-0 items-center gap-2.5"
+        >
           {tenantBranding?.logo_path ? (
-            <img src={tenantBranding.logo_path} alt={tenant.name} className="h-8 w-auto max-w-24 object-contain" />
+            <img
+              src={tenantBranding.logo_path}
+              alt={tenant.name}
+              className={`${collapsed ? 'h-8 w-8' : 'h-8 w-auto max-w-24'} object-contain`}
+            />
           ) : (
             <span
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black text-white"
-              style={{backgroundColor: tenantBranding?.primary_color ?? '#2876D2'}}
+              style={{backgroundColor: 'var(--color-primary, #1E3A5F)'}}
             >
               {tenant.name.slice(0, 2).toUpperCase()}
             </span>
           )}
-          <span className="min-w-0">
-            <span className="block truncate text-[13.5px] font-bold text-slate-900">{tenant.name}</span>
-            <span className="block truncate text-[10px] font-semibold text-slate-400">{roleLabel}</span>
-          </span>
+          {!collapsed ? (
+            <span className="min-w-0">
+              <span className="block truncate text-[13.5px] font-semibold text-[var(--color-text-primary,#0F172A)]">{tenant.name}</span>
+              <span className="block truncate text-[11px] font-medium text-[var(--color-text-muted,#64748B)]">{roleLabel}</span>
+            </span>
+          ) : null}
         </Link>
       </div>
 
@@ -752,38 +830,60 @@ export function TenantAdminShellPage() {
         className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1"
       >
         <div className="space-y-0.5">
-          {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
+          {homeLink ? <SidebarRow item={homeLink} collapsed={collapsed} onNavigate={onNavigate} /> : null}
 
           {groups.map((group) => {
-            const isOpen = openSection === group.id;
+            const isOpen = !collapsed && openSection === group.id;
             const GroupIcon = group.icon;
+            const groupLabel = t(group.label);
             return (
               <div key={group.id} className="app-sidebar-group">
                 <button
                   type="button"
                   aria-expanded={isOpen}
-                  onClick={() => toggleSection(group.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold leading-5 transition-colors ${
-                    isOpen ? 'text-slate-800' : 'text-slate-500'
-                  } hover:text-[var(--tenant-brand)]`}
+                  title={collapsed ? groupLabel : undefined}
+                  aria-label={collapsed ? groupLabel : undefined}
+                  onClick={() => {
+                    if (collapsed) {
+                      setSidebarCollapsed(false);
+                      setOpenSection(group.id);
+                    } else {
+                      toggleSection(group.id);
+                    }
+                  }}
+                  className={`flex w-full items-center rounded-lg text-[13px] font-medium leading-5 transition-colors ${
+                    collapsed
+                      ? 'h-9 justify-center px-0'
+                      : 'justify-between gap-2 px-2.5 py-1.5'
+                  } ${
+                    isOpen
+                      ? 'bg-[var(--color-primary-soft,#EEF3F8)] font-semibold text-[var(--color-primary,#1E3A5F)]'
+                      : 'text-[var(--color-text-secondary,#475569)] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
+                  }`}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
                     <GroupIcon
                       strokeWidth={1.9}
-                      className={`h-4 w-4 shrink-0 ${isOpen ? 'text-[var(--tenant-brand)]' : 'text-slate-400'}`}
+                      className={`h-[17px] w-[17px] shrink-0 ${
+                        isOpen
+                          ? 'text-[var(--color-primary,#1E3A5F)]'
+                          : 'text-[var(--color-text-muted,#64748B)]'
+                      }`}
                     />
-                    <span className="truncate">{t(group.label)}</span>
+                    {!collapsed ? <span className="truncate">{groupLabel}</span> : null}
                   </span>
-                  <ChevronDown
-                    strokeWidth={2}
-                    className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-[var(--tenant-brand)]' : ''
-                    }`}
-                  />
+                  {!collapsed ? (
+                    <ChevronDown
+                      strokeWidth={2}
+                      className={`h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted,#64748B)] transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-[var(--color-primary,#1E3A5F)]' : ''
+                      }`}
+                    />
+                  ) : null}
                 </button>
 
                 {isOpen ? (
-                  <div className="ms-2 space-y-px border-s border-slate-200/80 ps-2">
+                  <div className="ms-2 space-y-px border-s border-[var(--color-border,#E2E8F0)] ps-2">
                     {group.items.map((item) => (
                       <SidebarRow
                         key={`${group.id}-${item.to}-${item.label}`}
@@ -806,6 +906,7 @@ export function TenantAdminShellPage() {
                 icon: ArrowLeftRight,
                 end: true,
               }}
+              collapsed={collapsed}
               onNavigate={onNavigate}
             />
           ) : null}
@@ -818,12 +919,33 @@ export function TenantAdminShellPage() {
                 icon: Settings,
                 end: true,
               }}
+              collapsed={collapsed}
               onNavigate={onNavigate}
             />
           </div>
         </div>
       </nav>
 
+      <div className="hidden shrink-0 border-t border-[var(--color-border,#E2E8F0)] p-2 lg:block">
+        <button
+          type="button"
+          onClick={toggleSidebarCollapsed}
+          title={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
+          aria-label={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
+          className={`flex h-9 w-full items-center rounded-lg text-[13px] font-medium text-[var(--color-text-secondary,#475569)] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] ${
+            collapsed ? 'justify-center px-0' : 'gap-2 px-2.5'
+          }`}
+        >
+          {collapsed ? (
+            <PanelLeftOpen strokeWidth={1.9} className="h-[17px] w-[17px]" />
+          ) : (
+            <>
+              <PanelLeftClose strokeWidth={1.9} className="h-[17px] w-[17px]" />
+              <span>طي القائمة</span>
+            </>
+          )}
+        </button>
+      </div>
     </div>
   );
 
@@ -881,13 +1003,17 @@ export function TenantAdminShellPage() {
         data-app-theme={theme}
         className="tenant-app-shell flex min-h-screen text-slate-900"
       >
-        <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-l border-slate-200 bg-white shadow-[1px_0_0_rgba(15,23,42,.04)] lg:block print:hidden">
-          {renderSidebar(() => setSidebarOpen(false))}
+        <aside
+          className={`sticky top-0 hidden h-screen shrink-0 overflow-hidden border-s border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] transition-[width] duration-200 lg:block print:hidden ${
+            sidebarCollapsed ? 'w-[68px]' : 'w-[260px]'
+          }`}
+        >
+          {renderSidebar(() => setSidebarOpen(false), sidebarCollapsed)}
         </aside>
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="w-[280px] border-l border-slate-200 bg-white shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
+            <div className="w-[280px] shrink-0 border-s border-[var(--color-border,#E2E8F0)] bg-white shadow-xl">{renderSidebar(() => setSidebarOpen(false), false)}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"
@@ -1001,7 +1127,29 @@ export function TenantAdminShellPage() {
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
+          <nav aria-label="مسار التنقل" className="border-b border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] print:hidden">
+            <ol className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 overflow-x-auto px-4 py-2 text-[12px] text-[var(--color-text-muted,#64748B)] sm:px-5 lg:px-6">
+              {breadcrumbs.map((crumb, index) => {
+                const isLast = index === breadcrumbs.length - 1;
+                return (
+                  <li key={`${crumb.label}-${index}`} className="inline-flex shrink-0 items-center gap-1.5">
+                    {index > 0 ? <ChevronLeft className="h-3 w-3 text-slate-400" aria-hidden="true" /> : null}
+                    {crumb.to && !isLast ? (
+                      <Link to={crumb.to} className="font-medium hover:text-[var(--color-primary,#1E3A5F)] hover:underline">
+                        {crumb.label}
+                      </Link>
+                    ) : (
+                      <span aria-current={isLast ? 'page' : undefined} className={isLast ? 'font-semibold text-[var(--color-text-primary,#0F172A)]' : 'font-medium'}>
+                        {crumb.label}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-5 sm:py-6 lg:px-6">
             <Outlet />
           </main>
 

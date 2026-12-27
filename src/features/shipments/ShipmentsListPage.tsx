@@ -36,6 +36,8 @@ import {
 import {downloadCsvFile} from '@/features/reports/exportUtils';
 import {recordExportJob} from '@/features/reports/reportsService';
 import {WaybillPrintModal} from '@/features/reports/WaybillPrintModal';
+import {ShipmentStatusBadge} from '@/components/ui/StatusBadge';
+import {PageHeader} from '@/components/ui/PageHeader';
 import type {PrintableWaybillItem} from '@/types/reports';
 import {
   Barcode,
@@ -80,16 +82,6 @@ const PRESET_TITLES: Record<ShipmentListPreset, {title: string; subtitle: string
     subtitle: 'إدارة أرقام الباركود غير القابلة للتخمين وروابط التتبع العام لكل شحنة.',
   },
 };
-
-function getStatusAccentClass(status: ShipmentOperationalStatus): string {
-  if (status === 'delivered') return 'text-emerald-700';
-  if (status === 'partially_delivered') return 'text-amber-700';
-  if (status === 'delivery_failed' || status === 'return_to_sender' || status === 'returned' || status === 'cancelled') {
-    return 'text-red-700';
-  }
-  if (status === 'out_for_delivery' || status === 'in_warehouse') return 'text-sky-700';
-  return 'text-slate-700';
-}
 
 export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
   const {tenant, boundClientId, can} = useTenantWorkspace();
@@ -361,13 +353,8 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-slate-900">{meta.title}</h1>
-          <p className="mt-1 text-sm text-slate-600">{meta.subtitle}</p>
-        </div>
+      <PageHeader title={meta.title} description={meta.subtitle} actions={<>
 
-        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={targetShipments.length === 0}
@@ -407,8 +394,7 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
               إنشاء شحنة جديدة
             </Link>
           )}
-        </div>
-      </div>
+      </>} />
 
       {/* Quick Preset Navigation Bar */}
       <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5">
@@ -741,9 +727,12 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                   </label>
                 </div>
 
-                <p className={`mt-2 text-xs font-semibold ${getStatusAccentClass(shp.operational_status)}`}>
-                  {SHIPMENT_STATUS_LABELS[shp.operational_status]}
-                  <span className="font-normal text-slate-500"> · {branchNameMap.get(shp.current_branch_id) ?? '—'}</span>
+                <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+                  <ShipmentStatusBadge
+                    status={shp.operational_status}
+                    label={SHIPMENT_STATUS_LABELS[shp.operational_status]}
+                  />
+                  <span className="font-normal text-slate-500">· {branchNameMap.get(shp.current_branch_id) ?? '—'}</span>
                 </p>
 
                 <dl className="mt-3 space-y-1.5 border-t border-slate-200 pt-3 text-xs">
@@ -982,9 +971,10 @@ export function ShipmentsListPage({preset = 'all'}: ShipmentsListPageProps) {
                     </td>
 
                     <td data-label="الحالة" className="px-2 py-3 align-top">
-                      <span className={`break-words font-semibold ${getStatusAccentClass(shp.operational_status)}`}>
-                        {SHIPMENT_STATUS_LABELS[shp.operational_status]}
-                      </span>
+                      <ShipmentStatusBadge
+                        status={shp.operational_status}
+                        label={SHIPMENT_STATUS_LABELS[shp.operational_status]}
+                      />
                       <div className="mt-0.5 break-words text-[11px] text-slate-500">
                         {branchNameMap.get(shp.current_branch_id) ?? '—'}
                       </div>

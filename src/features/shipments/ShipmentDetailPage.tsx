@@ -1,4 +1,5 @@
 import {LoadingState} from '@/components/ui/LoadingState';
+import {ShipmentStatusBadge} from '@/components/ui/StatusBadge';
 import {CompanyLetterhead} from '@/components/common/CompanyLetterhead';
 import {useCallback, useEffect, useMemo, useState, type FormEvent} from 'react';
 import {Link, useParams} from 'react-router-dom';
@@ -495,9 +496,10 @@ export function ShipmentDetailPage() {
 
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="font-mono-tabular text-2xl font-bold text-slate-900">{shp.shipment_number}</h1>
-            <span className="text-sm font-semibold text-slate-700">
-              {SHIPMENT_STATUS_LABELS[shp.operational_status]}
-            </span>
+            <ShipmentStatusBadge
+              status={shp.operational_status}
+              label={SHIPMENT_STATUS_LABELS[shp.operational_status]}
+            />
           </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">

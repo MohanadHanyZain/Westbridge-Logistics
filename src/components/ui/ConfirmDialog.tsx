@@ -1,4 +1,6 @@
+import {useEffect} from 'react';
 import {AlertTriangle} from 'lucide-react';
+import {BrandSpinner} from '@/components/ui/LoadingState';
 
 interface ConfirmDialogProps {
   readonly open: boolean;
@@ -21,6 +23,15 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !busy) onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, busy, onCancel]);
+
   if (!open) {
     return null;
   }
@@ -30,25 +41,27 @@ export function ConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 px-4 backdrop-blur-[2px]"
     >
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6">
+      <div className="w-full max-w-md rounded-[10px] border border-[#E2E8F0] bg-white p-6 shadow-[0_24px_60px_-24px_rgba(15,23,42,.45)]">
         <div className="flex items-start gap-3">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-          <div>
-            <h2 id="confirm-dialog-title" className="text-base font-semibold text-slate-900">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFFBEB] text-[#B45309]">
+            <AlertTriangle className="h-4.5 w-4.5" strokeWidth={1.9} />
+          </span>
+          <div className="min-w-0">
+            <h2 id="confirm-dialog-title" className="type-card-title text-[#0F172A]">
               {title}
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{description}</p>
+            <p className="type-meta mt-1.5 text-[#475569]">{description}</p>
           </div>
         </div>
 
-        <div className="mt-6 flex items-center justify-end gap-3">
+        <div className="mt-6 flex items-center justify-end gap-2">
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="h-9 rounded-md border border-[#CBD5E1] bg-white px-4 text-[13px] font-medium text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] disabled:opacity-60"
           >
             {cancelLabel}
           </button>
@@ -56,9 +69,10 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-2 rounded-md bg-[#1E3A5F] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#162C49] active:bg-[#0F1F35] disabled:opacity-60"
           >
-            {busy ? 'جاري التنفيذ...' : confirmLabel}
+            {busy ? <BrandSpinner size="sm" className="app-spinner-on-brand" /> : null}
+            {busy ? 'جارٍ التنفيذ...' : confirmLabel}
           </button>
         </div>
       </div>

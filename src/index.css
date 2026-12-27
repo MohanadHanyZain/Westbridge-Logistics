@@ -1,7 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "tailwindcss";
 
-/* Smaller corner radii everywhere: the product uses tighter, sharper cards. */
+/* Design tokens: classic enterprise minimal (Batch 04 - Typography & Colors). */
 @theme {
   --radius-sm: 0.125rem;
   --radius-md: 0.25rem;
@@ -9,6 +9,32 @@
   --radius-xl: 0.5rem;
   --radius-2xl: 0.625rem;
   --radius-3xl: 0.75rem;
+
+  /* Brand and surfaces */
+  --color-primary: #1E3A5F;
+  --color-primary-hover: #162C49;
+  --color-primary-active: #0F1F35;
+  --color-primary-soft: #EEF3F8;
+  --color-secondary: #475569;
+  --color-secondary-hover: #334155;
+  --color-secondary-soft: #F1F5F9;
+  --color-accent: #0F766E;
+  --color-accent-soft: #F0FDFA;
+  --color-bg-app: #F8FAFC;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-subtle: #F1F5F9;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+  --color-focus-ring: #2563EB;
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748B;
+  --color-text-disabled: #94A3B8;
+
+  /* Typography */
+  --font-arabic: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-latin: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 @layer base {
@@ -31,15 +57,15 @@
     --tenant-brand-dark: #174A9C;
     --tenant-brand-soft: #E8F1FC;
     --tenant-brand-contrast: #ffffff;
-    --font-display: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
-    --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, sans-serif;
-    --font-mono: "IBM Plex Sans", "IBM Plex Sans Arabic", ui-monospace, monospace;
+    --font-display: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+    --font-sans: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
     --font-report: Tahoma, Arial, sans-serif;
   }
 
   html[lang="en"] {
-    --font-display: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
-    --font-sans: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+    --font-display: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
+    --font-sans: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
   }
 
   html {
@@ -54,9 +80,11 @@
   }
 
   body {
-    background-color: #F3F6FA;
-    color: var(--app-ink);
+    background-color: var(--color-bg-app, #F8FAFC);
+    color: var(--color-text-primary, #0F172A);
     font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.6;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
@@ -72,14 +100,24 @@
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select,
   textarea {
-    min-height: 2.75rem;
-    border: 1px solid rgba(15, 23, 42, 0.14);
-    border-radius: 0.5rem;
-    background-color: #f4f6f9;
-    padding: 0.68rem 0.85rem;
-    color: #1f2937;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    min-height: 2.5rem;
+    border: 1px solid var(--color-border-strong, #CBD5E1);
+    border-radius: 0.375rem;
+    background-color: var(--color-bg-surface, #FFFFFF);
+    padding: 0.55rem 0.75rem;
+    color: var(--color-text-primary, #0F172A);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  }
+
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    color: var(--color-text-disabled, #94A3B8);
+    background-color: var(--color-bg-subtle, #F1F5F9);
+    cursor: not-allowed;
   }
 
   input[type="file"] {
@@ -92,16 +130,21 @@
 
   input::placeholder,
   textarea::placeholder {
-    color: #8a929f;
+    color: var(--color-text-muted, #64748B);
   }
 
   input:focus,
   select:focus,
   textarea:focus {
-    border-color: var(--tenant-brand, #2876D2);
-    background-color: #ffffff;
+    border-color: var(--color-focus-ring, #2563EB);
+    background-color: var(--color-bg-surface, #FFFFFF);
     outline: none;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tenant-brand, #2876D2) 15%, transparent), 0 1px 2px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex], [role="button"]):focus-visible {
+    outline: 2px solid var(--color-focus-ring, #2563EB);
+    outline-offset: 2px;
   }
 
   button, [role="button"], a {
@@ -216,11 +259,11 @@
   --app-border: #232a33;
   --app-text: #f3f4f6;
   --app-text-muted: #c3cad4;
-  --tenant-brand: #2876D2;
-  --tenant-brand-dark: #174A9C;
-  --tenant-brand-soft: #E8F1FC;
+  --tenant-brand: #1E3A5F;
+  --tenant-brand-dark: #162C49;
+  --tenant-brand-soft: #EEF3F8;
   --tenant-brand-contrast: #ffffff;
-  --tenant-accent: #20B9B0;
+  --tenant-accent: #0F766E;
   background-color: var(--app-canvas) !important;
   color: var(--app-text);
 }
@@ -613,14 +656,14 @@ html[dir="ltr"] .mr-auto {
 
 .field {
   width: 100%;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  border-radius: 0.7rem;
-  background: #f4f6f9 !important;
-  padding: 0.68rem 0.85rem;
-  color: #334155;
-  font-size: 0.8rem;
+  border: 1px solid var(--color-border-strong, #CBD5E1);
+  border-radius: 0.375rem;
+  background: #FFFFFF !important;
+  padding: 0.55rem 0.75rem;
+  color: var(--color-text-primary, #0F172A);
+  font-size: 0.875rem;
   outline: none;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .store-label {
@@ -654,19 +697,19 @@ html[dir="ltr"] .mr-auto {
 
 .tenant-app-shell,
 .tenant-app-shell[data-app-theme="light"] {
-  --tenant-brand: #2876D2;
-  --tenant-brand-dark: #174A9C;
-  --tenant-brand-soft: #E8F1FC;
+  --tenant-brand: var(--color-primary, #1E3A5F);
+  --tenant-brand-dark: var(--color-primary-hover, #162C49);
+  --tenant-brand-soft: var(--color-primary-soft, #EEF3F8);
   --tenant-brand-contrast: #ffffff;
-  --tenant-accent: #20B9B0;
-  --app-canvas: #F3F6FA;
-  --app-surface: #ffffff;
-  --app-surface-raised: #F8FAFC;
-  --app-border: #E2E8F0;
-  --app-ink: #2E3D52;
-  --app-text: #2E3D52;
-  --app-text-muted: #475569;
-  --app-field: #F7F9FC;
+  --tenant-accent: var(--color-accent, #0F766E);
+  --app-canvas: var(--color-bg-app, #F8FAFC);
+  --app-surface: var(--color-bg-surface, #FFFFFF);
+  --app-surface-raised: var(--color-bg-subtle, #F1F5F9);
+  --app-border: var(--color-border, #E2E8F0);
+  --app-ink: var(--color-text-primary, #0F172A);
+  --app-text: var(--color-text-primary, #0F172A);
+  --app-text-muted: var(--color-text-secondary, #475569);
+  --app-field: var(--color-bg-subtle, #F1F5F9);
   background-color: var(--app-canvas);
   color: var(--app-text);
 }
@@ -867,7 +910,7 @@ html[dir="ltr"] .mr-auto {
 }
 
 .tenant-app-shell {
-  --app-canvas: color-mix(in srgb, var(--tenant-brand) 3%, #f3f6fa);
+  --app-canvas: var(--color-bg-app, #F8FAFC);
 }
 
 .tenant-app-shell[data-app-theme="dark"] .brand-card {
@@ -1244,4 +1287,259 @@ html.app-standalone .tenant-app-shell main {
 
 html.app-standalone .mobile-tabbar {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ------------------------------------------------------------------ */
+/* Batch 04: typography scale, semantic badges, focus and scrollbars   */
+/* ------------------------------------------------------------------ */
+
+.type-kpi {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.type-page-title {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.type-section-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.type-card-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.type-body {
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+html[lang="en"] .type-body {
+  line-height: 1.5;
+}
+
+.type-body-medium {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.type-meta {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.type-caption {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.type-kpi,
+.type-page-title,
+.type-section-title,
+.type-card-title,
+.type-meta,
+.type-caption,
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Semantic status badge: exact palette from the UI/UX specification. */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 1px 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-badge[data-tone="neutral"] {
+  --sb-icon: #64748B;
+  border-color: #E2E8F0;
+  background: #F8FAFC;
+  color: #334155;
+}
+
+.status-badge[data-tone="info"] {
+  --sb-icon: #1D4ED8;
+  border-color: #BFDBFE;
+  background: #EFF6FF;
+  color: #1E3A8A;
+}
+
+.status-badge[data-tone="success"] {
+  --sb-icon: #15803D;
+  border-color: #BBF7D0;
+  background: #F0FDF4;
+  color: #14532D;
+}
+
+.status-badge[data-tone="warning"] {
+  --sb-icon: #B45309;
+  border-color: #FDE68A;
+  background: #FFFBEB;
+  color: #78350F;
+}
+
+.status-badge[data-tone="danger"] {
+  --sb-icon: #B91C1C;
+  border-color: #FECACA;
+  background: #FEF2F2;
+  color: #7F1D1D;
+}
+
+.status-badge svg {
+  flex: none;
+  color: var(--sb-icon);
+}
+
+.status-badge-emphasized {
+  border-color: #93C5FD;
+}
+
+.status-badge-dark-neutral {
+  color: #334155;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .status-badge[data-tone="neutral"] {
+  border-color: #334155;
+  background: #1b222c;
+  color: #cbd5e1;
+  --sb-icon: #94A3B8;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .status-badge[data-tone="info"] {
+  border-color: #1e40af;
+  background: rgba(29, 78, 216, 0.18);
+  color: #bfdbfe;
+  --sb-icon: #93c5fd;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .status-badge[data-tone="success"] {
+  border-color: #166534;
+  background: rgba(21, 128, 61, 0.18);
+  color: #bbf7d0;
+  --sb-icon: #86efac;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .status-badge[data-tone="warning"] {
+  border-color: #92400e;
+  background: rgba(180, 83, 9, 0.18);
+  color: #fde68a;
+  --sb-icon: #fcd34d;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .status-badge[data-tone="danger"] {
+  border-color: #991b1b;
+  background: rgba(185, 28, 28, 0.18);
+  color: #fecaca;
+  --sb-icon: #fca5a5;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .status-badge-dark-neutral {
+  color: #e2e8f0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Unified module presentation (all screens inside the app shell)       */
+/* ------------------------------------------------------------------ */
+
+.tenant-app-shell main h1 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.tenant-app-shell main h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.tenant-app-shell main h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.tenant-app-shell main table {
+  font-size: 0.8125rem;
+}
+
+.tenant-app-shell main table thead th {
+  background-color: var(--color-bg-subtle, #F1F5F9);
+  color: var(--color-text-secondary, #475569);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.tenant-app-shell main table th,
+.tenant-app-shell main table td {
+  border-color: var(--color-border, #E2E8F0);
+}
+
+.tenant-app-shell main table tbody tr:hover {
+  background-color: #F8FAFC;
+}
+
+.tenant-app-shell main .bg-slate-900:active {
+  background-color: var(--color-primary-active, #0F1F35) !important;
+}
+
+.tenant-app-shell[data-app-theme="dark"] main table thead th {
+  background-color: var(--app-surface-raised, #171b21) !important;
+  color: var(--app-text-muted, #c3cad4);
+  border-color: var(--app-border, #232a33);
+}
+
+.tenant-app-shell[data-app-theme="dark"] main table th,
+.tenant-app-shell[data-app-theme="dark"] main table td {
+  border-color: var(--app-border, #232a33);
+}
+
+.tenant-app-shell[data-app-theme="dark"] main table tbody tr:hover {
+  background-color: #1b222c;
+}
+
+/* Dialogs and overlay panels share the 10px dialog radius. */
+.tenant-app-shell [role="dialog"] > div,
+.waybill-print-dialog > div {
+  border-radius: 10px;
+}
+
+.app-skeleton {
+  background: #E2E8F0;
+}
+
+.tenant-app-shell[data-app-theme="dark"] .app-skeleton {
+  background: #262d37;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

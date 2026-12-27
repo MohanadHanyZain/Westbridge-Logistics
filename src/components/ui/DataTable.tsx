@@ -48,11 +48,11 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
       <div className="safe-mobile-table overflow-x-auto">
-        <table data-responsive-table="true" className="w-full border-collapse text-right text-sm">
+        <table data-responsive-table="true" className="w-full border-collapse text-right text-[13px]">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-500">
+            <tr className="border-b border-[#E2E8F0] bg-[#F1F5F9] text-[13px] font-medium text-[#475569]">
               {columns.map((col) => (
                 <th key={col.key} className={`px-4 py-3 font-medium ${col.className ?? ''}`}>
                   {col.header}
@@ -60,7 +60,7 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#E2E8F0]">
             {loading ? (
             <>
               {[0, 1, 2, 3, 4].map((row) => (

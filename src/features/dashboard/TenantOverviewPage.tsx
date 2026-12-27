@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import {Skeleton} from '@/components/ui/Skeleton';
 import {DistributionDonut, type DonutSlice} from '@/components/ui/DistributionDonut';
+import {ShipmentStatusBadge} from '@/components/ui/StatusBadge';
 
 const SLICE_COLORS = {
   pickup: 'var(--donut-pickup)',
@@ -532,7 +533,10 @@ function StaffTenantOverviewInner() {
                           {format(shipment.total_shipping_fee)}
                         </td>
                         <td data-label="الحالة" className="px-3 py-2.5">
-                          {SHIPMENT_STATUS_LABELS[shipment.operational_status]}
+                          <ShipmentStatusBadge
+                            status={shipment.operational_status}
+                            label={SHIPMENT_STATUS_LABELS[shipment.operational_status]}
+                          />
                         </td>
                       </tr>
                     ))

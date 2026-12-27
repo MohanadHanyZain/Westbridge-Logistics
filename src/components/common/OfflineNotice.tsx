@@ -29,22 +29,22 @@ export function OfflineNotice() {
       aria-modal="true"
       aria-labelledby="offline-title"
       dir="rtl"
-      className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[300] flex items-center justify-center bg-[#0F172A]/55 p-4 backdrop-blur-[2px]"
     >
-      <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-600">
-          <WifiOff className="h-7 w-7" aria-hidden="true" />
+      <div className="w-full max-w-sm rounded-[10px] border border-[#FECACA] bg-white p-6 text-center shadow-[0_24px_60px_-24px_rgba(15,23,42,.5)]">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FEF2F2] text-[#B91C1C]">
+          <WifiOff className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
         </span>
-        <h2 id="offline-title" className="mt-4 text-base font-extrabold text-slate-900">
+        <h2 id="offline-title" className="type-section-title mt-4 text-[#7F1D1D]">
           لا يوجد اتصال بالإنترنت
         </h2>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
+        <p className="type-body mt-2 text-[#475569]">
           تحقق من الشبكة ثم أعد تحميل الصفحة للمتابعة.
         </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--tenant-brand,#2876D2)] px-4 py-3 text-sm font-bold text-white hover:brightness-95"
+          className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#1E3A5F] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#162C49] active:bg-[#0F1F35]"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           إعادة تحميل
