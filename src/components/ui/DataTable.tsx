@@ -41,20 +41,20 @@ export function DataTable<T>({
 
   if (error) {
     return (
-      <div role="alert" className="rounded-[4px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+      <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
         {error}
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-[4px] border border-[#E2E8F0] bg-white">
+    <div className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white">
       <div className="safe-mobile-table overflow-x-auto">
-        <table data-responsive-table="true" className="w-full border-collapse text-right text-[12px]">
+        <table data-responsive-table="true" className="w-full border-collapse text-right text-[13px]">
           <thead>
-            <tr className="border-b border-[#E2E8F0] bg-[#F1F5F9] text-[11px] font-semibold text-[#475569]">
+            <tr className="border-b border-[#E2E8F0] bg-[#F1F5F9] text-[13px] font-medium text-[#475569]">
               {columns.map((col) => (
-                <th key={col.key} className={`px-3 py-2 font-semibold ${col.className ?? ''}`}>
+                <th key={col.key} className={`px-4 py-3 font-medium ${col.className ?? ''}`}>
                   {col.header}
                 </th>
               ))}
@@ -66,7 +66,7 @@ export function DataTable<T>({
               {[0, 1, 2, 3, 4].map((row) => (
                 <tr key={row}>
                   {columns.map((col) => (
-                    <td key={col.key} className="px-3 py-2.5">
+                    <td key={col.key} className="px-4 py-4">
                       <Skeleton className="h-4 w-full max-w-40" />
                     </td>
                   ))}
@@ -83,7 +83,7 @@ export function DataTable<T>({
               pagedRows.map((row) => (
                 <tr key={rowKey(row)} className="hover:bg-slate-50/70">
                   {columns.map((col) => (
-                    <td key={col.key} data-label={col.header} className={`px-3 py-2 ${col.className ?? ''}`}>
+                    <td key={col.key} data-label={col.header} className={`px-4 py-3 ${col.className ?? ''}`}>
                       {col.render(row)}
                     </td>
                   ))}
@@ -95,7 +95,7 @@ export function DataTable<T>({
       </div>
 
       {!loading && rows.length > pageSize && (
-        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/50 px-3 py-1.5 text-[11px] text-slate-600">
+        <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-600">
           <span className="font-mono-tabular">
             صفحة {safePage} من {totalPages} · إجمالي {rows.length} سجل
           </span>

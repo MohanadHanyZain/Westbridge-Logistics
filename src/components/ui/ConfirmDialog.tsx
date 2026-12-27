@@ -41,12 +41,12 @@ export function ConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/45 px-4 backdrop-blur-[2px]"
     >
-      <div className="w-full max-w-md rounded-[4px] border border-[#E2E8F0] bg-white p-5 shadow-[0_12px_28px_-14px_rgba(15,23,42,.45)]">
+      <div className="w-full max-w-md rounded-[10px] border border-[#E2E8F0] bg-white p-6 shadow-[0_24px_60px_-24px_rgba(15,23,42,.45)]">
         <div className="flex items-start gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] bg-[#FFFBEB] text-[#B45309]">
-            <AlertTriangle className="h-4 w-4" strokeWidth={1.9} />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FFFBEB] text-[#B45309]">
+            <AlertTriangle className="h-4.5 w-4.5" strokeWidth={1.9} />
           </span>
           <div className="min-w-0">
             <h2 id="confirm-dialog-title" className="type-card-title text-[#0F172A]">
@@ -56,12 +56,12 @@ export function ConfirmDialog({
           </div>
         </div>
 
-        <div className="mt-5 flex items-center justify-end gap-1.5">
+        <div className="mt-6 flex items-center justify-end gap-2">
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="h-8 rounded-[3px] border border-[#CBD5E1] bg-white px-3 text-xs font-medium text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] disabled:opacity-60"
+            className="h-9 rounded-md border border-[#CBD5E1] bg-white px-4 text-[13px] font-medium text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] disabled:opacity-60"
           >
             {cancelLabel}
           </button>
@@ -69,7 +69,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[3px] bg-[#1E3A5F] px-3 text-xs font-medium text-white transition-colors hover:bg-[#162C49] active:bg-[#0F1F35] disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-2 rounded-md bg-[#1E3A5F] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#162C49] active:bg-[#0F1F35] disabled:opacity-60"
           >
             {busy ? <BrandSpinner size="sm" className="app-spinner-on-brand" /> : null}
             {busy ? 'جارٍ التنفيذ...' : confirmLabel}
