@@ -131,7 +131,7 @@ export function ActionMenu({
                 </button>
               ))}
             </div>,
-            document.body,
+            document.querySelector('.tenant-app-shell') ?? document.body,
           )
         : null}
     </>

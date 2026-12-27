@@ -50,8 +50,6 @@ import {
   ChevronLeft,
   Menu,
   MessagesSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
   Package,
   PackageCheck,
   PackagePlus,
@@ -123,12 +121,10 @@ function initials(name: string): string {
 function SidebarRow({
   item,
   depth = false,
-  collapsed = false,
   onNavigate,
 }: {
   readonly item: SidebarLink;
   readonly depth?: boolean;
-  readonly collapsed?: boolean;
   readonly onNavigate: () => void;
 }) {
   const Icon = item.icon;
@@ -137,41 +133,11 @@ function SidebarRow({
       to={item.to}
       end={item.end}
       onClick={onNavigate}
-      title={collapsed ? item.label : undefined}
-      aria-label={collapsed ? item.label : undefined}
-      className={({isActive}) =>
-        [
-          'group relative flex items-center rounded-lg transition-colors duration-150',
-          collapsed
-            ? 'h-9 justify-center px-0'
-            : depth
-              ? 'px-2.5 py-1 text-[12px] leading-5'
-              : 'gap-2.5 px-2.5 py-1.5 text-[12.5px] leading-5',
-          isActive
-            ? 'bg-[var(--color-primary-soft,#EEF3F8)] font-semibold text-[var(--color-primary,#1E3A5F)]'
-            : 'font-medium text-[var(--color-text-secondary,#475569)] hover:bg-[#F1F5F9] hover:text-[#0F172A]',
-        ].join(' ')
-      }
+      className={depth ? 'app-nav-item is-depth' : 'app-nav-item'}
     >
-      {({isActive}) => (
-        <>
-          <span
-            aria-hidden="true"
-            className={`absolute inset-y-1 start-0 w-[3px] rounded-full bg-[var(--color-primary,#1E3A5F)] transition-opacity duration-150 ${
-              isActive ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-          {!depth || collapsed ? (
-            <Icon
-              strokeWidth={1.9}
-              className={`h-[17px] w-[17px] shrink-0 transition-colors ${
-                isActive ? 'text-[var(--color-primary,#1E3A5F)]' : 'text-[var(--color-text-muted,#64748B)] group-hover:text-[#0F172A]'
-              }`}
-            />
-          ) : null}
-          {!collapsed ? <span className="truncate">{item.label}</span> : null}
-        </>
-      )}
+      <span aria-hidden="true" className="app-nav-active-bar" />
+      <Icon strokeWidth={1.9} className="app-nav-icon" />
+      <span className="truncate">{item.label}</span>
     </NavLink>
   );
 }
@@ -182,9 +148,6 @@ export function TenantAdminShellPage() {
   const navigate = useNavigate();
   const {memberships, profile, signOut} = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(
-    () => typeof localStorage !== 'undefined' && localStorage.getItem('rakeez_sidebar_collapsed') === '1',
-  );
   const [accountOpen, setAccountOpen] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(() => getActiveSection(location.pathname));
   const [clientStorageEnabled, setClientStorageEnabled] = useState(false);
@@ -417,18 +380,6 @@ export function TenantAdminShellPage() {
   const toggleSection = (section: string) => {
     // Accordion behaviour: opening a section closes every other section.
     setOpenSection((current) => (current === section ? null : section));
-  };
-
-  const toggleSidebarCollapsed = () => {
-    setSidebarCollapsed((current) => {
-      const next = !current;
-      try {
-        localStorage.setItem('rakeez_sidebar_collapsed', next ? '1' : '0');
-      } catch {
-        // Storage can be blocked in private mode; the session state still works.
-      }
-      return next;
-    });
   };
 
   useEffect(() => {
@@ -783,39 +734,28 @@ export function TenantAdminShellPage() {
       </span>
     );
 
-  const renderSidebar = (onNavigate: () => void, collapsed = false) => (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--color-bg-surface,#FFFFFF)]">
-      <div
-        className={`flex h-14 shrink-0 items-center border-b border-[var(--color-border,#E2E8F0)] ${
-          collapsed ? 'justify-center px-2' : 'px-4'
-        }`}
-      >
-        <Link
-          to={basePath}
-          title={collapsed ? tenant.name : undefined}
-          aria-label={collapsed ? tenant.name : undefined}
-          className="flex min-w-0 items-center gap-2.5"
-        >
+  const renderSidebar = (onNavigate: () => void) => (
+    <div className="app-sidebar">
+      <div className="app-sidebar-head">
+        <Link to={basePath} className="flex min-w-0 items-center gap-2.5">
           {tenantBranding?.logo_path ? (
             <img
               src={tenantBranding.logo_path}
               alt={tenant.name}
-              className={`${collapsed ? 'h-8 w-8' : 'h-8 w-auto max-w-24'} object-contain`}
+              className="h-8 w-auto max-w-24 object-contain"
             />
           ) : (
             <span
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black text-white"
-              style={{backgroundColor: 'var(--color-primary, #1E3A5F)'}}
+              style={{backgroundColor: 'var(--tenant-brand, #1E3A5F)'}}
             >
               {tenant.name.slice(0, 2).toUpperCase()}
             </span>
           )}
-          {!collapsed ? (
-            <span className="min-w-0">
-              <span className="block truncate text-[13.5px] font-semibold text-[var(--color-text-primary,#0F172A)]">{tenant.name}</span>
-              <span className="block truncate text-[11px] font-medium text-[var(--color-text-muted,#64748B)]">{roleLabel}</span>
-            </span>
-          ) : null}
+          <span className="min-w-0">
+            <span className="block truncate text-[13.5px] font-semibold text-[var(--color-text-primary,#0F172A)]">{tenant.name}</span>
+            <span className="block truncate text-[11px] font-medium text-[var(--color-text-muted,#64748B)]">{roleLabel}</span>
+          </span>
         </Link>
       </div>
 
@@ -830,10 +770,10 @@ export function TenantAdminShellPage() {
         className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1"
       >
         <div className="space-y-0.5">
-          {homeLink ? <SidebarRow item={homeLink} collapsed={collapsed} onNavigate={onNavigate} /> : null}
+          {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
 
           {groups.map((group) => {
-            const isOpen = !collapsed && openSection === group.id;
+            const isOpen = openSection === group.id;
             const GroupIcon = group.icon;
             const groupLabel = t(group.label);
             return (
@@ -841,49 +781,18 @@ export function TenantAdminShellPage() {
                 <button
                   type="button"
                   aria-expanded={isOpen}
-                  title={collapsed ? groupLabel : undefined}
-                  aria-label={collapsed ? groupLabel : undefined}
-                  onClick={() => {
-                    if (collapsed) {
-                      setSidebarCollapsed(false);
-                      setOpenSection(group.id);
-                    } else {
-                      toggleSection(group.id);
-                    }
-                  }}
-                  className={`flex w-full items-center rounded-lg text-[13px] font-medium leading-5 transition-colors ${
-                    collapsed
-                      ? 'h-9 justify-center px-0'
-                      : 'justify-between gap-2 px-2.5 py-1.5'
-                  } ${
-                    isOpen
-                      ? 'bg-[var(--color-primary-soft,#EEF3F8)] font-semibold text-[var(--color-primary,#1E3A5F)]'
-                      : 'text-[var(--color-text-secondary,#475569)] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
-                  }`}
+                  onClick={() => toggleSection(group.id)}
+                  className={isOpen ? 'app-nav-group is-open' : 'app-nav-group'}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
-                    <GroupIcon
-                      strokeWidth={1.9}
-                      className={`h-[17px] w-[17px] shrink-0 ${
-                        isOpen
-                          ? 'text-[var(--color-primary,#1E3A5F)]'
-                          : 'text-[var(--color-text-muted,#64748B)]'
-                      }`}
-                    />
-                    {!collapsed ? <span className="truncate">{groupLabel}</span> : null}
+                    <GroupIcon strokeWidth={1.9} className="app-nav-icon" />
+                    <span className="truncate">{groupLabel}</span>
                   </span>
-                  {!collapsed ? (
-                    <ChevronDown
-                      strokeWidth={2}
-                      className={`h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted,#64748B)] transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-[var(--color-primary,#1E3A5F)]' : ''
-                      }`}
-                    />
-                  ) : null}
+                  <ChevronDown strokeWidth={2} className="app-nav-chevron" />
                 </button>
 
                 {isOpen ? (
-                  <div className="ms-2 space-y-px border-s border-[var(--color-border,#E2E8F0)] ps-2">
+                  <div className="app-nav-sub">
                     {group.items.map((item) => (
                       <SidebarRow
                         key={`${group.id}-${item.to}-${item.label}`}
@@ -906,7 +815,6 @@ export function TenantAdminShellPage() {
                 icon: ArrowLeftRight,
                 end: true,
               }}
-              collapsed={collapsed}
               onNavigate={onNavigate}
             />
           ) : null}
@@ -919,38 +827,15 @@ export function TenantAdminShellPage() {
                 icon: Settings,
                 end: true,
               }}
-              collapsed={collapsed}
               onNavigate={onNavigate}
             />
           </div>
         </div>
       </nav>
-
-      <div className="hidden shrink-0 border-t border-[var(--color-border,#E2E8F0)] p-2 lg:block">
-        <button
-          type="button"
-          onClick={toggleSidebarCollapsed}
-          title={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
-          aria-label={collapsed ? 'توسيع القائمة' : 'طي القائمة'}
-          className={`flex h-9 w-full items-center rounded-lg text-[13px] font-medium text-[var(--color-text-secondary,#475569)] transition-colors hover:bg-[#F1F5F9] hover:text-[#0F172A] ${
-            collapsed ? 'justify-center px-0' : 'gap-2 px-2.5'
-          }`}
-        >
-          {collapsed ? (
-            <PanelLeftOpen strokeWidth={1.9} className="h-[17px] w-[17px]" />
-          ) : (
-            <>
-              <PanelLeftClose strokeWidth={1.9} className="h-[17px] w-[17px]" />
-              <span>طي القائمة</span>
-            </>
-          )}
-        </button>
-      </div>
     </div>
   );
 
-  const iconButtonClass =
-    'relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-[var(--tenant-brand)]';
+  const iconButtonClass = 'app-icon-button relative flex h-9 w-9 items-center justify-center rounded-lg';
 
   const handleSignOut = async () => {
     await signOut();
@@ -1003,17 +888,13 @@ export function TenantAdminShellPage() {
         data-app-theme={theme}
         className="tenant-app-shell flex min-h-screen text-slate-900"
       >
-        <aside
-          className={`sticky top-0 hidden h-screen shrink-0 overflow-hidden border-s border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] transition-[width] duration-200 lg:block print:hidden ${
-            sidebarCollapsed ? 'w-[68px]' : 'w-[260px]'
-          }`}
-        >
-          {renderSidebar(() => setSidebarOpen(false), sidebarCollapsed)}
+        <aside className="sticky top-0 hidden h-screen w-[260px] shrink-0 overflow-hidden border-s border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] lg:block print:hidden">
+          {renderSidebar(() => setSidebarOpen(false))}
         </aside>
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="w-[280px] shrink-0 border-s border-[var(--color-border,#E2E8F0)] bg-white shadow-xl">{renderSidebar(() => setSidebarOpen(false), false)}</div>
+            <div className="w-[280px] shrink-0 border-s border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"
@@ -1024,14 +905,14 @@ export function TenantAdminShellPage() {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur print:hidden">
+          <header className="app-shell-header sticky top-0 z-30 border-b backdrop-blur print:hidden">
             <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-2">
                 <button
                   type="button"
                   aria-label="فتح القائمة الجانبية"
                   onClick={() => setSidebarOpen((prev) => !prev)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 lg:hidden"
+                  className="app-icon-button flex h-9 w-9 items-center justify-center rounded-lg border lg:hidden"
                 >
                   {sidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
                 </button>
@@ -1040,8 +921,8 @@ export function TenantAdminShellPage() {
                     <img src={tenantBranding.logo_path} alt="" className="h-7 w-auto max-w-16 object-contain" />
                   ) : null}
                   <span className="min-w-0">
-                    <span className="block max-w-40 truncate text-[13px] font-extrabold text-slate-900">{tenant.name}</span>
-                    <span className="block text-[10px] font-semibold text-slate-400">{roleLabel}</span>
+                    <span className="block max-w-40 truncate text-[13px] font-extrabold text-[var(--color-text-primary,#0F172A)]">{tenant.name}</span>
+                    <span className="block text-[10px] font-semibold text-[var(--color-text-muted,#64748B)]">{roleLabel}</span>
                   </span>
                 </Link>
               </div>
@@ -1052,11 +933,11 @@ export function TenantAdminShellPage() {
                   onClick={() => setAccountOpen((open) => !open)}
                   aria-label={t('حسابي')}
                   aria-expanded={accountOpen}
-                  className="relative ms-1 flex items-center gap-2 rounded-full py-0.5 pe-1 ps-2.5 hover:bg-slate-100"
+                  className="app-account-button relative ms-1 flex items-center gap-2 rounded-full py-0.5 pe-1 ps-2.5"
                 >
                   <span className="hidden text-right sm:block">
-                    <span className="block max-w-28 truncate text-[11.5px] font-bold text-slate-800">{displayName}</span>
-                    <span className="block text-[10px] font-semibold text-slate-400">{roleLabel}</span>
+                    <span className="block max-w-28 truncate text-[11.5px] font-bold text-[var(--color-text-primary,#0F172A)]">{displayName}</span>
+                    <span className="block text-[10px] font-semibold text-[var(--color-text-muted,#64748B)]">{roleLabel}</span>
                   </span>
                   {avatarMark('h-8 w-8')}
                 </button>
@@ -1085,36 +966,36 @@ export function TenantAdminShellPage() {
                       onClick={() => setAccountOpen(false)}
                       className="fixed inset-0 z-40 cursor-default"
                     />
-                    <div className="absolute end-0 top-12 z-50 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_20px_50px_-24px_rgba(32,43,60,.45)]">
-                      <div className="flex items-center gap-3 border-b border-slate-100 bg-[#F3F6FA] px-4 py-3.5">
+                    <div className="app-account-menu absolute end-0 top-12 z-50 w-64 overflow-hidden rounded-xl border shadow-[0_20px_50px_-24px_rgba(32,43,60,.45)]">
+                      <div className="app-account-menu-head flex items-center gap-3 border-b px-4 py-3.5">
                         {avatarMark('h-11 w-11')}
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900">{displayName}</p>
-                          <p className="truncate text-[11px] font-semibold text-slate-500">{roleLabel}</p>
-                          <p className="truncate text-[10.5px] text-slate-400">{activeMembership.username}</p>
+                          <p className="truncate text-sm font-bold text-[var(--color-text-primary,#0F172A)]">{displayName}</p>
+                          <p className="truncate text-[11px] font-semibold text-[var(--color-text-secondary,#475569)]">{roleLabel}</p>
+                          <p className="truncate text-[10.5px] text-[var(--color-text-muted,#64748B)]">{activeMembership.username}</p>
                         </div>
                       </div>
                       <div className="p-1.5">
                         <Link
                           to={`${basePath}/settings`}
                           onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                          className="app-account-menu-item flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold"
                         >
-                          <CircleUserRound className="h-4 w-4 text-slate-400" />
+                          <CircleUserRound className="h-4 w-4" />
                           الإعدادات
                         </Link>
                         <Link
                           to={`${basePath}/messaging`}
                           onClick={() => setAccountOpen(false)}
-                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-50 hover:text-[var(--tenant-brand)]"
+                          className="app-account-menu-item flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold"
                         >
-                          <MessagesSquare className="h-4 w-4 text-slate-400" />
+                          <MessagesSquare className="h-4 w-4" />
                           الرسائل
                         </Link>
                         <button
                           type="button"
                           onClick={() => void handleSignOut()}
-                          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold text-red-600 hover:bg-red-50"
+                          className="app-account-menu-item is-danger flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[12.5px] font-semibold"
                         >
                           <LogOut className="h-4 w-4" />
                           تسجيل الخروج
@@ -1127,7 +1008,7 @@ export function TenantAdminShellPage() {
             </div>
           </header>
 
-          <nav aria-label="مسار التنقل" className="border-b border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] print:hidden">
+          <nav aria-label="مسار التنقل" className="app-breadcrumb border-b print:hidden">
             <ol className="mx-auto flex w-full max-w-[1600px] items-center gap-1.5 overflow-x-auto px-4 py-2 text-[12px] text-[var(--color-text-muted,#64748B)] sm:px-5 lg:px-6">
               {breadcrumbs.map((crumb, index) => {
                 const isLast = index === breadcrumbs.length - 1;
@@ -1154,7 +1035,7 @@ export function TenantAdminShellPage() {
           </main>
 
           {companyProfile?.hide_platform_footer === true ? null : (
-            <footer className="border-t border-slate-200 px-4 py-3 text-center print:hidden">
+            <footer className="app-shell-footer border-t px-4 py-3 text-center print:hidden">
               <p className="text-[10.5px] font-bold text-slate-400">تطوير شركة ركيز Rakeez 2026</p>
             </footer>
           )}
