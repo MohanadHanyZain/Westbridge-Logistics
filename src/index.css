@@ -1187,8 +1187,7 @@ html[dir="ltr"] .mr-auto {
   font-weight: 500;
   line-height: 1.25rem;
   color: var(--app-nav-fg);
-  transition: background-color 170ms ease, color 170ms ease, box-shadow 170ms ease,
-    transform 120ms ease;
+  transition: background-color 170ms ease, color 170ms ease, box-shadow 170ms ease;
 }
 
 .app-nav-item.is-depth {
@@ -1201,11 +1200,6 @@ html[dir="ltr"] .mr-auto {
 .app-nav-item:hover {
   background-color: var(--app-nav-hover-bg);
   color: var(--app-nav-hover-fg);
-}
-
-.app-nav-item:active,
-.app-nav-group:active {
-  transform: scale(0.985);
 }
 
 .app-nav-item[aria-current="page"] {
@@ -1264,8 +1258,7 @@ html[dir="ltr"] .mr-auto {
   font-weight: 500;
   line-height: 1.25rem;
   color: var(--app-nav-fg);
-  transition: background-color 170ms ease, color 170ms ease, box-shadow 170ms ease,
-    transform 120ms ease;
+  transition: background-color 170ms ease, color 170ms ease, box-shadow 170ms ease;
 }
 
 .app-nav-group:hover {
