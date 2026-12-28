@@ -44,7 +44,7 @@ export function OfflineNotice() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#1E3A5F] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#162C49] active:bg-[#0F1F35]"
+          className="mt-5 inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#2876D2] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#174A9C] active:bg-[#123C82]"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           إعادة تحميل

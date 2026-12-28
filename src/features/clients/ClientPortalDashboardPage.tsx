@@ -267,7 +267,7 @@ export function ClientPortalDashboardPage() {
         </div>
         <div className="hidden overflow-x-auto min-[641px]:block">
           <table data-responsive-table="true" className="shipments-table min-w-full divide-y divide-slate-200 text-right text-xs">
-            <thead className="bg-[#F8FAFC] text-slate-600">
+            <thead className="bg-[#F3F6FA] text-slate-600">
               <tr>
                 <th className="px-4 py-3 font-semibold">رقم الشحنة</th>
                 <th className="px-4 py-3 font-semibold">المرسل إليه</th>

@@ -307,7 +307,7 @@ export function TenantSettingsPage() {
                   onClick={() => changeTheme(value)}
                   className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold ${
                     theme === value
-                      ? 'border-[var(--tenant-brand)] bg-[var(--tenant-brand-soft)] text-[var(--app-link,#1E3A5F)]'
+                      ? 'border-[var(--tenant-brand)] bg-[var(--tenant-brand-soft)] text-[var(--app-link,#2876D2)]'
                       : 'border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] text-[var(--color-text-secondary,#475569)] hover:bg-[var(--color-bg-subtle,#F1F5F9)]'
                   }`}
                 >
@@ -332,7 +332,7 @@ export function TenantSettingsPage() {
                   onClick={() => changeLocale(value)}
                   className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold ${
                     locale === value
-                      ? 'border-[var(--tenant-brand)] bg-[var(--tenant-brand-soft)] text-[var(--app-link,#1E3A5F)]'
+                      ? 'border-[var(--tenant-brand)] bg-[var(--tenant-brand-soft)] text-[var(--app-link,#2876D2)]'
                       : 'border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] text-[var(--color-text-secondary,#475569)] hover:bg-[var(--color-bg-subtle,#F1F5F9)]'
                   }`}
                 >

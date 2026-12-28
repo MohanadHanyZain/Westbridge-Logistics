@@ -136,7 +136,7 @@ function SidebarRow({
       className={depth ? 'app-nav-item is-depth' : 'app-nav-item'}
     >
       <span aria-hidden="true" className="app-nav-active-bar" />
-      <Icon strokeWidth={1.9} className="app-nav-icon" />
+      {!depth ? <Icon strokeWidth={1.9} className="app-nav-icon" /> : null}
       <span className="truncate">{item.label}</span>
     </NavLink>
   );
@@ -728,7 +728,7 @@ export function TenantAdminShellPage() {
     ) : (
       <span
         className={`${size} flex shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white`}
-        style={{backgroundColor: 'var(--tenant-brand, #1E3A5F)'}}
+        style={{backgroundColor: 'var(--tenant-brand, #2876D2)'}}
       >
         {initials(displayName)}
       </span>
@@ -747,7 +747,7 @@ export function TenantAdminShellPage() {
           ) : (
             <span
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-black text-white"
-              style={{backgroundColor: 'var(--tenant-brand, #1E3A5F)'}}
+              style={{backgroundColor: 'var(--tenant-brand, #2876D2)'}}
             >
               {tenant.name.slice(0, 2).toUpperCase()}
             </span>
@@ -769,7 +769,7 @@ export function TenantAdminShellPage() {
         }
         className="app-sidebar-nav app-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-1"
       >
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           {homeLink ? <SidebarRow item={homeLink} onNavigate={onNavigate} /> : null}
 
           {groups.map((group) => {
@@ -792,15 +792,19 @@ export function TenantAdminShellPage() {
                 </button>
 
                 {isOpen ? (
-                  <div className="app-nav-sub">
-                    {group.items.map((item) => (
-                      <SidebarRow
-                        key={`${group.id}-${item.to}-${item.label}`}
-                        item={{...item, label: t(item.label)}}
-                        depth
-                        onNavigate={onNavigate}
-                      />
-                    ))}
+                  <div className="app-nav-sub-wrap is-open">
+                    <div className="app-nav-sub">
+                      <div className="app-nav-sub-inner">
+                        {group.items.map((item) => (
+                          <SidebarRow
+                            key={`${group.id}-${item.to}-${item.label}`}
+                            item={{...item, label: t(item.label)}}
+                            depth
+                            onNavigate={onNavigate}
+                          />
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 ) : null}
               </div>
@@ -894,12 +898,12 @@ export function TenantAdminShellPage() {
 
         {sidebarOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden print:hidden">
-            <div className="w-[280px] shrink-0 border-s border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
+            <div className="app-sidebar-drawer w-[280px] shrink-0 border-s border-[var(--color-border,#E2E8F0)] bg-[var(--color-bg-surface,#FFFFFF)] shadow-xl">{renderSidebar(() => setSidebarOpen(false))}</div>
             <button
               type="button"
               aria-label="إغلاق القائمة"
               onClick={() => setSidebarOpen(false)}
-              className="flex-1 bg-slate-900/40"
+              className="app-sidebar-backdrop flex-1 bg-slate-900/40"
             />
           </div>
         )}
@@ -1016,7 +1020,7 @@ export function TenantAdminShellPage() {
                   <li key={`${crumb.label}-${index}`} className="inline-flex shrink-0 items-center gap-1.5">
                     {index > 0 ? <ChevronLeft className="h-3 w-3 text-slate-400" aria-hidden="true" /> : null}
                     {crumb.to && !isLast ? (
-                      <Link to={crumb.to} className="font-medium hover:text-[var(--color-primary,#1E3A5F)] hover:underline">
+                      <Link to={crumb.to} className="font-medium hover:text-[var(--color-primary,#2876D2)] hover:underline">
                         {crumb.label}
                       </Link>
                     ) : (

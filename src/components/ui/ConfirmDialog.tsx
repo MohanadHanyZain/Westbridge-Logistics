@@ -69,7 +69,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-[#1E3A5F] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#162C49] active:bg-[#0F1F35] disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-2 rounded-md bg-[#2876D2] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#174A9C] active:bg-[#123C82] disabled:opacity-60"
           >
             {busy ? <BrandSpinner size="sm" className="app-spinner-on-brand" /> : null}
             {busy ? 'جارٍ التنفيذ...' : confirmLabel}
